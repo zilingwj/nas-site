@@ -1,8 +1,8 @@
 (function() {
     var systemConfig = {
-        'windows': 'https://lydn.qzz.io:72/win/win.html',
-        'mac': 'https://lydn.qzz.io:72/mac/mac.html',
-        'web': 'https://lydn.qzz.io:72/linux/linux.html'
+        'windows': 'https://zilingwj.github.io/win/win.html',
+        'mac': 'https://zilingwj.github.io/mac/mac.html',
+        'web': 'https://zilingwj.github.io/linux/linux.html'
     };
 
     var systemColors = {

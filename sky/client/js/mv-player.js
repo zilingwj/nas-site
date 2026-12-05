@@ -223,7 +223,7 @@ async function doMvSearch() {
   results.innerHTML = '';
 
   try {
-    const response = await fetch(`https://lydn.qzz.io:72/kg/api/search?s=${encodeURIComponent(keyword)}`);
+    const response = await fetch(`https://zilingwj.github.io/kg/api/search?s=${encodeURIComponent(keyword)}`);
     const data = await response.json();
 
     if (data.success && data.data) {
@@ -332,7 +332,7 @@ async function previewMv(hash, song, singer) {
     var videoUrl = null;
 
     // 调用已有API获取MV地址
-    var apiUrl = 'https://lydn.qzz.io:72/kg/api/mv-url?hash=' + hash;
+    var apiUrl = 'https://zilingwj.github.io/kg/api/mv-url?hash=' + hash;
     var response = await fetch(apiUrl);
     var data = await response.json();
 
@@ -544,7 +544,7 @@ async function orderMv(hash, song, singer) {
   showWarning('正在获取视频地址...', '请稍候', 3000, 'info');
 
   try {
-    const apiUrl = `https://lydn.qzz.io:72/kg/api/mv-url?hash=${hash}`;
+    const apiUrl = `https://zilingwj.github.io/kg/api/mv-url?hash=${hash}`;
     const response = await fetch(apiUrl);
     const data = await response.json();
 
@@ -790,7 +790,7 @@ async function playMv(item) {
       throw new Error('视频地址缺失，无法播放');
     } else {
       // 使用后端API获取MV地址
-      const apiUrl = `https://lydn.qzz.io:72/kg/api/mv-url?hash=${item.hash}`;
+      const apiUrl = `https://zilingwj.github.io/kg/api/mv-url?hash=${item.hash}`;
 
       appendChat('', `🔄 请求API: ${apiUrl}`, false, true);
 
@@ -1721,7 +1721,7 @@ function stopMv() {
 
 // ========== 测试播放 ==========
 function testPlay() {
-  const testUrl = 'https://lydn.qzz.io:72/kg/api/mv-proxy?url=http%3A%2F%2Ffsmvpc.tx.kugou.com%2F202606111006%2F4c88c342abcbf1f9f8cc64bdfb7a18a8%2Fv2%2F79dfb66f421704f68ade27ffbeb09645%2FKGTX%2FCLTX002%2F79dfb66f421704f68ade27ffbeb09645.mp4';
+  const testUrl = 'https://zilingwj.github.io/kg/api/mv-proxy?url=http%3A%2F%2Ffsmvpc.tx.kugou.com%2F202606111006%2F4c88c342abcbf1f9f8cc64bdfb7a18a8%2Fv2%2F79dfb66f421704f68ade27ffbeb09645%2FKGTX%2FCLTX002%2F79dfb66f421704f68ade27ffbeb09645.mp4';
   testPlayMvUrl(testUrl, '测试歌曲', '测试歌手');
 }
 

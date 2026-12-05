@@ -480,7 +480,7 @@ async function doSearch() {
   statsBar.classList.remove('show');
   
   try {
-    const response = await fetch(`https://lydn.qzz.io:72/kg/api/search?s=${encodeURIComponent(keyword)}`);
+    const response = await fetch(`https://zilingwj.github.io/kg/api/search?s=${encodeURIComponent(keyword)}`);
     const data = await response.json();
     
     if (data.success && data.data) {

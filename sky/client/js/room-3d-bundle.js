@@ -49,7 +49,7 @@ let starField, fireflies, island;
 let clock;
 // WebSocket 地址：本地调试时连生产服务器，部署后用同域相对路径
 const WS_URL = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
-  ? 'ws://lydn.qzz.io:72/ws'
+  ? 'ws://zilingwj.github.io/ws'
   : `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
 
 // ========== 工具函数 ==========
@@ -1154,7 +1154,7 @@ function leaveRoom() {
 }
 
 function goBack() {
-  const lobby = 'https://lydn.qzz.io:72/sky/';
+  const lobby = 'https://zilingwj.github.io/sky/';
   if (document.referrer) {
     window.history.back();
     setTimeout(() => { window.location.href = lobby; }, 1000);

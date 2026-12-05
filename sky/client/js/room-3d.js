@@ -206,7 +206,7 @@ window.isMusicPlaying = false;
 
 // WebSocket 地址：本地调试时连生产服务器，部署后用同域相对路径
 const WS_URL = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
-  ? 'ws://lydn.qzz.io:72/ws'
+  ? 'ws://zilingwj.github.io/ws'
   : `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`;
 
 // ========== 工具函数 ==========
@@ -1430,7 +1430,7 @@ function connectWebSocket() {
           try { window._isLeaving = true; window._isSoftRefreshing = true; } catch (e) { /* ignore */ }
           try { send({ type: 'leave' }); } catch (e) { /* ignore */ }
           try { if (ws) ws.close(1000); } catch (e) { /* ignore */ }
-          setTimeout(() => { window.location.replace('https://lydn.qzz.io:72/sky/'); }, 300);
+          setTimeout(() => { window.location.replace('https://zilingwj.github.io/sky/'); }, 300);
         };
         if (window.SkyAlert && SkyAlert.show) {
           SkyAlert.show('房间类型已变更为「' + typeName + '」，请重新进入房间。', '房间类型已变更').then(backToLobby);
@@ -2521,7 +2521,7 @@ function leaveRoom() {
 }
 
 function goBack() {
-  const lobby = 'https://lydn.qzz.io:72/sky/';
+  const lobby = 'https://zilingwj.github.io/sky/';
   if (document.referrer) {
     window.history.back();
     setTimeout(() => { window.location.href = lobby; }, 1000);
@@ -3014,7 +3014,7 @@ function doMvSearch3d() {
   var resultsEl = document.getElementById('mvSearchResults3d');
   resultsEl.innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.5);">⏳ 搜索中...</div>';
 
-  fetch('https://lydn.qzz.io:72/kg/api/search?s=' + encodeURIComponent(keyword))
+  fetch('https://zilingwj.github.io/kg/api/search?s=' + encodeURIComponent(keyword))
     .then(function(r) { return r.json(); })
     .then(function(data) {
       if (data.success && data.data) {
@@ -3077,7 +3077,7 @@ async function orderMv3d(hash, song, singer) {
   showToast('点歌成功: ' + song + ' 🎵', 2000);
 
   // 获取视频地址
-  fetch('https://lydn.qzz.io:72/kg/api/mv-url?hash=' + hash)
+  fetch('https://zilingwj.github.io/kg/api/mv-url?hash=' + hash)
     .then(function(r) { return r.json(); })
     .then(function(data) {
       var videoUrl = data.url || null;
@@ -3115,7 +3115,7 @@ function playMv3d(item) {
   var videoUrl = item.videoUrl;
   if (!videoUrl) {
     // 尝试获取
-    fetch('https://lydn.qzz.io:72/kg/api/mv-url?hash=' + item.hash)
+    fetch('https://zilingwj.github.io/kg/api/mv-url?hash=' + item.hash)
       .then(function(r) { return r.json(); })
       .then(function(data) {
         if (data.url) {

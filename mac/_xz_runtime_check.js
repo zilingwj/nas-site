@@ -72,7 +72,7 @@ const sandbox = {
   WebSocket: FakeWebSocket,
   AudioContext: FakeAudioContext,
   webkitAudioContext: FakeAudioContext,
-  location: { host: 'lydn.qzz.io:72', origin: 'https://lydn.qzz.io:72', href: 'https://lydn.qzz.io:72/' },
+  location: { host: 'zilingwj.github.io', origin: 'https://zilingwj.github.io', href: 'https://zilingwj.github.io/' },
   localStorage: { _d: {}, getItem(k){return this._d[k]||null;}, setItem(k,v){this._d[k]=String(v);}, removeItem(k){delete this._d[k];} },
   navigator: { mediaDevices: { getUserMedia: () => Promise.resolve(fakeStream) } },
   fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve({ token: 'FAKE_TOKEN', sessionId: 's1', sessionToken: 't1' }) }),

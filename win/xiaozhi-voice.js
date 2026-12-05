@@ -3,7 +3,7 @@
 //
 // 协议要点（与 chat.html 保持一致，确保服务端无需改动即可对接）：
 //   连接：  wss://<host>/ai/api/ai/xiaozhi/voice?sessionId=<id>&token=<jwt>
-//           （服务端经 nginx 反向代理部署在 https://lydn.qzz.io:72，应用挂在 /ai/ 子路径下，
+//           （服务端经 nginx 反向代理部署在 https://zilingwj.github.io，应用挂在 /ai/ 子路径下，
 //             API 基址 = SERVER_BASE + '/ai/api'）
 //   上行：  原始二进制 ArrayBuffer（Int16 LE PCM，16000Hz 单声道，每帧 320 样本=20ms）
 //           ⚠️ 上行必须是 16k：机芯（后端）按 16k 训练 ASR、以 Opus 编码上传
@@ -132,7 +132,7 @@
     const XiaoZhiVoice = {};
 
     // ===== 可配置项（按需修改）=====
-    XiaoZhiVoice.SERVER_BASE = 'https://lydn.qzz.io:72';
+    XiaoZhiVoice.SERVER_BASE = 'https://zilingwj.github.io';
     XiaoZhiVoice.API_PREFIX = '/ai/api';
     XiaoZhiVoice.AUTO_VOICE = true;      // 小智原声：下行音频是否自动播放
     XiaoZhiVoice.DEBUG = false;          // 打开后控制台打印关键链路日志，排查问题时置 true

@@ -602,7 +602,7 @@ function initAppleMenu() {
     });
    
 document.getElementById('windows').addEventListener('click', () => {
-    window.location.href = 'https://lydn.qzz.io:72/index.html?c';
+    window.location.href = 'https://zilingwj.github.io/index.html?c';
 });
  
     if (appleAbout) {
@@ -721,7 +721,7 @@ class RadioWidget {
         this.isPlaying = false;
         this.config = null;
         this.currentTrackIndex = 0;
-        this.basePath = 'https://lydn.qzz.io:72/player/computer/';
+        this.basePath = 'https://zilingwj.github.io/player/computer/';
         this.audioContext = null;
         this.analyser = null;
         this.source = null;
@@ -785,7 +785,7 @@ class RadioWidget {
 
     async loadConfig() {
         try {
-            const res = await fetch('https://lydn.qzz.io:72/player/computer/config.json?_=' + Date.now());
+            const res = await fetch('https://zilingwj.github.io/player/computer/config.json?_=' + Date.now());
             if (!res.ok) throw new Error('HTTP ' + res.status);
             this.config = await res.json();
 
@@ -1127,12 +1127,12 @@ function initSearchModal() {
 
 // ============ 壁纸和主题 ============
 const defaultWallpapers = [
-    'https://lydn.qzz.io:72/background/1.jpg',
-    'https://lydn.qzz.io:72/background/2.jpg',
-    'https://lydn.qzz.io:72/background/3.jpg',
-    'https://lydn.qzz.io:72/background/4.jpg',
-    'https://lydn.qzz.io:72/background/5.jpg',
-    'https://lydn.qzz.io:72/background/6.jpg'
+    'https://zilingwj.github.io/background/1.jpg',
+    'https://zilingwj.github.io/background/2.jpg',
+    'https://zilingwj.github.io/background/3.jpg',
+    'https://zilingwj.github.io/background/4.jpg',
+    'https://zilingwj.github.io/background/5.jpg',
+    'https://zilingwj.github.io/background/6.jpg'
 ];
 
 function setThemeMode(mode) {
@@ -1186,7 +1186,7 @@ function initWallpaper() {
     if (savedWallpaper) {
         setWallpaper(savedWallpaper);
     } else {
-        setWallpaper('https://lydn.qzz.io:72/background/7.jpg');
+        setWallpaper('https://zilingwj.github.io/background/7.jpg');
     }
     
     const savedThemeMode = localStorage.getItem('themeMode');

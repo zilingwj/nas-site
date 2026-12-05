@@ -1417,7 +1417,7 @@ $('seek').addEventListener('change', () => {
 // 后端服务 kugou-mv：/kg/api/search 搜索；/kg/api/mv-proxy 代理 MV 视频流
 // 注意：MV 必须走后端代理。酷狗 trackermv 直连会 302 跳转到 http:// 地址，
 // 在 https 页面下会被浏览器以「混合内容」拦截，导致 MV 加载失败
-const KG_API_BASE = 'https://lydn.qzz.io:72/kg/api';
+const KG_API_BASE = 'https://zilingwj.github.io/kg/api';
 const KG_SEARCH = KG_API_BASE + '/search?s=';
 const KG_MV = hash => KG_API_BASE + '/mv-proxy?hash=' + encodeURIComponent(hash);
 
@@ -1510,7 +1510,7 @@ async function kgPlay(item) {
 //  5sing 只有音频、没有 MV，所以点唱后走伴奏链路：
 //  同样享受 EQ、人声消除、伴奏音量，麦克风混响与录音也照常可用
 // ============================================================
-const SS_API_BASE = 'https://lydn.qzz.io:72/lym';
+const SS_API_BASE = 'https://zilingwj.github.io/lym';
 const SS_SEARCH = SS_API_BASE + '/api/music/search';
 
 $('ssSearchBtn').addEventListener('click', ssSearch);

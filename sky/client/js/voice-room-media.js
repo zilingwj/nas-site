@@ -160,7 +160,7 @@
     if (item.videoUrl) return item.videoUrl;
     if (!item.hash || String(item.hash).indexOf('vid_') === 0) return null;
     try {
-      var r = await fetch('https://lydn.qzz.io:72/kg/api/mv-url?hash=' + encodeURIComponent(item.hash));
+      var r = await fetch('https://zilingwj.github.io/kg/api/mv-url?hash=' + encodeURIComponent(item.hash));
       var d = await r.json();
       if (d && d.url) return d.url;
     } catch (e) { /* ignore */ }
@@ -466,7 +466,7 @@
     if (loading) loading.style.display = 'block';
     if (box) box.innerHTML = '';
     try {
-      var r = await fetch('https://lydn.qzz.io:72/kg/api/search?s=' + encodeURIComponent(kw));
+      var r = await fetch('https://zilingwj.github.io/kg/api/search?s=' + encodeURIComponent(kw));
       var d = await r.json();
       if (d && d.success && Array.isArray(d.data)) renderResults(d.data);
       else if (box) box.innerHTML = '<div class="vr-empty">搜索失败，请稍后重试</div>';

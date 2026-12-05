@@ -855,7 +855,7 @@ class RadioWidget {
         this.isCollapsed = true;
         this.currentTrackIndex = 0;
         this.trackStartTime = 0;
-        this.basePath = 'https://lydn.qzz.io:72/player/computer/';
+        this.basePath = 'https://zilingwj.github.io/player/computer/';
 
         this.initUI();
         this.loadConfig();
@@ -918,7 +918,7 @@ class RadioWidget {
     async loadConfig() {
         try {
             this.log('加载配置...');
-            const res = await fetch('https://lydn.qzz.io:72/player/computer/config.json?_=' + Date.now());
+            const res = await fetch('https://zilingwj.github.io/player/computer/config.json?_=' + Date.now());
             if (!res.ok) throw new Error('HTTP ' + res.status);
             this.config = await res.json();
             this.log(`配置加载成功，${this.config.tracks?.length || 0} 首曲目`);
@@ -1743,10 +1743,10 @@ const backBtn = document.getElementById('back');
 if (backBtn) {
     backBtn.addEventListener('click', function() {
         // 使用 window.location.href 进行页面跳转
-        window.location.href = 'https://lydn.qzz.io:72/index.html?c';
+        window.location.href = 'https://zilingwj.github.io/index.html?c';
         
         // 或者，如果你希望替换当前历史记录条目（用户无法通过后退按钮返回）：
-        // window.location.replace('https://lydn.qzz.io:72/index.html?c');
+        // window.location.replace('https://zilingwj.github.io/index.html?c');
     });
 }
 // ==================== 便签笔记 ====================
@@ -1878,7 +1878,7 @@ const savedWallpaper = localStorage.getItem('wallpaper');
 if (savedWallpaper) {
     setWallpaper(savedWallpaper);
 } else {
-    setWallpaper('https://lydn.qzz.io:72/background/2.jpg');
+    setWallpaper('https://zilingwj.github.io/background/2.jpg');
 }
 
 // ========== 服务器监测 stop.json 强制锁死停播 ==========
