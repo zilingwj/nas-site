@@ -1,0 +1,97 @@
+{
+  "name": "灵云电台-数码之声",
+  "startTime": "2026-05-02T07:52:00+08:00",
+  "endTime": "2027-06-22T20:00:00+08:00",
+  "tracks": [
+    {
+      "file": "sound/11606.wav",
+      "duration": 496.372708,
+      "title": "C 盘爆红的安全清理"
+    },
+    {
+      "file": "sound/33869.wav",
+      "duration": 596.908542,
+      "title": "Windows 11 隐藏功能揭秘"
+    },
+    {
+      "file": "sound/35713.wav",
+      "duration": 541.675583,
+      "title": "关闭电脑设置提升流畅度"
+    },
+    {
+      "file": "sound/18060.wav",
+      "duration": 561.698125,
+      "title": "内存条大小与电脑速度"
+    },
+    {
+      "file": "sound/33960.wav",
+      "duration": 590.036583,
+      "title": "台式机与笔记本的抉择"
+    },
+    {
+      "file": "sound/39181.wav",
+      "duration": 576.282417,
+      "title": "固态硬盘与机械硬盘之差异"
+    },
+    {
+      "file": "sound/23134.wav",
+      "duration": 654.06725,
+      "title": "新手买电脑的基础常识"
+    },
+    {
+      "file": "sound/39645.wav",
+      "duration": 577.047583,
+      "title": "新机设置：告别卡顿广告"
+    },
+    {
+      "file": "sound/35897.wav",
+      "duration": 641.392167,
+      "title": "显卡在办公和游戏中的选择"
+    },
+    {
+      "file": "sound/40716.wav",
+      "duration": 615.368833,
+      "title": "电脑卡顿的根本原因"
+    },
+    {
+      "file": "sound/29589.wav",
+      "duration": 650.975667,
+      "title": "电脑参数轻松看懂"
+    },
+    {
+      "file": "sound/18916.wav",
+      "duration": 593.69,
+      "title": "电脑垃圾的自带清理"
+    },
+    {
+      "file": "sound/39528.wav",
+      "duration": 565.791458,
+      "title": "电脑开机提速小妙招"
+    },
+    {
+      "file": "sound/33013.wav",
+      "duration": 591.710917,
+      "title": "电脑弹窗广告关闭技巧"
+    },
+    {
+      "file": "sound/36271.wav",
+      "duration": 615.746083,
+      "title": "电脑桌面文件整理"
+    },
+    {
+      "file": "sound/35918.wav",
+      "duration": 362.548167,
+      "title": "电脑配置查看指南"
+    },
+    {
+      "file": "sound/12345.wav",
+      "duration": 489.517375,
+      "title": "轻薄本与游戏本的差异"
+    },
+    {
+      "file": "sound/31381.wav",
+      "duration": 604.484458,
+      "title": "酷睿锐龙 CPU 大揭秘"
+    }
+  ]
+}

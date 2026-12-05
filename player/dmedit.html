@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>弹幕数据编辑器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #0f0f23;
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 2rem;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 400px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #1a1a2e;
+            border-radius: 12px;
+            border: 1px solid #333;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 15px 20px;
+            background: #252540;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header h3 {
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-header .count {
+            background: #4ecdc4;
+            color: #0f0f23;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .panel-body {
+            padding: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 300px;
+            background: #0f0f23;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 12px;
+            color: #fff;
+            font-size: 13px;
+            line-height: 1.8;
+            resize: vertical;
+            font-family: 'Microsoft YaHei', monospace;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #4ecdc4;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            color: #fff;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: #4ecdc4;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+        }
+
+        .btn-warning {
+            background: #ffeaa7;
+            color: #333;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* 颜色面板特殊样式 */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: #0f0f23;
+            border-radius: 6px;
+        }
+
+        .color-item input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background: none;
+        }
+
+        .color-item input[type="text"] {
+            width: 80px;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 12px;
+            font-family: monospace;
+        }
+
+        .color-item .del-color {
+            margin-left: auto;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .add-color-btn {
+            width: 100%;
+            padding: 10px;
+            background: #252540;
+            border: 2px dashed #444;
+            color: #888;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .add-color-btn:hover {
+            border-color: #4ecdc4;
+            color: #4ecdc4;
+        }
+
+        /* 预览输出区 */
+        .output-panel {
+            grid-column: 1 / -1;
+            background: #1a1a2e;
+            border-radius: 12px;
+            border: 1px solid #333;
+        }
+
+        .output-header {
+            padding: 15px 20px;
+            background: #252540;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .output-header h3 {
+            font-size: 15px;
+        }
+
+        .output-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .format-toggle {
+            display: flex;
+            background: #0f0f23;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .format-toggle button {
+            padding: 6px 16px;
+            border-radius: 0;
+            background: transparent;
+            color: #888;
+        }
+
+        .format-toggle button.active {
+            background: #4ecdc4;
+            color: #0f0f23;
+        }
+
+        .output-body {
+            padding: 20px;
+        }
+
+        pre {
+            background: #0f0f23;
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            color: #a29bfe;
+        }
+
+        .string { color: #96ceb4; }
+        .number { color: #ffeaa7; }
+        .boolean { color: #ff6b6b; }
+        .null { color: #ff6b6b; }
+        .key { color: #74b9ff; }
+
+        /* 提示 */
+        .hint {
+            color: #666;
+            font-size: 12px;
+            margin-top: 8px;
+            line-height: 1.6;
+        }
+
+        /* 复制提示 */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4ecdc4;
+            color: #0f0f23;
+            padding: 12px 24px;
+            border-radius: 8px;
+            transform: translateX(200%);
+            transition: transform 0.3s;
+            z-index: 1000;
+            font-weight: bold;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        /* 快速填充示例 */
+        .quick-fill {
+            margin-top: 10px;
+        }
+
+        .quick-fill button {
+            background: #252540;
+            color: #888;
+            border: 1px solid #444;
+        }
+
+        .quick-fill button:hover {
+            border-color: #4ecdc4;
+            color: #4ecdc4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛠️ 弹幕数据编辑器</h1>
+        <p class="subtitle">编辑昵称、文本、颜色，一键生成弹幕数据代码</p>
+
+        <div class="main-grid">
+            <!-- 昵称编辑 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>👤 用户昵称 <span class="count" id="nameCount">0</span></h3>
+                </div>
+                <div class="panel-body">
+                    <textarea id="nameInput" placeholder="每行一个昵称&#10;例如：&#10;夜行者&#10;星空下&#10;耳机分你一半"></textarea>
+                    <div class="btn-group">
+                        <button class="btn-danger btn-sm" onclick="clearArea('nameInput')">清空</button>
+                        <button class="btn-warning btn-sm" onclick="sortArea('nameInput')">排序</button>
+                        <button class="btn-primary btn-sm" onclick="dedupArea('nameInput')">去重</button>
+                    </div>
+                    <div class="quick-fill">
+                        <button class="btn-sm" onclick="fillDemo('names')">填充示例</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 文本编辑 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>💬 弹幕文本 <span class="count" id="textCount">0</span></h3>
+                </div>
+                <div class="panel-body">
+                    <textarea id="textInput" placeholder="每行一条弹幕&#10;例如：&#10;这首歌绝了&#10;前奏一响就爱了&#10;深夜电台配咖啡"></textarea>
+                    <div class="btn-group">
+                        <button class="btn-danger btn-sm" onclick="clearArea('textInput')">清空</button>
+                        <button class="btn-warning btn-sm" onclick="sortArea('textInput')">排序</button>
+                        <button class="btn-primary btn-sm" onclick="dedupArea('textInput')">去重</button>
+                    </div>
+                    <div class="quick-fill">
+                        <button class="btn-sm" onclick="fillDemo('texts')">填充示例</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 颜色编辑 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>🎨 配色方案 <span class="count" id="colorCount">0</span></h3>
+                </div>
+                <div class="panel-body">
+                    <div class="color-grid" id="colorGrid"></div>
+                    <button class="add-color-btn" onclick="addColor()">+ 添加颜色</button>
+                    <div class="btn-group">
+                        <button class="btn-danger btn-sm" onclick="clearColors()">清空</button>
+                        <button class="btn-primary btn-sm" onclick="fillDemo('colors')">填充示例</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 实时预览 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>👁️ 实时预览</h3>
+                </div>
+                <div class="panel-body" id="previewArea" style="min-height: 300px; background: #0f0f23; border-radius: 8px; padding: 15px;">
+                    <p style="color: #666; text-align: center; margin-top: 100px;">编辑左侧数据后此处显示预览</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 代码输出 -->
+        <div class="output-panel">
+            <div class="output-header">
+                <h3>📋 生成代码</h3>
+                <div class="output-actions">
+                    <div class="format-toggle">
+                        <button class="active" onclick="setFormat('js')" id="btnJs">JS对象</button>
+                        <button onclick="setFormat('json')" id="btnJson">JSON</button>
+                    </div>
+                    <button class="btn-primary" onclick="copyOutput()">📋 复制</button>
+                    <button class="btn-warning" onclick="downloadOutput()">💾 下载</button>
+                </div>
+            </div>
+            <div class="output-body">
+                <pre><code id="codeOutput">// 请在上方编辑数据...</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">已复制到剪贴板！</div>
+
+    <script>
+        // 示例数据
+        const demoData = {
+            names: ["夜行者", "星空下", "耳机分你一半", "凌晨三点", "旧时光", "深海", "落日飞车", "霓虹甜心", "匿名用户", "路过人间", "午夜电台", "城市边缘", "月光漫步", "雨声白噪", "咖啡因", "失眠患者", "银河漫游", "磁带A面", "低保真", "蒸汽波", "灵云"],
+            texts: ["这首歌绝了", "前奏一响就爱了", "深夜电台配咖啡", "有人一起听吗", "循环第100遍", "这就是我要的感觉", "主播品味不错", "求歌名", "已收藏", "DNA动了", "上次听还是三年前", "治愈了", "这编曲太神了", "深夜emo时间", "音量拉满", "背景音好舒服", "正在加班中", "失眠必备", "梦回2019", "这频道太宝藏了", "耳机里的宇宙", "单曲循环中", "前奏杀我", "这个点还有谁", "晚安", "大家好我是灵云"],
+            colors: ["#ff6b6b", "#4ecdc4", "#45b7d1", "#96ceb4", "#ffeaa7", "#dfe6e9", "#fd79a8", "#a29bfe", "#00ff88", "#4a9eff", "#ffaa00", "#ff6b9d", "#e17055", "#74b9ff", "#55efc4"]
+        };
+
+        let colors = [];
+        let outputFormat = 'js';
+
+        // 初始化
+        document.getElementById('nameInput').addEventListener('input', updateAll);
+        document.getElementById('textInput').addEventListener('input', updateAll);
+
+        function updateAll() {
+            updateCounts();
+            updatePreview();
+            updateOutput();
+        }
+
+        function updateCounts() {
+            document.getElementById('nameCount').textContent = getLines('nameInput').length;
+            document.getElementById('textCount').textContent = getLines('textInput').length;
+            document.getElementById('colorCount').textContent = colors.length;
+        }
+
+        function getLines(id) {
+            const val = document.getElementById(id).value.trim();
+            return val ? val.split('\n').filter(l => l.trim()) : [];
+        }
+
+        // 颜色管理
+        function renderColors() {
+            const grid = document.getElementById('colorGrid');
+            grid.innerHTML = colors.map((c, i) => `
+                <div class="color-item">
+                    <input type="color" value="${c}" onchange="updateColor(${i}, this.value)">
+                    <input type="text" value="${c}" onchange="updateColor(${i}, this.value)">
+                    <span class="del-color" onclick="removeColor(${i})">×</span>
+                </div>
+            `).join('');
+            updateCounts();
+            updatePreview();
+            updateOutput();
+        }
+
+        function addColor(hex = '#4ecdc4') {
+            colors.push(hex);
+            renderColors();
+        }
+
+        function updateColor(i, val) {
+            colors[i] = val;
+            renderColors();
+        }
+
+        function removeColor(i) {
+            colors.splice(i, 1);
+            renderColors();
+        }
+
+        function clearColors() {
+            colors = [];
+            renderColors();
+        }
+
+        // 文本操作
+        function clearArea(id) {
+            document.getElementById(id).value = '';
+            updateAll();
+        }
+
+        function sortArea(id) {
+            const lines = getLines(id).sort();
+            document.getElementById(id).value = lines.join('\n');
+            updateAll();
+        }
+
+        function dedupArea(id) {
+            const lines = [...new Set(getLines(id))];
+            document.getElementById(id).value = lines.join('\n');
+            updateAll();
+        }
+
+        // 填充示例
+        function fillDemo(type) {
+            if (type === 'names') {
+                document.getElementById('nameInput').value = demoData.names.join('\n');
+            } else if (type === 'texts') {
+                document.getElementById('textInput').value = demoData.texts.join('\n');
+            } else if (type === 'colors') {
+                colors = [...demoData.colors];
+                renderColors();
+                return;
+            }
+            updateAll();
+        }
+
+        // 预览
+        function updatePreview() {
+            const names = getLines('nameInput');
+            const texts = getLines('textInput');
+            const area = document.getElementById('previewArea');
+
+            if (!names.length && !texts.length && !colors.length) {
+                area.innerHTML = '<p style="color: #666; text-align: center; margin-top: 100px;">编辑左侧数据后此处显示预览</p>';
+                return;
+            }
+
+            let html = '';
+            const previewCount = Math.min(10, Math.max(names.length, texts.length, 1));
+
+            for (let i = 0; i < previewCount; i++) {
+                const name = names[i % names.length] || '用户' + (i + 1);
+                const text = texts[i % texts.length] || '弹幕内容...';
+                const color = colors[i % colors.length] || '#4ecdc4';
+
+                html += `
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; background: #1a1a2e; border-radius: 6px;">
+                        <div style="width: 32px; height: 32px; border-radius: 50%; background: ${color}20; color: ${color}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; flex-shrink: 0;">
+                            ${name.charAt(0)}
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="font-size: 12px; color: #888; margin-bottom: 2px;">
+                                <span style="display: inline-block; width: 12px; height: 12px; background: ${color}; border-radius: 3px; vertical-align: middle; margin-right: 6px;"></span>
+                                ${name}
+                            </div>
+                            <div style="color: #fff; font-size: 13px;">${text}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (previewCount < Math.max(names.length, texts.length)) {
+                html += `<div style="text-align: center; color: #666; padding: 10px; font-size: 12px;">... 还有 ${Math.max(names.length, texts.length) - previewCount} 条数据</div>`;
+            }
+
+            area.innerHTML = html;
+        }
+
+        // 代码生成
+        function updateOutput() {
+            const names = getLines('nameInput');
+            const texts = getLines('textInput');
+
+            const data = {
+                names,
+                texts,
+                colors
+            };
+
+            let code;
+            if (outputFormat === 'js') {
+                code = `const data = {
+    names: ${formatArray(names, 4)},
+    texts: ${formatArray(texts, 4)},
+    colors: ${formatArray(colors, 4)}
+};`;
+            } else {
+                code = JSON.stringify(data, null, 2);
+            }
+
+            document.getElementById('codeOutput').innerHTML = syntaxHighlight(code);
+        }
+
+        function formatArray(arr, indent) {
+            if (arr.length === 0) return '[]';
+            const spaces = ' '.repeat(indent);
+            const inner = arr.map(item => `'${item.replace(/'/g, "\\'")}'`).join(',\n        ' + spaces);
+            return `[\n        ${spaces}${inner}\n    ${spaces.slice(4)}]`;
+        }
+
+        function syntaxHighlight(code) {
+            return code
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/('.*?')/g, '<span class="string">$1</span>')
+                .replace(/\b(const|let|var)\b/g, '<span class="key">$1</span>')
+                .replace(/\b(true|false)\b/g, '<span class="boolean">$1</span>')
+                .replace(/\b(null)\b/g, '<span class="null">$1</span>')
+                .replace(/\b(\d+)\b/g, '<span class="number">$1</span>')
+                .replace(/([a-zA-Z0-9_]+)(?=:)/g, '<span class="key">$1</span>');
+        }
+
+        // 格式切换
+        function setFormat(fmt) {
+            outputFormat = fmt;
+            document.getElementById('btnJs').classList.toggle('active', fmt === 'js');
+            document.getElementById('btnJson').classList.toggle('active', fmt === 'json');
+            updateOutput();
+        }
+
+        // 复制
+        function copyOutput() {
+            const code = document.getElementById('codeOutput').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                const toast = document.getElementById('toast');
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            });
+        }
+
+        // 下载
+        function downloadOutput() {
+            const names = getLines('nameInput');
+            const texts = getLines('textInput');
+            const data = { names, texts, colors };
+            
+            const ext = outputFormat === 'js' ? 'js' : 'json';
+            const content = outputFormat === 'js' 
+                ? document.getElementById('codeOutput').textContent
+                : JSON.stringify(data, null, 2);
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `danmaku_data.${ext}`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 初始化
+        fillDemo('names');
+        fillDemo('texts');
+        fillDemo('colors');
+    </script>
+</body>
+</html>

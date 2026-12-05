@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵云语音合成</title>
+    <link rel="stylesheet" href="common.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        .header {
+            text-align: center;
+            padding: 32px 0;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+            color: var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-group.full-width {
+            flex: 100%;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: #7a9ab8;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            background: #0d1320;
+            border: 1px solid #1e3a5f;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #c0d0e8;
+            transition: all 0.2s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.15);
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        select option {
+            background: #111827;
+            color: #c0d0e8;
+        }
+
+        .char-count {
+            text-align: right;
+            font-size: 12px;
+            color: #5a7a9a;
+            margin-top: 4px;
+        }
+
+        .range-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #1e3a5f;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #00d4ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
+        }
+
+        .range-value {
+            min-width: 50px;
+            text-align: center;
+            font-size: 14px;
+            color: #00d4ff;
+            font-weight: 500;
+            font-family: 'Consolas', monospace;
+        }
+
+        
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            padding: 16px 0;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid transparent;
+        }
+
+        .status.show {
+            display: flex;
+        }
+
+        .status.info {
+            background: rgba(0, 168, 255, 0.1);
+            color: #00d4ff;
+            border-color: rgba(0, 212, 255, 0.2);
+        }
+
+        .status.success {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border-color: rgba(0, 255, 136, 0.2);
+        }
+
+        .status.error {
+            background: rgba(255, 71, 87, 0.1);
+            color: #ff4757;
+            border-color: rgba(255, 71, 87, 0.2);
+        }
+
+        .status.loading::before {
+            content: "";
+            width: 14px;
+            height: 14px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .audio-section {
+            display: none;
+        }
+
+        .audio-section.show {
+            display: block;
+        }
+
+        .audio-player {
+            width: 100%;
+            margin: 16px 0;
+            border-radius: 8px;
+            filter: invert(0.9) hue-rotate(180deg);
+        }
+
+        .log-section {
+            margin-top: 16px;
+        }
+
+        .log-container {
+            background: #0d1320;
+            color: #8a9ab8;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #1e3a5f;
+        }
+
+        .log-container {
+            scrollbar-width: thin;
+            scrollbar-color: #2a4a73 #0d1320;
+        }
+
+        .log-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: #0d1320;
+            border-radius: 9999px;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background-color: #2a4a73;
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            transition: background-color 0.25s ease;
+        }
+
+        .log-container::-webkit-scrollbar-thumb:hover {
+            background-color: #3f689c;
+        }
+
+        .log-time {
+            color: #4a6a8a;
+        }
+
+        .log-send {
+            color: #00ff88;
+        }
+
+        .log-receive {
+            color: #00d4ff;
+        }
+
+        .log-error {
+            color: #ff4757;
+        }
+
+        .token-display {
+            background: #0d1320;
+            border: 1px solid #1e3a5f;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 12px;
+            color: #5a7a9a;
+            font-family: 'Consolas', monospace;
+            word-break: break-all;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .token-display.show {
+            display: block;
+        }
+
+        .token-display label {
+            color: #00d4ff;
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .auth-tab {
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            background: #0d1320;
+            border: 1px solid #1e3a5f;
+            color: #5a7a9a;
+            transition: all 0.2s;
+        }
+
+        .auth-tab.active {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        .auth-panel {
+            display: none;
+        }
+
+        .auth-panel.active {
+            display: block;
+        }
+
+        .sample-rate-hint {
+            font-size: 12px;
+            color: #4a6a8a;
+        }
+
+        .url-display {
+            background: #0d1320;
+            border: 1px solid #1e3a5f;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            font-family: 'Consolas', monospace;
+            font-size: 11px;
+            color: #5a7a9a;
+            word-break: break-all;
+            display: none;
+        }
+
+        .url-display.show {
+            display: block;
+        }
+
+        .url-display label {
+            color: #00d4ff;
+            font-size: 11px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        @media (max-width: 640px) {
+            .header h1 {
+                font-size: 24px;
+            }
+            .form-row {
+                flex-direction: column;
+            }
+            .form-group {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    <div class="scan-line"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🔊 灵云语音合成</h1>
+            <p>基于 HTTP 接口的语音合成服务（支持长文本自动分段）</p>
+        </div>
+
+        <div class="panel" style="display:none">
+            <div class="panel-title">◆ 认证配置</div>
+            <div class="auth-tabs">
+              <div class="auth-tab active" onclick="switchAuth('ak')">AccessKey 认证</div>
+            </div>
+
+            <div class="auth-panel active" id="auth-ak">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>AccessKey ID</label>
+                        <input type="text" id="accessKeyId" value="">
+                    </div>
+                    <div class="form-group">
+                        <label>AccessKey Secret</label>
+                        <input type="password" id="accessKeySecret" value="">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>AppKey</label>
+                        <input type="text" id="appKeyAk" value="24QxDYbrWJECBHT4">
+                    </div>
+                </div>
+                <div class="token-display" id="tokenDisplay">
+                    <label>获取到的 Token（有效期约24小时）：</label>
+                    <div id="tokenValue"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">◆ 合成参数</div>
+            <div class="form-row">
+                <div class="form-group full-width">
+                    <label>待合成文本 <span style="color:#ff4757">*</span></label>
+                    <textarea id="text" placeholder="请输入要合成的文本内容...（支持任意长度，自动分段）"></textarea>
+                    <div class="char-count" id="charCount">0 字符（已支持长文本）</div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>发音人 (voice)</label>
+                    <select id="voice">
+                        <optgroup label="通用场景">
+                            <option value="xiaoyun">小云 (标准女声, lite版)</option>
+                            <option value="xiaogang">小刚 (标准男声, lite版)</option>
+                            <option value="ruoxi">若兮 (温柔女声)</option>
+                            <option value="siqi">思琪 (温柔女声)</option>
+                            <option value="sijia">思佳 (标准女声)</option>
+                            <option value="sicheng">思诚 (标准男声)</option>
+                            <option value="aiqi">艾琪 (温柔女声)</option>
+                            <option value="aijia">艾佳 (标准女声)</option>
+                            <option value="aicheng">艾诚 (标准男声)</option>
+                            <option value="aida">艾达 (标准男声)</option>
+                            <option value="ninger">宁儿 (标准女声, 纯中文)</option>
+                            <option value="ruilin">瑞琳 (标准女声, 纯中文)</option>
+                        </optgroup>
+                        <optgroup label="客服场景">
+                            <option value="siyue">思悦 (温柔女声)</option>
+                            <option value="aiya">艾雅 (严厉女声)</option>
+                            <option value="aimei">艾美 (甜美女声)</option>
+                            <option value="aiyu">艾雨 (自然女声)</option>
+                            <option value="aiyue">艾悦 (温柔女声)</option>
+                            <option value="aijing">艾婧 (严厉女声)</option>
+                            <option value="xiaomei">小美 (甜美女声)</option>
+                            <option value="aina">艾娜 (浙普女声, 纯中文)</option>
+                            <option value="yina">伊娜 (浙普女声, 纯中文)</option>
+                            <option value="sijing">思婧 (严厉女声, 纯中文)</option>
+                            <option value="aishuo">艾硕 (自然男声)</option>
+                        </optgroup>
+                        <optgroup label="童声场景">
+                            <option value="sitong">思彤 (儿童音, 纯中文)</option>
+                            <option value="xiaobei">小北 (萝莉女声, 纯中文)</option>
+                            <option value="aitong">艾彤 (儿童音, 纯中文)</option>
+                            <option value="aiwei">艾薇 (萝莉女声, 纯中文)</option>
+                            <option value="aibao">艾宝 (萝莉女声, 纯中文)</option>
+                            <option value="yuer">悦儿 (儿童剧女声, 纯中文)</option>
+                            <option value="jielidou">杰力豆 (治愈童声, 纯中文)</option>
+                        </optgroup>
+                        <optgroup label="英文场景">
+                            <option value="harry">Harry (英音男声)</option>
+                            <option value="abby">Abby (美音女声)</option>
+                            <option value="andy">Andy (美音男声)</option>
+                            <option value="eric">Eric (英音男声)</option>
+                            <option value="emily">Emily (英音女声)</option>
+                            <option value="luna">Luna (英音女声)</option>
+                            <option value="luca">Luca (英音男声)</option>
+                            <option value="wendy">Wendy (英音女声)</option>
+                            <option value="william">William (英音男声)</option>
+                            <option value="olivia">Olivia (英音女声)</option>
+                            <option value="annie">Annie (美语女声)</option>
+                            <option value="cally">Cally (美式英文女声, 对话数字人)</option>
+                        </optgroup>
+                        <optgroup label="多情感声音 (支持 emotion SSML标签)">
+                            <option value="zhifeng_emo">知锋_多情感 (男声)</option>
+                            <option value="zhibing_emo">知冰_多情感 (男声)</option>
+                            <option value="zhimiao_emo">知妙_多情感 (女声, 16种情感)</option>
+                            <option value="zhimi_emo">知米_多情感 (女声)</option>
+                            <option value="zhiyan_emo">知燕_多情感 (女声)</option>
+                            <option value="zhibei_emo">知贝_多情感 (童声)</option>
+                            <option value="zhitian_emo">知甜_多情感 (女声)</option>
+                        </optgroup>
+                        <optgroup label="文学场景 (精品版)">
+                            <option value="aiyuan">艾媛 (知心姐姐)</option>
+                            <option value="aiying">艾颖 (软萌童声)</option>
+                            <option value="aixiang">艾祥 (磁性男声)</option>
+                            <option value="aimo">艾墨 (情感男声)</option>
+                            <option value="aiye">艾晔 (青年男声)</option>
+                            <option value="aiting">艾婷 (电台女声)</option>
+                            <option value="aifan">艾凡 (情感女声)</option>
+                            <option value="ainan">艾楠 (广告男声)</option>
+                            <option value="aihao">艾浩 (资讯男声)</option>
+                            <option value="aiming">艾茗 (诙谐男声)</option>
+                            <option value="aixiao">艾笑 (资讯女声)</option>
+                            <option value="aichu">艾厨 (舌尖男声)</option>
+                            <option value="aiqian">艾倩 (资讯女声)</option>
+                            <option value="aishu">艾树 (资讯男声)</option>
+                            <option value="airu">艾茹 (新闻女声)</option>
+                        </optgroup>
+                        <optgroup label="方言场景">
+                            <option value="shanshan">姗姗 (粤语女声)</option>
+                            <option value="chuangirl">小玥 (四川话女声)</option>
+                            <option value="qingqing">青青 (中国台湾话女声, 纯中文)</option>
+                            <option value="cuijie">翠姐 (东北话女声, 纯中文)</option>
+                            <option value="xiaoze">小泽 (湖南重口音男声, 纯中文)</option>
+                            <option value="jiajia">佳佳 (粤语女声)</option>
+                            <option value="taozi">桃子 (粤语女声)</option>
+                            <option value="dahu">大虎 (东北话男声)</option>
+                            <option value="laotie">老铁 (东北老铁, 纯中文)</option>
+                            <option value="laomei">老妹 (吆喝女声, 纯中文)</option>
+                            <option value="aikan">艾侃 (天津话男声, 纯中文)</option>
+                            <option value="zhiqing">知青 (中国台湾话女生, 纯中文)</option>
+                        </optgroup>
+                        <optgroup label="直播场景">
+                            <option value="zhixiaomei">知小妹 (普通话女声)</option>
+                            <option value="zhigui">知柜 (普通话女声)</option>
+                            <option value="aifei">艾飞 (激昂解说)</option>
+                            <option value="yaqun">亚群 (卖场广播)</option>
+                            <option value="qiaowei">巧薇 (卖场广播)</option>
+                            <option value="ailun">艾伦 (悬疑解说)</option>
+                            <option value="xiaoxian">小仙 (亲切女声)</option>
+                            <option value="maoxiaomei">猫小美 (活力女声)</option>
+                        </optgroup>
+                        <optgroup label="超高清场景 (精品版, 支持48K)">
+                            <option value="zhiqi">知琪 (温柔女声)</option>
+                            <option value="zhichu">知厨 (舌尖男声)</option>
+                            <option value="zhixiang">知祥 (磁性男声)</option>
+                            <option value="zhijia">知佳 (标准女声)</option>
+                            <option value="zhinan">知楠 (广告男声)</option>
+                            <option value="zhiqian">知倩 (资讯女声)</option>
+                            <option value="zhiru">知茹 (新闻女声)</option>
+                            <option value="zhide">知德 (新闻男声)</option>
+                            <option value="zhifei">知飞 (激昂解说)</option>
+                            <option value="zhilun">知伦 (悬疑解说)</option>
+                            <option value="zhiwei">知薇 (萝莉女声, 纯中文)</option>
+                        </optgroup>
+                        <optgroup label="多语种场景">
+                            <option value="tomoka">智香 (日语女声, 纯日文)</option>
+                            <option value="tomoya">智也 (日语男声, 纯日文)</option>
+                            <option value="indah">Indah (印尼语女声)</option>
+                            <option value="farah">Farah (马来语女声)</option>
+                            <option value="tala">Tala (菲律宾语女声)</option>
+                            <option value="tien">Tien (越南语女声)</option>
+                            <option value="Kyong">Kyong (韩语女声)</option>
+                            <option value="masha">masha (俄语女声)</option>
+                            <option value="camila">camila (西班牙语女声)</option>
+                            <option value="perla">perla (意大利语女声)</option>
+                            <option value="clara">clara (法语女声)</option>
+                            <option value="hanna">hanna (德语女声)</option>
+                            <option value="waan">waan (泰语女声)</option>
+                        </optgroup>
+                        <optgroup label="数字人场景">
+                            <option value="abin">阿斌 (广东普通话, 对话数字人)</option>
+                            <option value="zhixiaobai">知小白 (普通话女声, 对话数字人)</option>
+                            <option value="zhixiaoxia">知小夏 (普通话女声, 对话数字人)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>音频格式</label>
+                    <select id="format">
+                        <option value="pcm">PCM</option>
+                        <option value="wav" selected>WAV</option>
+                        <option value="mp3">MP3</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>采样率 <span class="sample-rate-hint" id="sampleRateHint">默认: 16000 Hz</span></label>
+                    <select id="sampleRate">
+                        <option value="16000" selected>16000 Hz</option>
+                        <option value="8000">8000 Hz</option>
+                        <option value="24000">24000 Hz</option>
+                        <option value="48000">48000 Hz (部分音色支持)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>音量 (0-100)</label>
+                    <div class="range-group">
+                        <input type="range" id="volume" min="0" max="100" value="50">
+                        <span class="range-value" id="volumeValue">50</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>语速 (-500~500)</label>
+                    <div class="range-group">
+                        <input type="range" id="speechRate" min="-500" max="500" value="0">
+                        <span class="range-value" id="speechRateValue">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>语调 (-500~500)</label>
+                    <div class="range-group">
+                        <input type="range" id="pitchRate" min="-500" max="500" value="0">
+                        <span class="range-value" id="pitchRateValue">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="actions">
+                <button class="btn btn-primary" id="synthesizeBtn" onclick="startSynthesis()">
+                    <span>▶</span> 开始合成（长文本自动分段）
+                </button>
+                <button class="btn btn-secondary" onclick="clearAll()">
+                    <span>✕</span> 清空
+                </button>
+            </div>
+            <div class="status info" id="status"></div>
+            <div class="url-display" id="urlDisplay">
+                <label>请求 URL：</label>
+                <div id="urlValue"></div>
+            </div>
+        </div>
+
+        <div class="panel audio-section" id="audioSection">
+            <div class="panel-title">◆ 合成结果</div>
+            <audio class="audio-player" id="audioPlayer" controls>
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="downloadAudio()" disabled style="opacity:0.4;cursor:not-allowed;">
+                    <span>▼</span> 下载音频（浏览器跨域限制暂不可用）
+                </button>
+            </div>
+        </div>
+
+        <div class="panel log-section"style="display:none">
+            <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;">
+                <span>◆ 通信日志</span>
+                <button class="btn btn-secondary" style="padding:4px 12px;font-size:12px;" onclick="clearLog()">清空日志</button>
+            </div>
+            <div class="log-container" id="logContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioBlob = null;
+        let currentToken = null;
+        let currentAppKey = null;
+        let currentAuthMode = 'ak';
+        let audioQueue = [];
+        let currentAudioIndex = 0;
+        let isPlayingQueue = false;
+
+        const els = {
+            accessKeyId: document.getElementById('accessKeyId'),
+            accessKeySecret: document.getElementById('accessKeySecret'),
+            appKeyAk: document.getElementById('appKeyAk'),
+            tokenDisplay: document.getElementById('tokenDisplay'),
+            tokenValue: document.getElementById('tokenValue'),
+            text: document.getElementById('text'),
+            charCount: document.getElementById('charCount'),
+            voice: document.getElementById('voice'),
+            format: document.getElementById('format'),
+            sampleRate: document.getElementById('sampleRate'),
+            sampleRateHint: document.getElementById('sampleRateHint'),
+            volume: document.getElementById('volume'),
+            volumeValue: document.getElementById('volumeValue'),
+            speechRate: document.getElementById('speechRate'),
+            speechRateValue: document.getElementById('speechRateValue'),
+            pitchRate: document.getElementById('pitchRate'),
+            pitchRateValue: document.getElementById('pitchRateValue'),
+            synthesizeBtn: document.getElementById('synthesizeBtn'),
+            status: document.getElementById('status'),
+            audioSection: document.getElementById('audioSection'),
+            audioPlayer: document.getElementById('audioPlayer'),
+            urlDisplay: document.getElementById('urlDisplay'),
+            urlValue: document.getElementById('urlValue'),
+            logContainer: document.getElementById('logContainer')
+        };
+
+        function switchAuth(mode) {
+            currentAuthMode = mode;
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('auth-' + mode).classList.add('active');
+            log('info', `切换到${mode === 'ak' ? 'AccessKey' : 'Token'}认证模式`);
+        }
+
+        els.text.addEventListener('input', () => {
+            const len = els.text.value.length;
+            els.charCount.textContent = `${len} 字符（已支持长文本）`;
+            els.charCount.className = 'char-count';
+        });
+
+        els.volume.addEventListener('input', () => els.volumeValue.textContent = els.volume.value);
+        els.speechRate.addEventListener('input', () => els.speechRateValue.textContent = els.speechRate.value);
+        els.pitchRate.addEventListener('input', () => els.pitchRateValue.textContent = els.pitchRate.value);
+        
+        els.sampleRate.addEventListener('change', () => {
+            let sampleRate = parseInt(els.sampleRate.value);
+            els.sampleRateHint.textContent = `当前: ${sampleRate} Hz`;
+        });
+
+        els.voice.addEventListener('change', updateSampleRateOptions);
+
+        function updateSampleRateOptions() {
+            const voice = els.voice.value;
+            const supports48k = ['zhiqi','zhichu','zhixiang','zhijia','zhinan','zhiqian','zhiru','zhide','zhifei','zhilun','zhiwei'].includes(voice);
+            els.sampleRate.querySelectorAll('option').forEach(opt => {
+                if (parseInt(opt.value) === 48000) {
+                    opt.disabled = !supports48k;
+                    opt.style.display = supports48k ? '' : 'none';
+                }
+            });
+            if (els.sampleRate.value === '48000' && !supports48k) {
+                els.sampleRate.value = '16000';
+            }
+        }
+
+        function encodeRFC3986(str) {
+            return encodeURIComponent(str)
+                .replace(/!/g, '%21')
+                .replace(/'/g, '%27')
+                .replace(/\(/g, '%28')
+                .replace(/\)/g, '%29')
+                .replace(/\*/g, '%2A');
+        }
+
+        function log(type, message, data) {
+            const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            const timeSpan = `<span class="log-time">[${time}]</span>`;
+            let typeClass = '', prefix = '';
+            switch(type) {
+                case 'send': typeClass = 'log-send'; prefix = '→'; break;
+                case 'receive': typeClass = 'log-receive'; prefix = '←'; break;
+                case 'error': typeClass = 'log-error'; prefix = '✕'; break;
+                default: prefix = '·'; break;
+            }
+            const content = data ? `${message}\n${JSON.stringify(data, null, 2)}` : message;
+            els.logContainer.innerHTML += `${timeSpan} <span class="${typeClass}">${prefix}</span> ${content}\n`;
+            els.logContainer.scrollTop = els.logContainer.scrollHeight;
+        }
+
+        function clearLog() { els.logContainer.innerHTML = ''; }
+
+        function showStatus(message, type = 'info', loading = false) {
+            els.status.className = 'status show ' + type + (loading ? ' loading' : '');
+            els.status.textContent = message;
+        }
+        function hideStatus() { els.status.className = 'status'; }
+
+        function hmacSha1(key, message) {
+            return CryptoJS.HmacSHA1(message, key).toString(CryptoJS.enc.Base64);
+        }
+
+        function percentEncode(str) {
+            return encodeURIComponent(str)
+                .replace(/\+/g, '%20')
+                .replace(/\*/g, '%2A')
+                .replace(/%7E/g, '~');
+        }
+
+        async function getTokenFromAk() {
+            const accessKeyId = els.accessKeyId.value.trim();
+            const accessKeySecret = els.accessKeySecret.value.trim();
+            const appKey = els.appKeyAk.value.trim();
+
+            if (!accessKeyId || !accessKeySecret || !appKey) {
+                showStatus('请填写完整的 AccessKey ID、Secret 和 AppKey', 'error');
+                return;
+            }
+
+            showStatus('正在自动获取 Token...', 'info', true);
+            log('info', '页面加载自动请求 NLS Token');
+
+            try {
+                const params = {
+                    Action: 'CreateToken',
+                    Version: '2019-02-28',
+                    Format: 'JSON',
+                    AccessKeyId: accessKeyId,
+                    SignatureMethod: 'HMAC-SHA1',
+                    Timestamp: new Date().toISOString().replace(/\.\d{3}Z/, 'Z'),
+                    SignatureVersion: '1.0',
+                    SignatureNonce: Math.random().toString(36).substring(2, 15),
+                    RegionId: 'cn-shanghai'
+                };
+
+                const sortedKeys = Object.keys(params).sort();
+                const canonicalQueryString = sortedKeys.map(k => 
+                    percentEncode(k) + '=' + percentEncode(params[k])
+                ).join('&');
+
+                const stringToSign = 'GET&' + percentEncode('/') + '&' + percentEncode(canonicalQueryString);
+                const signature = hmacSha1(accessKeySecret + '&', stringToSign);
+
+                const url = 'https://nls-meta.cn-shanghai.aliyuncs.com/?' + 
+                    canonicalQueryString + '&Signature=' + percentEncode(signature);
+
+                log('send', 'CreateToken request', { url: url.replace(accessKeyId, '***') });
+
+                const response = await fetch(url, { method: 'GET' });
+                const result = await response.json();
+
+                log('receive', 'CreateToken response', result);
+
+                if (result.Token) {
+                    currentToken = result.Token.Id;
+                    currentAppKey = appKey;
+                    const expireTime = new Date(result.Token.ExpireTime).toLocaleString('zh-CN');
+                    
+                    els.tokenValue.textContent = currentToken;
+                    els.tokenDisplay.classList.add('show');
+                    
+                    showStatus(`✅ Token 自动获取成功，有效期至 ${expireTime}`, 'success');
+                    log('info', `Token 有效期至: ${expireTime}`);
+                } else if (result.Code) {
+                    throw new Error(`${result.Code}: ${result.Message}`);
+                } else {
+                    throw new Error('响应格式异常');
+                }
+            } catch (err) {
+                log('error', '自动获取 Token 失败', err.message);
+                showStatus('❌ Token 获取失败: ' + err.message, 'error');
+            }
+        }
+
+        function buildTtsUrl(appkey, token, text, format, sampleRate, voice, volume, speechRate, pitchRate) {
+            let url = 'https://nls-gateway.cn-shanghai.aliyuncs.com/stream/v1/tts?';
+            url += 'appkey=' + encodeRFC3986(appkey) + '&';
+            url += 'token=' + encodeRFC3986(token) + '&';
+            url += 'text=' + encodeRFC3986(text) + '&';
+            url += 'format=' + encodeRFC3986(format) + '&';
+            url += 'sample_rate=' + encodeRFC3986(String(sampleRate)) + '&';
+            url += 'voice=' + encodeRFC3986(voice) + '&';
+            url += 'volume=' + volume + '&';
+            url += 'speech_rate=' + speechRate + '&';
+            url += 'pitch_rate=' + pitchRate;
+            return url;
+        }
+
+        function splitLongText(text, maxLength = 280) {
+            const segments = [];
+            let index = 0;
+            const len = text.length;
+            while (index < len) {
+                let end = Math.min(index + maxLength, len);
+                if (end < len) {
+                    const punctuations = /[。！？；\n\r]/g;
+                    let lastPunc = -1;
+                    let match;
+                    const sub = text.slice(index, end);
+                    while ((match = punctuations.exec(sub)) !== null) {
+                        lastPunc = match.index;
+                    }
+                    if (lastPunc !== -1) {
+                        end = index + lastPunc + 1;
+                    }
+                }
+                segments.push(text.slice(index, end).trim());
+                index = end;
+            }
+            return segments;
+        }
+
+        async function synthesizeSegment(text, segmentIndex, totalSegments) {
+            const appKey = currentAppKey;
+            const token = currentToken;
+            const format = els.format.value;
+            const sampleRate = parseInt(els.sampleRate.value);
+            const voice = els.voice.value;
+            const volume = parseInt(els.volume.value);
+            const speechRate = parseInt(els.speechRate.value);
+            const pitchRate = parseInt(els.pitchRate.value);
+
+            const url = buildTtsUrl(appKey, token, text, format, sampleRate, voice, volume, speechRate, pitchRate);
+            log('send', `合成第 ${segmentIndex+1}/${totalSegments} 段`, { textLength: text.length });
+            return url;
+        }
+
+        function playAudioQueue() {
+            if (currentAudioIndex >= audioQueue.length) {
+                showStatus('全部播放完成', 'success');
+                isPlayingQueue = false;
+                return;
+            }
+            isPlayingQueue = true;
+            const url = audioQueue[currentAudioIndex];
+            showStatus(`正在播放 ${currentAudioIndex+1}/${audioQueue.length} 段`, 'info', true);
+            els.audioPlayer.src = url;
+            els.audioPlayer.load();
+            els.audioPlayer.play().catch(()=>{});
+
+            els.audioPlayer.onended = () => {
+                currentAudioIndex++;
+                playAudioQueue();
+            };
+        }
+
+        async function startSynthesis() {
+            audioQueue = [];
+            currentAudioIndex = 0;
+            isPlayingQueue = false;
+            audioBlob = null;
+
+            if (!currentToken || !currentAppKey) {
+                showStatus('Token 未就绪，请稍候...', 'error');
+                return;
+            }
+
+            const fullText = els.text.value.trim();
+            if (!fullText) {
+                showStatus('请输入文本', 'error');
+                return;
+            }
+
+            const segments = splitLongText(fullText, 280);
+            log('info', `文本总长度：${fullText.length}，自动分段：${segments.length} 段`);
+            showStatus(`正在准备 ${segments.length} 段音频...`, 'info', true);
+            
+            els.synthesizeBtn.disabled = true;
+            els.audioSection.classList.add('show');
+
+            try {
+                for (let i = 0; i < segments.length; i++) {
+                    const url = await synthesizeSegment(segments[i], i, segments.length);
+                    audioQueue.push(url);
+                }
+                showStatus(`共 ${audioQueue.length} 段，开始自动连续播放`, 'success');
+                playAudioQueue();
+            } catch (err) {
+                showStatus('合成失败：' + err.message, 'error');
+            } finally {
+                els.synthesizeBtn.disabled = false;
+            }
+        }
+
+        function downloadAudio() {
+            showStatus('浏览器跨域限制，暂无法下载', 'error');
+        }
+
+        function clearAll() {
+            els.text.value = '';
+            els.charCount.textContent = '0 字符（已支持长文本）';
+            audioBlob = null;
+            audioQueue = [];
+            currentAudioIndex = 0;
+            isPlayingQueue = false;
+            els.audioSection.classList.remove('show');
+            els.audioPlayer.src = '';
+            els.urlDisplay.classList.remove('show');
+            clearLog();
+            hideStatus();
+        }
+
+        // 页面加载完成后自动获取Token
+        window.addEventListener('load', () => {
+            getTokenFromAk();
+            updateSampleRateOptions();
+            log('info', '系统就绪：自动获取Token，支持长文本自动分段+连续播放');
+        });
+    </script>
+</body>
+</html>

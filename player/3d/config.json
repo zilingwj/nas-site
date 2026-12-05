@@ -1,0 +1,57 @@
+{
+  "name": "灵云电台-创意之声",
+  "startTime": "2026-05-02T07:52:00+08:00",
+  "endTime": "2027-06-22T20:00:00+08:00",
+  "tracks": [
+    {
+      "file": "sound/35499.wav",
+      "duration": 616.965,
+      "title": "2026 年 FDM 多头大战"
+    },
+    {
+      "file": "sound/24934.wav",
+      "duration": 569.040375,
+      "title": "3D 打印完整流程解析"
+    },
+    {
+      "file": "sound/28617.wav",
+      "duration": 747.021542,
+      "title": "3D 打印新手避坑全攻略"
+    },
+    {
+      "file": "sound/38486.wav",
+      "duration": 643.349542,
+      "title": "3D 打印机千元机型横评"
+    },
+    {
+      "file": "sound/20800.wav",
+      "duration": 598.53825,
+      "title": "3D 打印机的实用小物件"
+    },
+    {
+      "file": "sound/27074.wav",
+      "duration": 542.978667,
+      "title": "3D 打印耗材的选择与技巧"
+    },
+    {
+      "file": "sound/34222.wav",
+      "duration": 549.804333,
+      "title": "AI 3D 打印新进展"
+    },
+    {
+      "file": "sound/32253.wav",
+      "duration": 529.83575,
+      "title": "光固化与 FDM 对比"
+    },
+    {
+      "file": "sound/31625.wav",
+      "duration": 592.590042,
+      "title": "清华 DISH 3D 打印新突破"
+    },
+    {
+      "file": "sound/12143.wav",
+      "duration": 646.241875,
+      "title": "金属 3D 打印在太空及航空航天的应用"
+    }
+  ]
+}

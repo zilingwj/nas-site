@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>特效预览</title>
+<style>
+  body {
+    margin: 0; padding: 0;
+    background: #0a0a1a;
+    overflow: hidden;
+    width: 100vw; height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, sans-serif;
+  }
+  #info {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.5);
+    font-size: 13px;
+    z-index: 99999;
+    background: rgba(0,0,0,0.5);
+    padding: 6px 16px;
+    border-radius: 20px;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1.6;
+  }
+  #replay {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99999;
+    padding: 8px 24px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  #replay:hover {
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(255,255,255,0.6);
+  }
+  #close {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 99999;
+    width: 32px; height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.6);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+  #close:hover {
+    background: rgba(255,0,0,0.4);
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+<div id="info">正在预览: <strong id="effectName" style="color:#a8edea;"></strong><br><span id="effectKeyLabel" style="font-size:11px;opacity:0.6;"></span></div>
+<div id="close" onclick="window.close()">✕</div>
+<button id="replay" onclick="replay()">▶ 重新播放</button>
+
+<script src="/sky/js/effects-player.js"></script>
+<script>
+  var params = new URLSearchParams(location.search);
+  var effectKey = params.get('key') || 'gold_online';
+  var effectType = params.get('type') || 'online';
+  var effectLabel = params.get('name') || effectKey;
+  // 模板参数（模板配置助手预览时传入）
+  var tplName = params.get('tpl');
+  var tplConfigStr = params.get('config');
+
+  document.getElementById('effectName').textContent = effectLabel;
+  document.getElementById('effectKeyLabel').textContent = 'Key: ' + effectKey + ' | 类型: ' + (effectType === 'online' ? '上线' : effectType === 'enter_room' ? '进场' : '消息');
+
+  var previewUser = { nickname: '预览', avatar: '' };
+  var targetEl = null;
+
+  // 先从数据库加载模板配置 + 模板代码，再播放
+  function loadAndPlay() {
+    Promise.all([
+      fetch('/sky/api/effects/template-configs').then(function(r) { return r.json(); }),
+      fetch('/sky/api/effects/templates/active').then(function(r) { return r.json(); })
+    ]).then(function(results) {
+      var configsRes = results[0], templatesRes = results[1];
+      if (configsRes.code === 200 && configsRes.data && EffectsPlayer.setTemplateConfigs) {
+        EffectsPlayer.setTemplateConfigs(configsRes.data);
+      }
+      if (templatesRes.code === 200 && templatesRes.data && EffectsPlayer.loadTemplatesFromDB) {
+        EffectsPlayer.loadTemplatesFromDB(templatesRes.data);
+      }
+
+      // 如果传入了模板参数，覆盖/补充模板配置
+      if (tplName) {
+        try {
+          var tplConfig = tplConfigStr ? JSON.parse(tplConfigStr) : {};
+          EffectsPlayer._testTemplate(effectKey, tplName, effectType, tplConfig);
+        } catch(e) {
+          console.error('模板配置解析失败:', e);
+        }
+      }
+
+      // 等所有配置加载完再播放
+      setTimeout(doPlay, 500);
+    }).catch(function() {
+      // 加载失败也尝试播放（默认动画）
+      setTimeout(doPlay, 300);
+    });
+  }
+
+  function doPlay() {
+    if (tplName) return; // _testTemplate 已经播放了
+
+    if (effectType === 'online') {
+      EffectsPlayer.playOnlineEffect(effectKey, previewUser);
+    } else if (effectType === 'enter_room') {
+      EffectsPlayer.playEnterEffect(effectKey, targetEl, previewUser);
+    } else if (effectType === 'send_message') {
+      var msgEl = document.createElement('div');
+      msgEl.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);width:300px;padding:12px 20px;background:rgba(0,0,0,0.3);border-radius:12px;color:#fff;font-size:14px;z-index:99998;border:1px solid rgba(255,255,255,0.1);';
+      msgEl.textContent = '✨ 这是一条测试消息特效 ✨';
+      document.body.appendChild(msgEl);
+      targetEl = msgEl;
+      EffectsPlayer.playMessageEffect(effectKey, msgEl);
+    }
+  }
+
+  function replay() {
+    // 清理上一次的 DOM 残留
+    document.querySelectorAll('[style*="z-index:9999"]').forEach(function(el) {
+      if (el.id !== 'info' && el.id !== 'replay' && el.id !== 'close') el.remove();
+    });
+    document.querySelectorAll('canvas').forEach(function(c) { c.remove(); });
+
+    // 重新加载播放
+    loadAndPlay();
+  }
+
+  // 页面加载后自动播放
+  loadAndPlay();
+</script>
+  <script src="/sky/js/context-menu.js?v=20260914a"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>偏好设置弹窗 - 预览</title>
+  <link rel="stylesheet" href="/sky/css/room-common.css">
+  <link rel="stylesheet" href="/sky/css/preferences.css">
+  <style>
+    body { margin:0; min-height:100vh; background:radial-gradient(1200px 600px at 50% -10%, #23264a, #0b0d1a 70%); font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif; }
+    .demo-bar { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); display:flex; gap:10px; }
+    .demo-btn { width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center; }
+    .demo-btn svg { width:22px;height:22px; }
+    .demo-btn.active { background:linear-gradient(135deg,#8b7bff,#5b8cff); border-color:rgba(139,123,255,.8); box-shadow:0 0 14px rgba(91,140,255,.5); }
+  </style>
+</head>
+<body>
+  <div class="modal-overlay active" id="prefsModal" onclick="if(event.target===this)closePreferencesModal()">
+    <div class="modal-content glass-card prefs-modal">
+      <div class="modal-header">
+        <h3>⚙️ 偏好设置</h3>
+        <button class="modal-close" onclick="closePreferencesModal()">×</button>
+      </div>
+      <div class="prefs-body" id="prefsBody"></div>
+    </div>
+  </div>
+
+  <div class="demo-bar">
+    <button class="demo-btn active" onclick="togglePreferencesModal()" title="偏好设置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    </button>
+  </div>
+
+  <script src="/sky/js/preferences.js"></script>
+  <script>RoomPrefs.open();</script>
+  <script src="/sky/js/context-menu.js?v=20260914a"></script>
+</body>
+</html>

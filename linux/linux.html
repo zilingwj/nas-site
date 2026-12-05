@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LINGYUN TOOLBOX</title>
+    <link rel="stylesheet" href="linux_css.css">
+</head>
+<body>
+    <!-- 背景效果 -->
+    <div class="custom-wallpaper" id="customWallpaper"></div>
+    <div class="wallpaper-overlay" id="wallpaperOverlay"></div>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    <div class="scan-line"></div>
+
+    <!-- 添加便签按钮 -->
+    <button class="add-note-btn" id="addNoteBtn" title="添加便签"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>
+
+    <!-- 右上角控制按钮组 -->
+    <div class="top-control-buttons" id="topControlButtons">
+        <!-- 折叠按钮（移动端显示） -->
+        <button class="top-control-btn top-control-toggle" id="topControlToggle" title="展开菜单"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+        
+        <!-- 控制按钮容器 -->
+        <div class="top-control-items" id="topControlItems">
+            <!-- 主题切换按钮 -->
+            <button class="top-control-btn" id="themeToggle" title="切换主题"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+            
+            <!-- 主题颜色选择 -->
+            <div class="top-theme-picker" id="themePicker">
+                <button class="top-control-btn" title="切换主题颜色"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20"/><path d="M12 2a10 10 0 0 0 0 20"/></svg></button>
+                <div class="top-theme-colors" id="themeColors">
+                    <div class="theme-color" data-theme="default" style="background: linear-gradient(135deg, #0a0e27, #00d4ff);" title="默认赛博"></div>
+                    <div class="theme-color" data-theme="sunset" style="background: linear-gradient(135deg, #1a0a0a, #ff6b35);" title="日落橙红"></div>
+                    <div class="theme-color" data-theme="forest" style="background: linear-gradient(135deg, #0a1a0a, #22c55e);" title="森林绿意"></div>
+                    <div class="theme-color" data-theme="purple" style="background: linear-gradient(135deg, #1a0a2e, #a855f7);" title="神秘紫罗"></div>
+                    <div class="theme-color" data-theme="pink" style="background: linear-gradient(135deg, #1a0a15, #ec4899);" title="粉色甜心"></div>
+                    <div class="theme-color" data-theme="gold" style="background: linear-gradient(135deg, #1a1508, #f59e0b);" title="金色年华"></div>
+                    <div class="theme-color" data-theme="ocean" style="background: linear-gradient(135deg, #0c1929, #06b6d4);" title="海洋青蓝"></div>
+                    <div class="theme-color" data-theme="rose" style="background: linear-gradient(135deg, #1a0505, #ef4444);" title="烈焰红"></div>
+                    <div class="theme-color" data-theme="indigo" style="background: linear-gradient(135deg, #0f0a1a, #6366f1);" title="深邃靛蓝"></div>
+                    <div class="theme-color" data-theme="teal" style="background: linear-gradient(135deg, #081a1a, #14b8a6);" title="碧玉石"></div>
+                    <div class="theme-color" data-theme="orange" style="background: linear-gradient(135deg, #1a1005, #f97316);" title="活力橙"></div>
+                    <div class="theme-color" data-theme="lime" style="background: linear-gradient(135deg, #0f1a05, #84cc16);" title="青柠绿"></div>
+                    <div class="theme-color" data-theme="sky" style="background: linear-gradient(135deg, #0a1520, #0ea5e9);" title="天空蓝"></div>
+                    <div class="theme-color" data-theme="mono" style="background: linear-gradient(135deg, #1a1a1a, #6b7280);" title="高级灰"></div>
+                    <div class="theme-color-separator"></div>
+                    <div class="theme-color theme-color-auto" id="autoColorBtn" title="从壁纸提取颜色"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+                    <input type="color" class="theme-color-custom" id="customColorPicker" value="#00d4ff" title="自定义颜色">
+                </div>
+            </div>
+
+            <!-- 壁纸按钮 -->
+            <div class="top-wallpaper-btn" id="wallpaperBtn">
+                <button class="top-control-btn" title="自定义壁纸"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+                <input type="file" id="wallpaperInput" accept="image/*" hidden>
+            </div>
+
+            <!-- 返回按钮 -->
+            <div class="top-wallpaper-btn" id="back">
+                <button class="top-control-btn" title="返回系统选择"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <input type="file" id="wallpaperInput" accept="image/*" hidden>
+            </div>
+            
+            <!-- 控制面板开关按钮 -->
+            <button class="top-control-btn" id="controlPanelToggle" title="打开控制面板"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        </div>
+    </div>
+
+    <!-- 控制面板卡片 -->
+    <div class="control-panel hidden" id="controlPanel">
+        <!-- 控制面板内容 -->
+        <div class="control-panel-content" id="controlPanelContent">
+            <!-- 系统状态 -->
+            <div class="control-section">
+                <div class="control-section-title">系统状态</div>
+                <div class="status-indicator-inner">
+                    <div class="status-dot"></div>
+                    <div class="status-text">
+                        系统在线 | <span id="bookmarkCount">0</span> 个节点已连接
+                    </div>
+                </div>
+            </div>
+
+            <!-- 电台播放器 -->
+            <div class="control-section">
+                <div class="control-section-title">灵云电台</div>
+                <div class="radio-widget-inner">
+                    <div class="radio-live-dot offline" id="radioDot"></div>
+                    <button class="radio-play-btn" id="radioPlayBtn" disabled>
+                        <svg id="radioPlayIcon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        <svg id="radioPauseIcon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    </button>
+                    <div id="radioTitle">加载中...</div>
+                    <div class="radio-volume-inner">
+                        <span id="radioVolIcon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span>
+                        <input type="range" class="radio-vol-slider" id="radioVolSlider" min="0" max="100" value="70">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统设置 -->
+            <div class="control-section">
+                <div class="control-section-title">系统设置</div>
+                <div class="control-settings-inner">
+                    <button class="control-setting-btn" id="clearCacheBtn" title="清除所有缓存并重新加载">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><polyline points="21 12 13 12 13 20"/></svg>
+                        <span>清除缓存</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 隐藏必须保留的JS元素 -->
+            <div style="display:none;">
+                <div id="radioArtist">-</div>
+                <span id="radioStatusText">初始化</span>
+                <div id="radioDebug"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="2" fill="none" opacity="0.3"/>
+                        <circle cx="24" cy="24" r="12" stroke="currentColor" stroke-width="2" fill="none"/>
+                        <circle cx="24" cy="24" r="4" fill="currentColor"/>
+                        <line x1="24" y1="4" x2="24" y2="12" stroke="currentColor" stroke-width="2"/>
+                        <line x1="24" y1="36" x2="24" y2="44" stroke="currentColor" stroke-width="2"/>
+                        <line x1="4" y1="24" x2="12" y2="24" stroke="currentColor" stroke-width="2"/>
+                        <line x1="36" y1="24" x2="44" y2="24" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </div>
+                <h1>LINGYUN TOOLBOX</h1>
+            </div>
+            <p class="subtitle">灵云工具箱</p>
+        </header>
+
+        <div class="search-bar">
+            <span class="search-icon"></span>
+            <input type="text" placeholder="搜索书签...  | 输入 ai-问题 唤醒AI | 按下“回车键”直接外部搜索" id="searchInput">
+            <button class="history-btn" id="historyBtn" title="搜索历史"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+            <div class="history-dropdown hidden" id="historyDropdown">
+                <div class="history-header">
+                    <span>搜索历史</span>
+                    <button class="clear-history" id="clearHistory">清空</button>
+                </div>
+                <div class="history-list" id="historyList"></div>
+            </div>
+        </div>
+
+        <div class="categories" id="categories"></div>
+
+        <div class="bookmarks-grid" id="bookmarksGrid"></div>
+    </div>
+
+    <!-- AI 面板 -->
+    <div class="ai-overlay" id="aiOverlay"></div>
+    <div class="ai-panel" id="aiPanel">
+        <div class="ai-panel-header">
+            <div class="ai-title">
+                <span class="ai-dot" id="aiDot"></span>
+                <span>灵云AI</span>
+            </div>
+            <button class="ai-close" onclick="closeAiPanel()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="ai-messages" id="aiMessages"></div>
+        <div class="ai-input-area">
+            <input type="text" id="aiInput" placeholder="输入问题..." onkeydown="handleAiKeyDown(event)">
+            <button id="aiSendBtn" onclick="sendAiMessage()">发送</button>
+        </div>
+    </div>
+
+    <audio id="radioAudio" preload="none" crossorigin="anonymous"></audio>
+
+    <div class="wallpaper-picker" id="wallpaperPicker">
+        <div class="wallpaper-picker-header">
+            <div class="wallpaper-picker-title">壁纸设置</div>
+            <button class="wallpaper-picker-close" id="wallpaperPickerClose">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="wallpaper-picker-content">
+            <div class="wallpaper-grid" id="wallpaperGrid"></div>
+            <div class="wallpaper-custom">
+                <input type="text" class="wallpaper-custom-input" id="wallpaperUrlInput" placeholder="输入自定义壁纸URL...">
+                <button class="wallpaper-custom-button" id="wallpaperCustomButton">应用URL</button>
+                <div class="wallpaper-upload">
+                    <input type="file" id="wallpaperFileInput" accept="image/*" style="display: none;">
+                    <button class="wallpaper-upload-button" id="wallpaperUploadButton">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M18 15V18H6V15H4V18C4 19.1 4.9 20 6 20H18C19.1 20 20 19.1 20 18V15H18ZM11 15.99H13V10H17L12 4.99L7 10H11V15.99Z" fill="currentColor"/>
+                        </svg>
+                        上传本地图片
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="confirm-dialog-overlay" id="confirmDialogOverlay">
+        <div class="confirm-dialog">
+            <div class="confirm-dialog-icon">
+                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#e81123" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="confirm-dialog-title">确认清除缓存</div>
+            <div class="confirm-dialog-message">确定要清除所有缓存并重新加载页面吗？<br><br>这将清除：<br>• 主题设置<br>• 颜色主题<br>• 搜索历史<br>• 书签顺序<br>• 分类顺序</div>
+            <div class="confirm-dialog-buttons">
+                <button class="confirm-dialog-btn confirm-dialog-btn-cancel" id="confirmDialogCancel">取消</button>
+                <button class="confirm-dialog-btn confirm-dialog-btn-confirm" id="confirmDialogConfirm">确认清除</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/bookmarks.js"></script>
+    <script src="linux_js.js"></script>
+</body>
+</html>

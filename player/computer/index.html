@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵云电台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { min-height: 100vh; }
+  body {
+    background: #050a14; color: #a0b8d0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 20px; gap: 20px; overflow-x: hidden; overflow-y: auto;
+  }
+  .player, .playlist-panel, .channel-panel {
+    height: 560px; flex-shrink: 0; margin: auto 0;
+  }
+  .channel-panel {
+    background: #0a1628; border-radius: 16px; padding: 24px;
+    width: 220px; border: 1px solid #1a3a5c;
+    box-shadow: 0 0 40px rgba(0,120,255,0.08), inset 0 1px 0 rgba(255,255,255,0.03);
+    display: flex; flex-direction: column;
+  }
+  .channel-title {
+    font-size: 14px; color: #4a9eff; letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 16px; font-weight: 600; flex-shrink: 0;
+  }
+  .channel-list { overflow-y: auto; flex: 1; min-height: 0; }
+  .channel-list::-webkit-scrollbar { width: 4px; }
+  .channel-list::-webkit-scrollbar-track { background: transparent; }
+  .channel-list::-webkit-scrollbar-thumb { background: #1a3a5c; border-radius: 2px; }
+  .channel-item {
+    padding: 12px 14px; border-radius: 8px; margin-bottom: 6px;
+    cursor: pointer; transition: all 0.2s; border-left: 2px solid transparent;
+    font-size: 14px; color: #c0d4e8; flex-shrink: 0;
+  }
+  .channel-item:hover { background: #0d1b2f; }
+  .channel-item.active {
+    background: #0d1b2f; border-left-color: #00ff88;
+    color: #e0f0ff; font-weight: 500;
+  }
+
+  .player {
+    background: #0a1628; border-radius: 16px; padding: 32px;
+    width: 100%; max-width: 440px; border: 1px solid #1a3a5c;
+    box-shadow: 0 0 40px rgba(0,120,255,0.08), inset 0 1px 0 rgba(255,255,255,0.03);
+    display: flex; flex-direction: column; position: relative;
+  }
+  .station-name { font-size:13px; color:#4a9eff; letter-spacing:2px; text-transform:uppercase; margin-bottom:12px; font-weight:600; flex-shrink:0; }
+  .live-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; background:#0066cc; color:#fff; border-radius:12px; font-size:11px; font-weight:bold; margin-bottom:16px; box-shadow:0 0 12px rgba(0,102,204,0.4); flex-shrink:0; width:fit-content; }
+  .live-badge.offline { background:#3a3a3a; box-shadow:none; color:#888; }
+  .live-badge::before { content:''; width:6px; height:6px; background:#00ff88; border-radius:50%; animation:pulse 1.5s infinite; box-shadow:0 0 6px #00ff88; }
+  .live-badge.offline::before { background:#ff4444; animation:none; box-shadow:none; }
+  @keyframes pulse { 0%,100%{opacity:1;}50%{opacity:0.3;} }
+  .spectrum-wrap { width:100%; height:80px; margin-bottom:20px; border-radius:8px; overflow:hidden; background:#050a14; border:1px solid #132240; flex-shrink:0; }
+  #spectrum { width:100%; height:100%; display:block; }
+  .title { font-size:20px; color:#e0f0ff; margin-bottom:4px; line-height:1.4; font-weight:600; flex-shrink:0; }
+  .artist { color:#5a7a9a; font-size:14px; margin-bottom:28px; flex-shrink:0; }
+  .progress-area { margin-bottom:20px; flex-shrink:0; }
+  .progress-bar { height:4px; background:#132240; border-radius:2px; overflow:hidden; margin-bottom:10px; }
+  .progress-fill { height:100%; background:#4a9eff; border-radius:2px; transition:width 0.3s linear; box-shadow:0 0 8px rgba(74,158,255,0.5); }
+  .time-row { display:flex; justify-content:space-between; font-size:12px; color:#4a6a8a; font-family:'SF Mono',monospace; }
+  .controls-row { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-shrink:0; }
+  .play-pause-btn { width:48px; height:48px; border-radius:50%; border:none; background:#0066cc; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; box-shadow:0 0 20px rgba(0,102,204,0.3); flex-shrink:0; }
+  .play-pause-btn:hover:not(:disabled) { background:#0077e6; box-shadow:0 0 28px rgba(0,102,204,0.45); transform:scale(1.05); }
+  .play-pause-btn:disabled { background:#0f1f35; color:#3a5a7a; cursor:not-allowed; box-shadow:none; }
+  .play-pause-btn svg { width:20px; height:20px; fill:currentColor; }
+  .volume-area { flex:1; display:flex; align-items:center; gap:10px; }
+  .volume-btn { width:32px; height:32px; border:none; background:transparent; color:#5a7a9a; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:color 0.2s; }
+  .volume-btn:hover { color:#4a9eff; }
+  .volume-btn svg { width:18px; height:18px; fill:currentColor; }
+  .volume-slider-wrap { flex:1; position:relative; height:24px; display:flex; align-items:center; }
+  .volume-slider { -webkit-appearance:none; appearance:none; width:100%; height:4px; border-radius:2px; background:#132240; outline:none; cursor:pointer; }
+  .volume-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:14px; height:14px; border-radius:50%; background:#4a9eff; cursor:pointer; box-shadow:0 0 8px rgba(74,158,255,0.5); transition:all 0.2s; }
+  .volume-slider::-webkit-slider-thumb:hover { transform:scale(1.2); box-shadow:0 0 12px rgba(74,158,255,0.7); }
+  .volume-slider::-moz-range-thumb { width:14px; height:14px; border-radius:50%; background:#4a9eff; cursor:pointer; border:none; box-shadow:0 0 8px rgba(74,158,255,0.5); }
+  .volume-value { font-size:11px; color:#4a6a8a; font-family:'SF Mono',monospace; min-width:32px; text-align:right; flex-shrink:0; }
+  .btn { width:100%; background:#0066cc; color:#fff; border:none; padding:14px; border-radius:10px; font-size:15px; font-weight:500; cursor:pointer; transition:all 0.2s; box-shadow:0 0 20px rgba(0,102,204,0.2); flex-shrink:0; }
+  .btn:hover:not(:disabled) { background:#0077e6; box-shadow:0 0 28px rgba(0,102,204,0.35); }
+  .btn:disabled { background:#0f1f35; color:#3a5a7a; cursor:not-allowed; box-shadow:none; }
+  .player-bottom { margin-top:auto; flex-shrink:1; min-height:0; overflow-y:auto; }
+  .player-bottom::-webkit-scrollbar { width:3px; }
+  .player-bottom::-webkit-scrollbar-track { background:transparent; }
+  .player-bottom::-webkit-scrollbar-thumb { background:#1a3a5c; border-radius:2px; }
+  .schedule-info { padding:10px; background:#0d1b2f; border-radius:8px; font-size:12px; color:#5a7a9a; border:1px solid #1a3a5c; margin-bottom:12px; }
+  .schedule-info span { color:#4a9eff; }
+  .status-row { padding-top:12px; border-top:1px solid #132240; display:flex; justify-content:space-between; font-size:12px; color:#3a5a7a; }
+  .status-ok { color:#00cc88; } .status-warn { color:#ffaa00; } .status-off { color:#ff4444; }
+  .debug { margin-top:12px; padding:10px; background:#050a14; border-radius:8px; font-size:11px; color:#2a4a6a; font-family:'SF Mono',monospace; max-height:80px; overflow-y:auto; border:1px solid #0f1f35; white-space:pre-wrap; }
+  .debug::-webkit-scrollbar { width:3px; }
+  .debug::-webkit-scrollbar-thumb { background:#1a3a5c; border-radius:2px; }
+  .playlist-panel { background:#0a1628; border-radius:16px; padding:24px; width:280px; border:1px solid #1a3a5c; box-shadow:0 0 40px rgba(0,120,255,0.08), inset 0 1px 0 rgba(255,255,255,0.03); display:flex; flex-direction:column; }
+  .playlist-title { font-size:14px; color:#4a9eff; letter-spacing:2px; text-transform:uppercase; margin-bottom:16px; font-weight:600; flex-shrink:0; }
+  .playlist-list { overflow-y:auto; flex:1; min-height:0; }
+  .playlist-list::-webkit-scrollbar { width:4px; }
+  .playlist-list::-webkit-scrollbar-track { background:transparent; }
+  .playlist-list::-webkit-scrollbar-thumb { background:#1a3a5c; border-radius:2px; }
+  .playlist-item { padding:12px; border-radius:8px; margin-bottom:6px; cursor:default; transition:background 0.2s; border-left:2px solid transparent; flex-shrink:0; }
+  .playlist-item:hover { background:#0d1b2f; }
+  .playlist-item.current { background:#0d1b2f; border-left-color:#00ff88; }
+  .playlist-item.past { opacity:0.4; }
+  .playlist-time { font-size:11px; color:#4a6a8a; font-family:'SF Mono',monospace; margin-bottom:4px; }
+  .playlist-item.current .playlist-time { color:#00cc88; }
+  .playlist-track-title { font-size:13px; color:#c0d4e8; line-height:1.4; }
+  .playlist-track-artist { font-size:11px; color:#5a7a9a; margin-top:2px; }
+  .playlist-item.current .playlist-track-title { color:#e0f0ff; font-weight:500; }
+  .danmaku-layer { position:fixed; top:0; left:0; right:0; height:200px; pointer-events:none; z-index:1000; overflow:hidden; }
+  .danmaku-item { position:absolute; white-space:nowrap; font-size:14px; font-weight:500; text-shadow:0 0 8px rgba(0,0,0,0.9); animation:danmakuFly linear forwards; pointer-events:none; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  @keyframes danmakuFly { from{transform:translateX(100vw);}to{transform:translateX(-100%);} }
+  .danmaku-section { margin-top:12px; padding-top:12px; border-top:1px solid #132240; flex-shrink:0; }
+  .danmaku-toggle { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:#5a7a9a; cursor:pointer; }
+  .danmaku-toggle input[type="checkbox"] { width:14px; height:14px; accent-color:#4a9eff; cursor:pointer; }
+  .danmaku-input-row { display:flex; gap:8px; }
+  .danmaku-input { flex:1; height:36px; padding:0 14px; border-radius:8px; border:1px solid #1a3a5c; background:#050a14; color:#c0d4e8; font-size:13px; outline:none; transition:all 0.2s; }
+  .danmaku-input:focus { border-color:#4a9eff; background:#0d1b2f; }
+  .danmaku-input::placeholder { color:#3a5a7a; }
+  .danmaku-send { height:36px; padding:0 16px; border-radius:8px; border:none; background:#0066cc; color:#fff; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.2s; flex-shrink:0; }
+  .danmaku-send:hover { background:#0077e6; box-shadow:0 0 16px rgba(0,102,204,0.3); }
+  .force-stop-overlay { position:fixed; top:0; left:426px; right:520px; bottom:0; background:rgba(0.1,0,0,0.0); z-index:9; display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; backdrop-filter:blur(8px); }
+  .force-stop-overlay.active { display:flex; }
+  .force-stop-icon { width:80px; height:80px; border-radius:50%; background:#ff4444; display:flex; align-items:center; justify-content:center; animation:forceStopPulse 2s infinite; }
+  @keyframes forceStopPulse { 0%,100%{box-shadow:0 0 20px rgba(255,68,68,0.4);}50%{box-shadow:0 0 60px rgba(255,68,68,0.8);} }
+  .force-stop-icon svg { width:40px; height:40px; fill:#fff; }
+  .force-stop-title { font-size:24px; color:#ff4444; font-weight:600; letter-spacing:4px; }
+  .force-stop-msg { font-size:14px; color:#5a7a9a; max-width:400px; text-align:center; line-height:1.6; white-space:pre-line; }
+  .force-stop-time { font-size:12px; color:#3a5a7a; font-family:'SF Mono',monospace; }
+  .force-stop-time .resume-line { animation:fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(-4px);}to{opacity:1; transform:translateY(0);} }
+
+  @media (max-width:800px) {
+    body{flex-direction:column; align-items:center; padding:16px;}
+    .player,.playlist-panel,.channel-panel{height:auto; max-height:none; margin:0;}
+    .channel-panel{width:100%; max-width:440px; height:auto;}
+    .playlist-panel{width:100%; max-width:440px; height:400px;}
+    .danmaku-layer{height:150px;}
+  }
+</style>
+</head>
+<body>
+<div class="danmaku-layer" id="danmakuLayer"></div>
+<div class="force-stop-overlay" id="forceStopOverlay">
+  <div class="force-stop-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></div>
+  <div class="force-stop-title">直播已终止</div>
+  <div class="force-stop-msg" id="forceStopMsg">管理员已强制结束本次直播，感谢您的收听</div>
+  <div class="force-stop-time" id="forceStopTime"></div>
+</div>
+
+<div class="channel-panel">
+  <div class="channel-title">频道列表</div>
+  <div class="channel-list" id="channelList">
+    <div class="channel-item">加载中...</div>
+  </div>
+</div>
+
+<div class="player">
+  <div class="station-name" id="station">LOADING...</div>
+  <div class="live-badge" id="badge">LIVE</div>
+  <div class="spectrum-wrap"><canvas id="spectrum"></canvas></div>
+  <div class="title" id="title">准备中...</div>
+  <div class="artist" id="artist">-</div>
+  <div class="progress-area">
+    <div class="progress-bar"><div class="progress-fill" id="fill" style="width:0%"></div></div>
+    <div class="time-row"><span id="cur">00:00</span><span id="tot">00:00</span></div>
+  </div>
+  <div class="controls-row">
+    <button class="play-pause-btn" id="playPauseBtn" disabled title="暂停/继续直播">
+      <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <svg id="pauseIcon" viewBox="0 0 24 24" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+    </button>
+    <div class="volume-area">
+      <button class="volume-btn" id="volumeBtn" title="静音/取消静音">
+        <svg id="volHighIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <svg id="volLowIcon" viewBox="0 0 24 24" style="display:none"><path d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z"/></svg>
+        <svg id="volMuteIcon" viewBox="0 0 24 24" style="display:none"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+      </button>
+      <div class="volume-slider-wrap"><input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80"></div>
+      <span class="volume-value" id="volumeValue">80%</span>
+    </div>
+  </div>
+  <button class="btn" id="btn">进入直播间</button>
+  <div class="player-bottom">
+    <div class="schedule-info" id="schedule"></div>
+    <div class="status-row"><span id="sync">时间: 本地</span><span id="drift"></span></div>
+    <div class="debug" id="debug"></div>
+    <div class="danmaku-section">
+      <label class="danmaku-toggle"><input type="checkbox" id="fakeToggle" checked>开启氛围弹幕</label>
+      <div class="danmaku-input-row"><input type="text" class="danmaku-input" id="danmakuInput" placeholder="发条弹幕吧..." maxlength="30"><button class="danmaku-send" id="danmakuSend">发送</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="playlist-panel">
+  <div class="playlist-title">节目单</div>
+  <div class="playlist-list" id="playlist"></div>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+document.oncontextmenu = function(){ return false; };
+document.onselectstart = function(){ return false; };
+document.oncopy = document.oncut = document.onpaste = function(){ return false; };
+
+const $ = id => document.getElementById(id);
+const log = msg => {
+  const d = $('debug');
+  d.textContent += msg + '\n';
+  d.scrollTop = d.scrollHeight;
+};
+
+const DEFAULT_CONFIG = {
+  name: "灵云电台",
+  startTime: new Date(Date.now() + 3600000).toISOString(),
+  endTime: null,
+  tracks: []
+};
+
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '00:00:00';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+const CHANNEL_API = 'https://lydn.qzz.io:72/player/channels.json';
+const BASE_URL = 'https://lydn.qzz.io:72/player/';
+
+async function loadChannelList() {
+  try {
+    const res = await fetch(CHANNEL_API + '?t=' + Date.now());
+    const channels = await res.json();
+    const list = $('channelList');
+    list.innerHTML = '';
+    channels.forEach(ch => {
+      const item = document.createElement('div');
+      item.className = 'channel-item';
+      item.textContent = ch.name;
+      item.onclick = () => { window.location.href = BASE_URL + ch.path; };
+      list.appendChild(item);
+    });
+  } catch (err) {
+    $('channelList').innerHTML = '<div class="channel-item">加载失败</div>';
+    console.error('频道加载失败', err);
+  }
+}
+
+class Radio {
+  constructor() {
+    this.config = DEFAULT_CONFIG;
+    this.starts = [];
+    this.total = 0;
+    this.audio = $('audio');
+    this.timer = null;
+    this.endTimer = null;
+    this.audioCtx = null;
+    this.analyser = null;
+    this.source = null;
+    this.spectrumAnim = null;
+    this.lastRenderedRound = -1;
+    this._entering = false;
+    this._waitTimer = null;
+    this.fakeDanmakuTimer = null;
+    this.isSpectrumPlaying = false;
+    this.danmakuData = { names: ['匿名用户', '路人甲', '夜行者'], texts: ['好听', '来了', '深夜打卡'], colors: ['#4a9eff', '#00ff88', '#ff6b6b'] };
+    this.isPlaying = false;
+    this.lastVolume = 0.8;
+    this.isMuted = false;
+    this.forceStopCheckTimer = null;
+    this.forceStopped = false;
+    this.forceStopInfo = null;
+    this.wasPlayingBeforeStop = false;
+  }
+
+  now() { return Date.now(); }
+  getStartMs() { return new Date(this.config.startTime).getTime(); }
+  getEndMs() { return this.config.endTime ? new Date(this.config.endTime).getTime() : Infinity; }
+
+  getStatus() {
+    const now = this.now(), start = this.getStartMs(), end = this.getEndMs();
+    if (now < start) return { state: 'before', wait: (start - now) / 1000, end: null };
+    if (now >= end) return { state: 'after', wait: null, end: null };
+    return { state: 'live', wait: null, end: (end - now) / 1000 };
+  }
+
+  // 自动更新左上角 LIVE/STANDBY/OFFLINE 状态（用户未进入直播间也生效）
+  updateLiveBadge() {
+    const s = this.getStatus();
+    if (s.state === 'live') {
+      $('badge').classList.remove('offline');
+      $('badge').textContent = 'LIVE';
+    } else if (s.state === 'before') {
+      $('badge').classList.add('offline');
+      $('badge').textContent = 'STANDBY';
+    } else {
+      $('badge').classList.add('offline');
+      $('badge').textContent = 'OFFLINE';
+    }
+  }
+
+  async loadConfig() {
+    try {
+      const res = await fetch('config.json?_=' + Date.now());
+      this.config = await res.json();
+      log('加载 config.json 成功');
+    } catch (e) {
+      this.config = DEFAULT_CONFIG;
+      log('使用默认配置');
+    }
+    $('station').textContent = this.config.name || '灵云电台';
+    const start = fmtDateTime(this.config.startTime);
+    const end = this.config.endTime ? fmtDateTime(this.config.endTime) : '未设置';
+    $('schedule').innerHTML = `播出时间 <span>${start}</span> - <span>${end}</span>`;
+    this.starts = []; this.total = 0;
+    for (const t of this.config.tracks) { this.starts.push(this.total); this.total += t.duration; }
+    this.renderPlaylist();
+  }
+
+  async loadDanmakuData() {
+    try {
+      const res = await fetch('danmaku.json?_=' + Date.now());
+      this.danmakuData = await res.json();
+      log('加载 danmaku.json 成功');
+    } catch (e) { log('使用默认弹幕'); }
+  }
+
+  async checkForceStop() {
+    let data = null, stopped = false;
+    try {
+      const res = await fetch('stop.json?_=' + Date.now(), {cache:'no-store'});
+      if (res.ok) { data = await res.json(); stopped = data.enabled === true || data.force === true; }
+    } catch(e){}
+    if (stopped && !this.forceStopped) {
+      this.forceStopped = true; this.forceStopInfo = data; this.wasPlayingBeforeStop = this.isPlaying;
+      this.executeForceStop(data);
+    } else if (!stopped && this.forceStopped) {
+      this.forceStopped = false; this.forceStopInfo = null; this.resumeFromForceStop();
+    }
+  }
+
+  executeForceStop(data) {
+    this.stop();
+    $('forceStopOverlay').classList.add('active');
+    if (data.message) $('forceStopMsg').textContent = data.message;
+    const t = data.stopTime ? new Date(data.stopTime).toLocaleString() : new Date().toLocaleString();
+    $('forceStopTime').textContent = '终止时间: ' + t;
+    log('!!! 强制关播 !!!');
+  }
+
+  resumeFromForceStop() {
+    $('forceStopOverlay').classList.remove('active');
+    $('btn').disabled = false; $('playPauseBtn').disabled = false;
+    const s = this.getStatus();
+    if (s.state === 'live') {
+      $('btn').textContent = '进入直播间';
+      $('badge').classList.remove('offline'); $('badge').textContent = 'LIVE';
+      $('title').textContent = '准备就绪';
+      $('artist').textContent = this.config.tracks.length+' 节目 / 总时长：'+fmtTime(this.total);
+    } else if (s.state === 'before') {
+      $('title').textContent = '即将开播'; $('artist').textContent = '请稍候...';
+      $('badge').classList.add('offline'); $('badge').textContent = 'STANDBY';
+    } else this.stop();
+    this.wasPlayingBeforeStop = false;
+  }
+
+  startForceStopCheck() { this.checkForceStop(); this.forceStopCheckTimer = setInterval(()=>this.checkForceStop(),5000); }
+  stopForceStopCheck() { clearInterval(this.forceStopCheckTimer); }
+
+  renderPlaylist() {
+    const s = this.getStatus();
+    document.querySelector('.playlist-panel').style.display = s.state==='after'?'none':'';
+    const list = $('playlist'); list.innerHTML = '';
+    const startMs = this.getStartMs(); let round = 0;
+    if (s.state==='live') round = Math.floor((this.now()-startMs)/1000/this.total);
+    for(let i=0;i<this.config.tracks.length;i++){
+      const t = this.config.tracks[i];
+      const ts = new Date(startMs + (round*this.total+this.starts[i])*1000);
+      const timeStr = `${String(ts.getHours()).padStart(2,'0')}:${String(ts.getMinutes()).padStart(2,'0')}`;
+      const item = document.createElement('div'); item.className='playlist-item';
+      item.innerHTML = `<div class="playlist-time">播出时间：${timeStr}</div><div class="playlist-track-title">${t.title}</div><div class="playlist-track-artist">${t.artist||'时长：'+fmtTime(t.duration)}</div>`;
+      list.appendChild(item);
+    }
+  }
+
+  updatePlaylistHighlight(idx){
+    const items = $('playlist').querySelectorAll('.playlist-item');
+    const s = this.getStatus();
+    items.forEach((it,k)=>{
+      it.classList.remove('current','past');
+      if(s.state==='after') it.classList.add('past');
+      else if(s.state==='live'){ if(k<idx)it.classList.add('past'); else if(k===idx)it.classList.add('current'); }
+    });
+  }
+
+  getState(){
+    const elp = (this.now()-this.getStartMs())/1000;
+    if(elp<0) return {wait:-elp};
+    const pos = elp%this.total;
+    let idx=0; for(let i=this.starts.length-1;i>=0;i--){if(this.starts[i]<=pos){idx=i;break;}}
+    return {idx,track:this.config.tracks[idx],trackPos:pos-this.starts[idx],pos};
+  }
+
+  initSpectrum(){
+    if(this.audioCtx)return;
+    this.audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    this.analyser = this.audioCtx.createAnalyser(); this.analyser.fftSize=256; this.analyser.smoothingTimeConstant=0.85;
+    this.source = this.audioCtx.createMediaElementSource(this.audio);
+    this.source.connect(this.analyser); this.analyser.connect(this.audioCtx.destination);
+    this.drawSpectrum();
+  }
+
+  drawSpectrum(){
+    const canvas = $('spectrum'); const ctx=canvas.getContext('2d');
+    const dpr=window.devicePixelRatio||1; const getRect=()=>canvas.getBoundingClientRect();
+    let rect=getRect(); canvas.width=rect.width*dpr; canvas.height=rect.height*dpr; ctx.scale(dpr,dpr);
+    const bufLen=this.analyser.frequencyBinCount; const data=new Uint8Array(bufLen);
+    const draw=()=>{
+      this.spectrumAnim=requestAnimationFrame(draw);
+      const r=getRect(); if(r.width!==rect.width||r.height!==rect.height){rect=r;canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;}
+      const w=rect.width,h=rect.height; ctx.clearRect(0,0,w,h);
+      const playing=this.audio&&!this.audio.paused&&this.audio.readyState>=2;
+      if(!playing){
+        const cnt=64; const bw=w/cnt*0.7;const g=w/cnt*0.3;const t=Date.now()*0.002;
+        for(let i=0;i<cnt;i++){
+          const b=Math.sin(t+i*0.3)*0.5+0.5; const n=Math.sin(t*1.7+i*0.7)*0.3;
+          const bh=(3+b*8+n*4)*(h/80); const x=i*(bw+g)+g/2; const y=h-bh;
+          const grd=ctx.createLinearGradient(0,h,0,y);
+          grd.addColorStop(0,'rgba(0,102,204,0.3)'); grd.addColorStop(1,'rgba(74,158,255,0.15)');
+          ctx.fillStyle=grd; ctx.beginPath(); ctx.roundRect(x,y,bw,bh,bw/2,bw/2,0,0); ctx.fill();
+        }
+        return;
+      }
+      this.analyser.getByteFrequencyData(data);
+      const grd=ctx.createLinearGradient(0,h,0,0);
+      grd.addColorStop(0,'#0066cc'); grd.addColorStop(0.5,'#4a9eff'); grd.addColorStop(1,'#00ff88');
+      const cnt=64; const bw=w/cnt*0.7;const g=w/cnt*0.3;
+      for(let i=0;i<cnt;i++){
+        const idx=Math.floor(Math.pow(i/cnt,1.5)*bufLen*0.6);
+        const v=data[Math.min(idx,bufLen-1)]; const bh=(v/255)*h*0.9;
+        const x=i*(bw+g)+g/2; const y=h-bh;
+        ctx.fillStyle=grd; ctx.beginPath(); ctx.roundRect(x,y,bw,bh,bw/2,bw/2,0,0); ctx.fill();
+      }
+    };
+    draw();
+  }
+
+  stopSpectrum(){cancelAnimationFrame(this.spectrumAnim);$('spectrum').getContext('2d').clearRect(0,0,$('spectrum').width,$('spectrum').height);}
+
+  updatePlayPauseUI(){
+    const p=this.audio&&!this.audio.paused&&this.audio.readyState>=2;
+    $('playIcon').style.display=p?'none':'block'; $('pauseIcon').style.display=p?'block':'none';
+    $('playPauseBtn').title=p?'暂停直播':'继续直播';
+  }
+
+  updateVolumeUI(){
+    const v=this.audio.volume,m=this.audio.muted;
+    $('volHighIcon').style.display='none';$('volLowIcon').style.display='none';$('volMuteIcon').style.display='none';
+    if(m||v===0)$('volMuteIcon').style.display='block';else if(v<0.5)$('volLowIcon').style.display='block';else$('volHighIcon').style.display='block';
+    $('volumeValue').textContent=Math.round(m?0:v*100)+'%';
+    $('volumeSlider').value=m?0:Math.round(v*100);
+  }
+
+  togglePlayPause(){
+    if(!this.audio.src)return;
+    if(this.audio.paused){
+      const st=this.getState(); this.audio.currentTime=st.trackPos;
+      this.audio.play().then(()=>{this.isPlaying=true;this.updatePlayPauseUI();if(this.audioCtx?.state==='suspended')this.audioCtx.resume();}).catch(()=>{});
+    }else{this.audio.pause();this.isPlaying=false;this.updatePlayPauseUI();}
+  }
+
+  toggleMute(){this.audio.muted=!this.audio.muted;this.updateVolumeUI();}
+  setVolume(v){const vol=v/100;this.audio.volume=vol;this.audio.muted=vol===0;this.lastVolume=vol>0?vol:this.lastVolume;this.updateVolumeUI();}
+
+  stop(){
+    this._entering=false; this.audio.pause(); this.audio.src='';
+    clearInterval(this.timer);clearTimeout(this.endTimer);clearTimeout(this._waitTimer);
+    this.stopSpectrum();this.stopFakeDanmaku();
+    $('btn').disabled=true;$('btn').textContent='今日直播已结束';
+    $('badge').classList.add('offline');$('badge').textContent='OFFLINE';
+    $('title').textContent='感谢收听';$('artist').textContent='下次再见';
+    $('fill').style.width='100%';$('drift').innerHTML='<span class="status-off">直播结束</span>';
+    $('playPauseBtn').disabled=true;this.updatePlaylistHighlight(-1);this.updatePlayPauseUI();
+  }
+
+  // setTimeout 延迟超过 2^31-1ms（约24.8天）会被浏览器当作0立即执行，
+  // 故对长周期结束时间分段排期，每次触发时重新校验是否真正结束
+  scheduleEnd(delay){
+    const MAX_DELAY=2147483647;
+    const tick=()=>{
+      if(this.getStatus().state==='after'){this.stop();return;}
+      const left=this.getEndMs()-this.now();
+      if(left>0) this.endTimer=setTimeout(tick,Math.min(left,MAX_DELAY));
+    };
+    this.endTimer=setTimeout(tick,Math.max(0,Math.min(delay,MAX_DELAY)));
+  }
+
+  async enter(){
+    if(this._entering)return; this._entering=true;
+    $('btn').disabled=true;$('playPauseBtn').disabled=false;
+    const s=this.getStatus();
+    if(s.state==='after'){this.stop();return;}
+    if(s.state==='before'){
+      $('btn').textContent='等待开播 '+fmtTime(s.wait);
+      this._waitTimer=setTimeout(()=>{this._entering=false;this.enter();},1000);
+      return;
+    }
+    if(s.end!==null)this.scheduleEnd(s.end*1000);
+    const st=this.getState();
+    this.audio.preload='auto';this.audio.crossOrigin='anonymous';this.audio.src=st.track.file;this.audio.volume=this.lastVolume;
+
+    await new Promise(r=>{
+      const f=()=>{this.audio.currentTime=st.trackPos;this.audio.removeEventListener('canplaythrough',f);r();};
+      this.audio.addEventListener('canplaythrough',f);setTimeout(()=>{this.audio.removeEventListener('canplaythrough',f);r();},3000);
+    });
+
+    try{await this.audio.play();this.initSpectrum();this.isPlaying=true;this.updatePlayPauseUI();}catch(e){
+      this._entering=false;$('btn').textContent='点击开始播放';$('btn').disabled=false;
+      $('btn').onclick=()=>{this.audio.play().then(()=>{this.initSpectrum();this.isPlaying=true;this.updatePlayPauseUI();});};
+      log('播放失败: '+e.message);return;
+    }
+
+    $('btn').textContent='● 直播中';$('title').textContent=st.track.title;$('artist').textContent=st.track.artist||'正在播出';
+    this.updatePlaylistHighlight(st.idx);
+    this.audio.addEventListener('waiting',()=>{$('btn').textContent='缓冲中...';});
+    this.audio.addEventListener('playing',()=>{$('btn').textContent='● 直播中';this.isPlaying=true;this.updatePlayPauseUI();});
+    this.audio.addEventListener('pause',()=>{this.isPlaying=false;this.updatePlayPauseUI();});
+    this.audio.addEventListener('ended',()=>{this.isPlaying=false;this.updatePlayPauseUI();});
+
+    this.timer=setInterval(()=>{
+      this.updateLiveBadge();
+      if(this.getStatus().state==='after'){this.stop();return;}
+      const s=this.getState();
+
+      if(s.trackPos >= s.track.duration - 0.2){
+        const n=this.getState();
+        this.audio.src=n.track.file;
+        this.audio.currentTime=0;
+        const ap=()=>{this.audio.play().catch(console.log);this.audio.removeEventListener('canplay',ap);};
+        this.audio.addEventListener('canplay',ap);
+        $('title').textContent=n.track.title;
+        $('artist').textContent=n.track.artist||'正在播出';
+        this.updatePlaylistHighlight(n.idx);
+        return;
+      }
+
+      $('cur').textContent=fmtTime(s.trackPos);
+      $('tot').textContent=fmtTime(s.track.duration);
+      $('fill').style.width=(s.trackPos/s.track.duration*100)+'%';
+      this.updatePlaylistHighlight(s.idx);
+    },500);
+    this.startFakeDanmaku();
+  }
+
+  async init(){
+    await Promise.all([this.loadConfig(),this.loadDanmakuData()]);
+    this.startForceStopCheck();this.initControls();this.initDanmakuSystem();
+    
+    // 初始化就自动设置正确的 LIVE/STANDBY/OFFLINE
+    this.updateLiveBadge();
+    
+    const s=this.getStatus();
+    $('btn').disabled=false;$('playPauseBtn').disabled=true;
+    $('btn').textContent=s.state==='before'?'等待开播':'进入直播间';
+    $('btn').onclick=()=>this.enter();
+    $('tot').textContent=fmtTime(this.total);
+    if(s.state==='before'){
+      $('title').textContent='即将开播';$('artist').textContent='请稍候...';
+    }else if(s.state === 'live'){
+      $('title').textContent='准备就绪';
+      $('artist').textContent=this.config.tracks.length+' 节目 / 总时长：'+fmtTime(this.total);
+      this.updatePlaylistHighlight(this.getState().idx);
+    }else{
+      this.stop();
+    }
+    this.updatePlayPauseUI();this.updateVolumeUI();
+  }
+
+  initControls(){
+    $('playPauseBtn').addEventListener('click',()=>this.togglePlayPause());
+    $('volumeBtn').addEventListener('click',()=>this.toggleMute());
+    $('volumeSlider').addEventListener('input',e=>this.setVolume(e.target.value));
+  }
+
+  initDanmakuSystem(){
+    $('danmakuSend').onclick=()=>this.sendUserDanmaku();
+    $('danmakuInput').onkeypress=e=>{if(e.key==='Enter')this.sendUserDanmaku();};
+    $('fakeToggle').onchange=()=>{$('fakeToggle').checked?this.startFakeDanmaku():this.stopFakeDanmaku();};
+  }
+
+  getFakeDanmakuData(){
+    const {names,texts,colors}=this.danmakuData;
+    const n=names[Math.floor(Math.random()*names.length)];
+    const t=texts[Math.floor(Math.random()*texts.length)];
+    const c=colors[Math.floor(Math.random()*colors.length)];
+    return {text:`${n}: ${t}`,color:c,isFake:true};
+  }
+
+  createDanmaku(text,color,isFake=false){
+    const l=$('danmakuLayer');const e=document.createElement('div');e.className='danmaku-item';e.textContent=text;
+    const track=Math.floor(Math.random()*5);e.style.top=10+track*36+'px';
+    e.style.animationDuration=8+Math.random()*7+'s';e.style.color=isFake?color:'#e0f0ff';e.style.opacity=isFake?0.75:1;
+    if(!isFake){e.style.fontWeight='600';e.style.fontSize='15px';e.style.textShadow='0 0 12px rgba(74,158,255,0.8),0 0 4px #000';}
+    l.appendChild(e);setTimeout(()=>e.remove(),parseFloat(e.style.animationDuration)*1000);
+  }
+
+  startFakeDanmaku(){
+    if(this.fakeDanmakuTimer)return;
+    const d=this.getFakeDanmakuData();this.createDanmaku(d.text,d.color,true);
+    this.fakeDanmakuTimer=setInterval(()=>{if(!$('fakeToggle').checked)return;const d=this.getFakeDanmakuData();this.createDanmaku(d.text,d.color,true);},1800+Math.random()*2200);
+  }
+
+  stopFakeDanmaku(){clearInterval(this.fakeDanmakuTimer);this.fakeDanmakuTimer=null;}
+  sendUserDanmaku(){const i=$('danmakuInput');const t=i.value.trim();if(!t)return;this.createDanmaku(`我: ${t}`,'#fff',false);i.value='';if(!this.fakeDanmakuTimer&&$('fakeToggle').checked)this.startFakeDanmaku();}
+}
+
+(async ()=>{await loadChannelList();const r=new Radio();await r.init();})();
+</script>
+</body>
+</html>

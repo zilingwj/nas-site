@@ -1,0 +1,329 @@
+/* ===================== 娱乐中心 (Entertainment Center) ===================== */
+#entertainCenterModal .entertain-center-modal {
+  max-width: 740px;
+  width: 94%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+#entertainCenterModal .entertain-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 4px 10px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 功能入口网格 */
+.ec-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.ec-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(139, 123, 255, 0.18), rgba(91, 140, 255, 0.06));
+  color: #fff;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease;
+  font-size: 13px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ec-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(139, 123, 255, 0.55);
+  box-shadow: 0 8px 22px rgba(91, 140, 255, 0.25);
+}
+.ec-card-icon { font-size: 26px; line-height: 1; }
+.ec-card-title { font-weight: 600; text-align: center; }
+.ec-card .feature-price-tag { position: absolute; top: 6px; right: 8px; font-size: 11px; }
+.ec-card--locked {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+.ec-card--locked::after {
+  content: '🔒';
+  position: absolute;
+  top: 6px; left: 8px;
+  font-size: 12px;
+}
+.ec-card--active {
+  border-color: #36d1dc;
+  box-shadow: 0 0 0 1px rgba(54, 209, 220, 0.5), 0 8px 22px rgba(54, 209, 220, 0.2);
+  background: linear-gradient(160deg, rgba(54, 209, 220, 0.20), rgba(91, 140, 255, 0.08));
+}
+
+/* 歌曲搜索区锁定（与「点歌」入口互斥状态同步） */
+.ec-search--locked {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* 正在播放 + 控制条 */
+.ec-nowplaying {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 12px 14px;
+}
+.ec-nowplaying--empty { opacity: 0.55; }
+.ec-np-status {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ec-np-status .ec-live-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #36d1dc; box-shadow: 0 0 8px #36d1dc;
+  display: inline-block;
+}
+.ec-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ec-play-btn, .ec-fs-btn, .ec-vol-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(139, 123, 255, 0.18);
+  color: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  transition: background .15s ease;
+}
+.ec-play-btn:hover, .ec-fs-btn:hover, .ec-vol-btn:hover { background: rgba(139, 123, 255, 0.34); }
+.ec-progress {
+  flex: 1 1 160px;
+  min-width: 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.ec-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #8b7bff, #5b8cff, #36d1dc);
+  border-radius: 4px;
+  transition: width .12s linear;
+}
+.ec-time {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  min-width: 96px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+.ec-vol {
+  flex: 0 0 90px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ec-vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #8b7bff;
+  cursor: pointer;
+}
+.ec-vol::-moz-range-thumb {
+  width: 12px; height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: #8b7bff;
+  cursor: pointer;
+}
+
+/* 点歌区：复用 music-* / search-* 样式，强制撑满面板宽度 */
+.ec-order-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+#entertainCenterModal .music-search-section,
+#entertainCenterModal .music-queue-section {
+  width: 100%;
+}
+#entertainCenterModal .search-box { display: flex; gap: 8px; width: 100%; }
+#entertainCenterModal .search-box input { flex: 1; min-width: 0; }
+
+/* 伴奏搜索输入框：与「视频点歌」输入框外观完全一致（同一套视觉，直接复用） */
+#entertainCenterModal .ec-accompany-section .search-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 15px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: all 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+}
+#entertainCenterModal .ec-accompany-section .search-box input:focus {
+  border-color: var(--accent-color);
+  background: rgba(255, 255, 255, 0.08);
+}
+#entertainCenterModal .ec-accompany-section .search-box input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+#entertainCenterModal .queue-list { max-height: 190px; overflow-y: auto; width: 100%; }
+#entertainCenterModal .music-order-body { display: none; }
+
+/* ========== 已点歌曲队列：与娱乐中心卡片风格统一 ========== */
+#entertainCenterModal .music-queue-section {
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(139, 123, 255, 0.12), rgba(91, 140, 255, 0.05));
+  overflow: hidden;
+}
+#entertainCenterModal .queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+#entertainCenterModal .queue-count {
+  padding: 2px 9px;
+  background: linear-gradient(135deg, #8b7bff, #5b8cff);
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  box-shadow: 0 2px 8px rgba(139, 123, 255, 0.3);
+}
+#entertainCenterModal .queue-list {
+  padding: 6px;
+}
+#entertainCenterModal .queue-empty {
+  text-align: center;
+  padding: 24px 10px;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .ec-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ========== 伴奏搜索区 ========== */
+.ec-accompany-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(54, 209, 220, 0.10), rgba(139, 123, 255, 0.05));
+  padding: 12px 14px;
+}
+.ec-sec-head { display: flex; align-items: baseline; gap: 10px; }
+.ec-sec-title { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.92); }
+.ec-sec-sub { font-size: 11px; color: rgba(255, 255, 255, 0.5); }
+.ec-sec-tip { font-size: 11px; color: rgba(255, 255, 255, 0.45); margin: 6px 0 2px; }
+.ac-type-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.ac-tab {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  font-size: 12px;
+  transition: all .15s ease;
+}
+.ac-tab:hover { border-color: rgba(54, 209, 220, 0.5); }
+.ac-tab.sel {
+  background: linear-gradient(135deg, #36d1dc, #5b8cff);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 2px 10px rgba(54, 209, 220, 0.3);
+}
+.ac-results { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+.ac-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.ac-item--playing { border-color: #36d1dc; box-shadow: 0 0 0 1px rgba(54, 209, 220, 0.4); }
+.ac-item--nourl { opacity: 0.55; }
+.ac-item-main { min-width: 0; flex: 1 1 auto; }
+.ac-item-title {
+  font-size: 13px;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-item-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-item-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.ac-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(139, 123, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background .15s ease;
+}
+.ac-btn:hover:not(:disabled) { background: rgba(139, 123, 255, 0.34); }
+.ac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+/* 点歌（广播给全房）：用醒目的青绿色，区别于本地试听的紫色 */
+.ac-btn.ac-order { background: rgba(54, 209, 140, 0.20); border-color: rgba(54, 209, 140, 0.4); }
+.ac-btn.ac-order:hover:not(:disabled) { background: rgba(54, 209, 140, 0.40); }

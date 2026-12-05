@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵云AI - 多模型智能助手</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <link rel="stylesheet" href="common.css">
+<style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #05070e;
+            color: #eaf2ff;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        /* ===== 顶栏 ===== */
+        .topbar {
+            max-width: 1200px;
+            margin: 0 auto 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .logo {
+            font-size: 18px;
+            font-weight: 700;
+            color: #5fb8ff;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+        .logo span { color: #eaf2ff; font-weight: 400; font-size: 13px; margin-left: 6px; }
+
+        /* 模型选择器 */
+        .model-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .model-tab {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(120,170,255,0.22);
+            background: #0c1424;
+            color: #90a4c4;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .model-tab:hover { border-color: #5fb8ff; color: #eaf2ff; }
+        .model-tab.active {
+            background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,100,200,0.15));
+            border-color: #5fb8ff;
+            color: #5fb8ff;
+            font-weight: 600;
+        }
+        .model-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* 当前模型标识条 */
+        .model-banner {
+            max-width: 1200px;
+            margin: 0 auto 10px;
+            padding: 8px 16px;
+            background: linear-gradient(90deg, rgba(0,212,255,0.08), transparent);
+            border-left: 3px solid #5fb8ff;
+            border-radius: 0 8px 8px 0;
+            font-size: 13px;
+            color: #90a4c4;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .model-banner strong { color: #5fb8ff; }
+        .model-status-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: #44dd88;
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+        /* ===== 主布局 ===== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            height: calc(100vh - 110px);
+            min-height: 500px;
+        }
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; height: auto; min-height: auto; }
+            .topbar { gap: 8px; }
+        }
+
+        .panel {
+            background: #0c1424;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(120,170,255,0.22);
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #5fb8ff, transparent);
+            opacity: 0.3;
+        }
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(120,170,255,0.22);
+            color: #5fb8ff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        /* ===== 聊天区 ===== */
+        .chat-container {
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid rgba(120,170,255,0.22);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #0d1320;
+            min-height: 0;
+        }
+        /* 滚动条：悬浮胶囊风格（cyan 主题，与全站一致） */
+        .chat-box,
+        .settings-content {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 212, 255, 0.35) transparent;
+        }
+        .chat-box::-webkit-scrollbar,
+        .settings-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-box::-webkit-scrollbar-track,
+        .settings-content::-webkit-scrollbar-track {
+            background: transparent;
+            border-radius: 9999px;
+        }
+        .chat-box::-webkit-scrollbar-thumb,
+        .settings-content::-webkit-scrollbar-thumb {
+            background-color: rgba(0, 212, 255, 0.35);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            transition: background-color 0.25s ease;
+        }
+        .chat-box::-webkit-scrollbar-thumb:hover,
+        .settings-content::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(0, 212, 255, 0.6);
+        }
+
+        /* 页面级滚动条（移动端等出现窗口滚动时） */
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 212, 255, 0.35) transparent;
+        }
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: rgba(0, 212, 255, 0.35);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            transition: background-color 0.25s ease;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(0, 212, 255, 0.6);
+        }
+        ::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+
+        .message { margin: 8px 0; }
+        .user-message { text-align: right; }
+        .bot-message { text-align: left; }
+        .bubble {
+            display: inline-block;
+            padding: 10px 13px;
+            border-radius: 10px;
+            max-width: 82%;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+        .user-bubble {
+            background: linear-gradient(135deg, #0066cc 0%, #00a8ff 100%);
+            color: #fff;
+        }
+        .bot-bubble {
+            background: rgba(120,170,255,0.22);
+            color: #eaf2ff;
+        }
+        /* 歌词式高亮 */
+        .bot-bubble .sentence {
+            transition: all 0.3s ease;
+            border-radius: 4px;
+            padding: 1px 4px;
+            margin: -1px -4px;
+        }
+        .bot-bubble .sentence.active {
+            background: rgba(0, 212, 255, 0.15);
+            color: #5fb8ff;
+            text-shadow: 0 0 8px rgba(0, 212, 255, 0.3);
+        }
+        .bot-bubble .sentence.played { color: #90a4c4; }
+
+        /* 输入区 */
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+        #user-input {
+            flex: 1;
+            padding: 10px 13px;
+            background: #0d1320;
+            border: 1px solid rgba(120,170,255,0.22);
+            border-radius: 8px;
+            color: #eaf2ff;
+            font-size: 14px;
+            outline: none;
+        }
+        #user-input:focus { border-color: #5fb8ff; box-shadow: 0 0 0 2px rgba(0,212,255,0.12); }
+        #user-input:disabled { opacity: 0.5; }
+
+        .btn {
+            padding: 9px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00a8ff 0%, #0066cc 100%);
+            color: #fff;
+            box-shadow: 0 3px 12px rgba(0, 168, 255, 0.3);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #5fb8ff 0%, #0088ff 100%);
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: rgba(120,170,255,0.22);
+            color: #90a4c4;
+            border: 1px solid #2a4a73;
+        }
+        .btn-secondary:hover { background: #2a4a73; color: #a0c0e0; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+
+        /* 麦克风按钮 */
+        .mic-btn {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            border: 1px solid #2a4a73;
+            background: rgba(120,170,255,0.22);
+            color: #90a4c4;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .mic-btn:hover { border-color: #5fb8ff; color: #5fb8ff; }
+        .mic-btn.listening { border-color: #ff4466; color: #ff4466; background: rgba(255,68,102,0.1); animation: mic-pulse 1s infinite; }
+        @keyframes mic-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,68,102,0.4)} 50%{box-shadow:0 0 0 6px rgba(255,68,102,0)} }
+        .mic-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* 语音指示器 */
+        .voice-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            flex-shrink: 0;
+        }
+        .voice-row input[type="checkbox"] { width: auto; }
+        .voice-row label { font-size: 12px; color: #90a4c4; cursor: pointer; }
+
+        .tts-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: #5fb8ff;
+            margin-left: 4px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .tts-indicator.active { opacity: 1; }
+        .tts-indicator .wave { display: flex; gap: 2px; align-items: center; height: 14px; }
+        .tts-indicator .wave span {
+            display: block; width: 3px; height: 100%;
+            background: #5fb8ff; border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+        .tts-indicator .wave span:nth-child(2) { animation-delay: 0.1s; }
+        .tts-indicator .wave span:nth-child(3) { animation-delay: 0.2s; }
+        @keyframes wave { 0%,100%{height:4px} 50%{height:13px} }
+
+        .queue-info {
+            font-size: 11px; color: #5a7a9a;
+            margin-left: auto;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .queue-info.active { opacity: 1; }
+
+        /* 自动多轮按钮 */
+        .auto-mode-btn {
+            padding: 4px 10px; border-radius: 6px;
+            border: 1px solid #2a4a73;
+            background: rgba(120,170,255,0.22); color: #90a4c4;
+            font-size: 12px; cursor: pointer;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .auto-mode-btn:hover { border-color: #5fb8ff; color: #5fb8ff; }
+        .auto-mode-btn.active {
+            background: rgba(168,85,247,0.18);
+            border-color: #a855f7; color: #a855f7;
+            box-shadow: 0 0 8px rgba(168,85,247,0.25);
+        }
+        .auto-mode-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* 状态条 */
+        .status {
+            padding: 8px 13px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid transparent;
+            margin-top: 8px;
+        }
+        .status.show { display: flex; }
+        .status.info { background: rgba(0,168,255,0.08); color: #5fb8ff; border-color: rgba(0,212,255,0.2); }
+        .status.success { background: rgba(0,255,136,0.08); color: #00ff88; border-color: rgba(0,255,136,0.2); }
+        .status.error { background: rgba(255,71,87,0.08); color: #ff4757; border-color: rgba(255,71,87,0.2); }
+
+        /* ===== 右侧设置面板 ===== */
+        .settings-content {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+        .form-row { display: flex; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 160px; }
+        label {
+            display: block; margin-bottom: 5px;
+            font-size: 12px; color: #90a4c4; font-weight: 500;
+        }
+        input[type="text"], input[type="number"], input[type="password"], select {
+            width: 100%; padding: 8px 11px;
+            background: #0d1320;
+            border: 1px solid rgba(120,170,255,0.22);
+            border-radius: 8px;
+            font-size: 13px; color: #eaf2ff;
+            transition: all 0.2s; outline: none;
+        }
+        input:focus, select:focus { border-color: #5fb8ff; box-shadow: 0 0 0 2px rgba(0,212,255,0.12); }
+        select option { background: #0c1424; color: #eaf2ff; }
+        .range-group { display: flex; align-items: center; gap: 10px; }
+        input[type="range"] {
+            flex: 1; height: 5px; -webkit-appearance: none;
+            background: rgba(120,170,255,0.22); border-radius: 3px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            background: #5fb8ff; border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(0,212,255,0.4);
+        }
+        .range-value {
+            min-width: 44px; text-align: center;
+            font-size: 13px; color: #5fb8ff;
+            font-weight: 500; font-family: 'Consolas', monospace;
+        }
+
+        /* 模型API信息块 */
+        .model-info-block {
+            background: rgba(0,212,255,0.05);
+            border: 1px solid rgba(0,212,255,0.15);
+            border-radius: 8px;
+            padding: 10px 13px;
+            margin-bottom: 14px;
+            font-size: 12px;
+        }
+        .model-info-block .mi-name {
+            color: #5fb8ff; font-weight: 600; margin-bottom: 4px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .model-info-block .mi-desc { color: #90a4c4; line-height: 1.6; }
+
+        /* 音频播放器 */
+        .audio-player {
+            width: 100%; margin-top: 14px;
+            border-radius: 8px;
+            filter: invert(0.85) hue-rotate(180deg);
+            display: block !important;
+            flex-shrink: 0;
+        }
+
+        .token-display {
+            background: #0d1320; border: 1px solid rgba(120,170,255,0.22);
+            border-radius: 8px; padding: 8px 11px;
+            font-size: 11px; color: #5a7a9a;
+            font-family: 'Consolas', monospace;
+            word-break: break-all; margin-top: 6px; display: none;
+        }
+        .token-display.show { display: block; }
+        .token-display label { color: #5fb8ff; font-size: 10px; margin-bottom: 3px; }
+
+        /* 过渡动画 */
+        @keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+        .message { animation: msgIn 0.25s ease-out; }
+    </style>
+</head>
+<body onload="initApp()">
+    <div class="bg-grid"></div>
+
+<!-- 顶栏 -->
+<div class="topbar">
+    <div class="logo">灵云AI <span>多模型智能助手</span></div>
+    <div class="model-tabs" id="modelTabs">
+        <!-- 由 JS 渲染 -->
+    </div>
+</div>
+
+<!-- 模型状态条 -->
+<div class="model-banner">
+    <div class="model-status-dot"></div>
+    当前模型：<strong id="currentModelName">-</strong>
+    <span id="currentModelDesc" style="color:#5a7a9a"></span>
+</div>
+
+<!-- 主体 -->
+<div class="container">
+    <!-- 左：聊天 -->
+    <div class="panel">
+        <div class="panel-title" id="chatPanelTitle">◆ 灵云AI 智能助手</div>
+        <div class="chat-container">
+            <div id="chat-box" class="chat-box"></div>
+            <div class="input-container">
+                <button class="mic-btn" id="micBtn" title="语音输入（Chrome支持）" onclick="toggleMic()">🎤</button>
+                <input type="text" id="user-input" placeholder="输入你的问题..." onkeydown="handleKeyDown(event)" />
+                <button class="btn btn-primary" id="send-button" onclick="sendMessage()">
+                    <span>✉️</span> 发送
+                </button>
+            </div>
+            <div class="voice-row">
+                <input type="checkbox" id="autoSpeak" checked>
+                <label for="autoSpeak">AI回复自动语音播报</label>
+                <span class="tts-indicator" id="ttsIndicator">
+                    <span class="wave"><span></span><span></span><span></span></span>
+                    合成中
+                </span>
+                <span class="queue-info" id="queueInfo">队列: 0</span>
+                <button class="auto-mode-btn" id="btnAuto" title="自动多轮对话：开启后AI播完自动听你说话" onclick="toggleAutoMode()">🔄 自动</button>
+                <button class="auto-mode-btn" id="btnTtsSrc" title="切换语音引擎" onclick="toggleTtsSource()" style="display:none">🔊 Edge</button>
+            </div>
+            <div class="status" id="chatStatus"></div>
+        </div>
+    </div>
+
+    <!-- 右：设置 -->
+    <div class="panel">
+        <div class="panel-title">◆ 语音 & 模型设置</div>
+        <div class="settings-content">
+
+            <!-- 当前模型信息 -->
+            <div class="model-info-block" id="modelInfoBlock">
+                <div class="mi-name" id="miName"></div>
+                <div class="mi-desc" id="miDesc"></div>
+            </div>
+
+            <!-- 模型版本选择 -->
+            <div class="form-row" id="subModelRow" style="display:none">
+                <div class="form-group">
+                    <label>模型版本</label>
+                    <select id="subModelSelect" onchange="onSubModelChange()"></select>
+                </div>
+            </div>
+
+            <!-- TTS AppKey -->
+            <div class="form-row" style="display:none">
+                <div class="form-group">
+                    <label>AccessKey ID</label>
+                    <input type="text" id="accessKeyId" value="">
+                </div>
+                <div class="form-group">
+                    <label>AccessKey Secret</label>
+                    <input type="password" id="accessKeySecret" value="">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>TTS AppKey（阿里云语音合成）</label>
+                    <input type="text" id="appKeyAk" value="24QxDYbrWJECBHT4">
+                </div>
+            </div>
+
+            <div class="token-display" id="tokenDisplay">
+                <label>语音 Token（约24h有效）：</label>
+                <div id="tokenValue"></div>
+            </div>
+
+            <!-- 发音人 -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label>发音人</label>
+                    <select id="voice">
+                        <optgroup label="通用场景">
+                            <option value="xiaoyun">小云 (标准女声)</option>
+                            <option value="xiaogang">小刚 (标准男声)</option>
+                            <option value="ruoxi">若兮 (温柔女声)</option>
+                            <option value="siqi">思琪 (温柔女声)</option>
+                            <option value="aiqi">艾琪 (温柔女声)</option>
+                            <option value="aijia">艾佳 (标准女声)</option>
+                            <option value="aicheng">艾诚 (标准男声)</option>
+                        </optgroup>
+                        <optgroup label="文学场景 (精品版)">
+                            <option value="aiyuan" selected>艾媛 (知心姐姐)</option>
+                            <option value="aiying">艾颖 (软萌童声)</option>
+                            <option value="aixiang">艾祥 (磁性男声)</option>
+                            <option value="aimo">艾墨 (情感男声)</option>
+                            <option value="aiye">艾晔 (青年男声)</option>
+                            <option value="aiting">艾婷 (电台女声)</option>
+                            <option value="aifan">艾凡 (情感女声)</option>
+                            <option value="ainan">艾楠 (广告男声)</option>
+                        </optgroup>
+                        <optgroup label="客服场景">
+                            <option value="siyue">思悦 (温柔女声)</option>
+                            <option value="aimei">艾美 (甜美女声)</option>
+                            <option value="aiyu">艾雨 (自然女声)</option>
+                            <option value="aishuo">艾硕 (自然男声)</option>
+                        </optgroup>
+                        <optgroup label="方言场景">
+                            <option value="shanshan">姗姗 (粤语女声)</option>
+                            <option value="chuangirl">小玥 (四川话女声)</option>
+                            <option value="cuijie">翠姐 (东北话女声)</option>
+                            <option value="dahu">大虎 (东北话男声)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>音频格式</label>
+                    <select id="format">
+                        <option value="pcm">PCM</option>
+                        <option value="wav" selected>WAV</option>
+                        <option value="mp3">MP3</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 音量 -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label>音量 (0-100)</label>
+                    <div class="range-group">
+                        <input type="range" id="volume" min="0" max="100" value="60">
+                        <span class="range-value" id="volumeValue">60</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统提示词 -->
+            <div class="form-group" style="margin-bottom:14px">
+                <label>系统提示词</label>
+                <textarea id="systemPrompt"
+                    style="width:100%;background:#0d1320;border:1px solid rgba(120,170,255,0.22);border-radius:8px;
+                           padding:8px 11px;color:#eaf2ff;font-size:13px;resize:vertical;
+                           min-height:60px;outline:none;font-family:inherit;line-height:1.5;"
+                    placeholder="例如：请简洁回答，用口语化表达...">你是AI助手，回答简洁专业。使用中文标点符号。记住，在这里你的名字是小云。</textarea>
+            </div>
+
+            <div class="status" id="ttsStatus"></div>
+        </div>
+
+        <audio class="audio-player" id="replyPlayer" controls></audio>
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  多模型配置表
+// ============================================================
+const MODELS = [
+    {
+        id: 'glm',
+        name: '智谱 GLM-4',
+        shortName: 'GLM',
+        desc: '智谱AI · GLM-4 系列大模型，中文能力强',
+        color: '#5fb8ff',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle" fill="none" stroke="#5fb8ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3A2.5 2.5 0 0 0 7 5.5v.5A2.5 2.5 0 0 0 4.5 8.5 2.5 2.5 0 0 0 5 13a2.5 2.5 0 0 0 2 4 2.5 2.5 0 0 0 5 .5V5.5A2.5 2.5 0 0 0 9.5 3z"/><path d="M14.5 3A2.5 2.5 0 0 1 17 5.5v.5a2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-.5 4.5 2.5 2.5 0 0 1-2 4 2.5 2.5 0 0 1-5 .5"/></svg>',
+        apiUrl: 'https://lydn.qzz.io:72/glm/v1/chat/completions',
+        apiToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiLnlKjmiLdfekxscjV1IiwiZXhwIjoxODA5ODYxODE4LCJuYmYiOjE3OTQzMDk4MTgsImlhdCI6MTc5NDMwOTgxOCwianRpIjoiMWVlOWU2MWZhOTA5NGE4NWE4Nzk3ZGY2OGQ4MzhjNGUiLCJ1aWQiOiI2OWZjYzNkODFmYzBkOGNhNGRmZDY5OWQiLCJkZXZpY2VfaWQiOiJhNmEwZjY5ZTJiNzM0ZWQyOWE1MGM1YWEzZmUyMTRmNSIsInR5cGUiOiJyZWZyZXNoIn0._tsMgssiBwWWnpyv8VLhMI63hrh2e1pQo3XGQ4kuodo',
+        model: 'glm-4-flash',
+        modelOptions: [
+            { value: 'glm-4', label: 'GLM-4' },
+            { value: 'glm-4-plus', label: 'GLM-4-Plus' },
+            { value: 'glm-3-turbo', label: 'GLM-3-Turbo（快）' }
+        ]
+    },
+       {
+        id: 'spark',
+        name: '讯飞星火',
+        shortName: '星火',
+        desc: '讯飞AI · 星火认知大模型，语音理解见长',
+        color: '#ff6b35',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle" fill="#ff6b35"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/></svg>',
+        apiUrl: 'https://lydn.qzz.io:72/xunfei/v1/chat/completions',
+        apiToken: '99e997fe-6215-49eb-979c-112fb014f549',
+        model: 'lite',
+        modelOptions: [
+            { value: 'moonshot-v1-8k', label: '星火默认' }
+        ]
+    },
+
+          {
+        id: 'sizhi',
+        name: '思知 AI',
+        shortName: '思知',
+        desc: '思知·AI 问答服务（HTTP SSE 接口）',
+        color: '#44dd88',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle" fill="none" stroke="#44dd88" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.6 1 2.5h6c0-0.9.3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+        apiUrl: 'https://api.sizhi.com/chat',
+        apiToken: '',
+        model: 'sizhi',
+        modelOptions: [
+            { value: 'sizhi', label: '思知默认' }
+        ],
+        isSizhi: true  // 特殊接口标记
+    },
+    {
+        id: 'kimi',
+        name: 'Kimi 大模型',
+        shortName: 'Kimi',
+        desc: 'Moonshot AI · Kimi 系列，长文本与推理见长',
+        color: '#a855f7',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle" fill="#a855f7"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg>',
+        apiUrl: 'https://lydn.qzz.io:72/kimi/v1/chat/completions',
+        apiToken: 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhY2NvdW50IiwiYXVkIjpbImtpbWkuY29tIl0sImV4cCI6MTgwMjcwOTk0NywiaWF0IjoxNzk0OTMzOTQ3LCJqdGkiOiJkYnU4OWV1cnRxcDJxNXZwY25iMCIsInR5cCI6InJlZnJlc2giLCJhcHBfaWQiOiJraW1pIiwic3ViIjoiZDcxaXNkb2wzZGMzbXMxcXFocTAiLCJhYnN0cmFjdF91c2VyX2lkIjoiZDcxaXNkb2wzZGMzbXMxcXFocDAiLCJzc2lkIjoiMTczMTc1NTAwMzExNTQ4ODgzNyIsImRldmljZV9pZCI6Ijc3MDkxODIzNDc0NDIxNjI2OTIiLCJyZWdpb24iOiJjbiIsIm1lbWJlcnNoaXAiOnsibGV2ZWwiOjEwfSwiY29kZV9tZW1iZXJzaGlwIjp7ImxldmVsIjoxMH19.vYyp_5aTtSKQJ40d4VYtLrjnIIjeviWVhu4sS_fhlhDIrtHvzbMRRC-ydMUttpkbEEWn4SzhRfV5peq6ouojww',
+        model: 'kimi',
+        modelOptions: [
+            { value: 'kimi', label: 'Kimi (默认)' },
+            { value: 'kimi-k2-0905-preview', label: 'Kimi K2 0905' },
+            { value: 'kimi-k2-0711-preview', label: 'Kimi K2 0711' },
+            { value: 'kimi-k2-turbo-preview', label: 'Kimi K2 Turbo' },
+            { value: 'kimi-k2-thinking', label: 'Kimi K2 (思考)' },
+            { value: 'kimi-k2-thinking-turbo', label: 'Kimi K2 Thinking Turbo' },
+            { value: 'moonshot-v1-8k', label: 'Moonshot 8K' },
+            { value: 'moonshot-v1-32k', label: 'Moonshot 32K' },
+            { value: 'moonshot-v1-128k', label: 'Moonshot 128K' },
+            { value: 'moonshot-v1-8k-vision-preview', label: 'Moonshot 8K Vision' },
+            { value: 'moonshot-v1-32k-vision-preview', label: 'Moonshot 32K Vision' },
+            { value: 'moonshot-v1-128k-vision-preview', label: 'Moonshot 128K Vision' },
+            { value: 'kimi-latest', label: 'Kimi Latest' }
+        ]
+    }
+];
+
+// ============================================================
+//  TTS / AK 配置
+// ============================================================
+const AK_ID = '';
+const AK_SECRET = '';
+
+let currentToken = null;
+let currentAppKey = null;
+let ttsTokenExpire = 0;
+
+// Edge 浏览器检测 & 语音合成
+const isEdgeBrowser = /edg/i.test(navigator.userAgent);
+let useEdgeTts = isEdgeBrowser;  // Edge 默认用本地语音，可手动切换
+let edgeVoice = null;            // 选中的 Edge 音色对象
+let edgeSpeaking = false;        // Edge speechSynthesis 是否正在朗读
+
+// ============================================================
+//  状态变量
+// ============================================================
+let activeModelId = 'glm';
+let activeModel = MODELS[0];
+let selectedSubModel = MODELS[0].model;
+
+let messageHistory = [];
+let isStreaming = false;
+let currentMsgState = null;
+
+// 语音识别
+let recognition = null;
+let isListening = false;
+let autoMode = false;
+let autoListenTimer = null;
+
+// ============================================================
+//  DOM 引用
+// ============================================================
+const els = {
+    chatBox: () => document.getElementById('chat-box'),
+    userInput: () => document.getElementById('user-input'),
+    sendButton: () => document.getElementById('send-button'),
+    chatStatus: () => document.getElementById('chatStatus'),
+    autoSpeak: () => document.getElementById('autoSpeak'),
+    replyPlayer: () => document.getElementById('replyPlayer'),
+    ttsIndicator: () => document.getElementById('ttsIndicator'),
+    queueInfo: () => document.getElementById('queueInfo'),
+    micBtn: () => document.getElementById('micBtn'),
+    appKeyAk: () => document.getElementById('appKeyAk'),
+    tokenDisplay: () => document.getElementById('tokenDisplay'),
+    tokenValue: () => document.getElementById('tokenValue'),
+    voice: () => document.getElementById('voice'),
+    format: () => document.getElementById('format'),
+    sampleRate: () => document.getElementById('sampleRate') || { value: '16000' },
+    volume: () => document.getElementById('volume'),
+    volumeValue: () => document.getElementById('volumeValue'),
+    speechRate: () => document.getElementById('speechRate') || { value: '0' },
+    pitchRate: () => document.getElementById('pitchRate') || { value: '0' },
+    ttsStatus: () => document.getElementById('ttsStatus'),
+    systemPrompt: () => document.getElementById('systemPrompt')
+};
+
+// ============================================================
+//  初始化
+// ============================================================
+function initApp() {
+    buildModelTabs();
+    switchModel('glm');
+
+    els.volume().addEventListener('input', () => els.volumeValue().textContent = els.volume().value);
+    els.replyPlayer().addEventListener('ended', onAudioEnded);
+    els.replyPlayer().addEventListener('error', onAudioError);
+
+    if (isEdgeBrowser) {
+        // Edge 浏览器：显示语音引擎切换按钮
+        const btn = document.getElementById('btnTtsSrc');
+        if (btn) { btn.style.display = 'inline-block'; updateTtsBtnLabel(); }
+    }
+
+    if (useEdgeTts) {
+        loadEdgeVoices();
+        showStatus('✅ Edge 语音就绪', 'ttsStatus', 'success');
+    } else {
+        getTokenFromAk();
+    }
+
+    addBotMessage(`你好！我是<b>灵云AI</b>，当前支持 <b>${MODELS.map(m=>m.name).join('、')}</b> 等大模型。<br>点击顶部标签切换模型，享受歌词式流式语音播报体验 🎵`);
+}
+
+// ============================================================
+//  构建模型标签
+// ============================================================
+function buildModelTabs() {
+    const tabs = document.getElementById('modelTabs');
+    tabs.innerHTML = '';
+    MODELS.forEach(m => {
+        const tab = document.createElement('div');
+        tab.className = 'model-tab';
+        tab.id = 'tab-' + m.id;
+        tab.onclick = () => switchModel(m.id);
+        tab.innerHTML = `
+            <div class="model-dot" style="background:${m.color}"></div>
+            ${m.icon} ${m.shortName}
+        `;
+        tabs.appendChild(tab);
+    });
+}
+
+// ============================================================
+//  切换模型
+// ============================================================
+function switchModel(modelId) {
+    const m = MODELS.find(x => x.id === modelId);
+    if (!m) return;
+
+    activeModelId = modelId;
+    activeModel = m;
+    selectedSubModel = m.model;
+
+    // 更新 tab 状态
+    MODELS.forEach(x => {
+        const tab = document.getElementById('tab-' + x.id);
+        if (tab) tab.classList.toggle('active', x.id === modelId);
+    });
+
+    // 更新顶栏
+    document.getElementById('currentModelName').textContent = m.name;
+    document.getElementById('currentModelDesc').textContent = '— ' + m.desc;
+    document.getElementById('chatPanelTitle').textContent = `◆ 灵云AI · ${m.name}`;
+
+    // 更新模型信息块
+    const miName = document.getElementById('miName');
+    const miDesc = document.getElementById('miDesc');
+    miName.innerHTML = `<div class="model-dot" style="background:${m.color};width:10px;height:10px"></div>${m.icon} ${m.name}`;
+    miDesc.textContent = m.desc + `。API: ${m.apiUrl}`;
+
+    // 清空对话历史（切换模型时重置上下文）
+    messageHistory = [];
+
+    // 刷新模型版本下拉
+    populateSubModels();
+
+    showToast(`已切换到 ${m.name}`);
+}
+
+// ============================================================
+//  模型版本下拉（子模型选择）
+// ============================================================
+function populateSubModels() {
+    const row = document.getElementById('subModelRow');
+    const sel = document.getElementById('subModelSelect');
+    if (!row || !sel) return;
+
+    const opts = (activeModel.modelOptions && activeModel.modelOptions.length)
+        ? activeModel.modelOptions
+        : [{ value: activeModel.model, label: activeModel.name }];
+
+    sel.innerHTML = '';
+    opts.forEach(o => {
+        const op = document.createElement('option');
+        op.value = o.value;
+        op.textContent = o.label;
+        sel.appendChild(op);
+    });
+
+    selectedSubModel = activeModel.model;
+    sel.value = activeModel.model;
+    row.style.display = opts.length > 1 ? 'flex' : 'none';
+}
+
+function onSubModelChange() {
+    const sel = document.getElementById('subModelSelect');
+    if (!sel) return;
+    selectedSubModel = sel.value;
+    showToast(`已切换模型版本：${sel.options[sel.selectedIndex].text}`);
+}
+
+// ============================================================
+//  Toast 提示
+// ============================================================
+function showToast(msg) {
+    const existing = document.getElementById('globalToast');
+    if (existing) existing.remove();
+    const t = document.createElement('div');
+    t.id = 'globalToast';
+    t.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(120,170,255,0.22);border:1px solid #5fb8ff;border-radius:10px;padding:8px 20px;font-size:13px;color:#5fb8ff;z-index:9999;pointer-events:none;animation:toastIn .3s ease-out,toastOut .3s 2s ease-in forwards';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+}
+const toastStyle = document.createElement('style');
+toastStyle.textContent = '@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-8px)}}@keyframes toastOut{to{opacity:0;transform:translateX(-50%) translateY(-8px)}}';
+document.head.appendChild(toastStyle);
+
+// ============================================================
+//  提示音（网页音频 API，无需外部文件）
+// ============================================================
+function playChime(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const gain = ctx.createGain(); gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    if (type === 'heard') {
+      // 单音"叮" — 收到用户语音
+      const osc = ctx.createOscillator(); osc.connect(gain);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(1000, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.2);
+      setTimeout(() => ctx.close(), 400);
+    } else if (type === 'done') {
+      // 双音"叮~咚" — AI 播报完毕
+      const osc1 = ctx.createOscillator(); osc1.connect(gain);
+      osc1.type = 'sine'; osc1.frequency.setValueAtTime(800, ctx.currentTime);
+      const osc2 = ctx.createOscillator(); osc2.connect(gain);
+      osc2.type = 'sine'; osc2.frequency.setValueAtTime(1100, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.setValueAtTime(0.10, ctx.currentTime + 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      osc1.start(ctx.currentTime); osc1.stop(ctx.currentTime + 0.15);
+      osc2.start(ctx.currentTime + 0.15); osc2.stop(ctx.currentTime + 0.4);
+      setTimeout(() => ctx.close(), 600);
+    }
+  } catch(e) {}
+}
+
+// 解锁浏览器音频播放策略（用户先点一下页面）
+function unlockAudioPlayback() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    src.connect(ctx.destination); src.start(0);
+    ctx.resume();
+  } catch(e) {}
+}
+
+// ============================================================
+//  消息显示
+// ============================================================
+function addUserMessage(text) {
+    const div = document.createElement('div');
+    div.className = 'message user-message';
+    div.innerHTML = `<div class="bubble user-bubble">${escapeHtml(text)}</div>`;
+    els.chatBox().appendChild(div);
+    els.chatBox().scrollTop = els.chatBox().scrollHeight;
+}
+
+function addBotMessage(html) {
+    const div = document.createElement('div');
+    div.className = 'message bot-message';
+    div.innerHTML = `<div class="bubble bot-bubble">${html}</div>`;
+    els.chatBox().appendChild(div);
+    els.chatBox().scrollTop = els.chatBox().scrollHeight;
+    return div.querySelector('.bot-bubble');
+}
+
+function createStreamingBotMessage() {
+    const div = document.createElement('div');
+    div.className = 'message bot-message';
+    div.innerHTML = `<div class="bubble bot-bubble"></div>`;
+    els.chatBox().appendChild(div);
+    els.chatBox().scrollTop = els.chatBox().scrollHeight;
+    return div.querySelector('.bot-bubble');
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// ============================================================
+//  发送消息
+// ============================================================
+function sendMessage() {
+    const text = els.userInput().value.trim();
+    if (!text || isStreaming) return;
+
+    isStreaming = true;  // 提前设为 true，防止 onend 误判
+    stopListening();
+    els.userInput().value = '';
+    addUserMessage(text);
+    messageHistory.push({ role: 'user', content: text });
+
+    currentMsgState = {
+        bubble: createStreamingBotMessage(),
+        fullText: '',
+        buffer: '',
+        sentences: [],
+        audioQueue: [],
+        playingIndex: -1,
+        isPlaying: false,
+        streamDone: false,
+        nextSentenceId: 0
+    };
+
+    els.sendButton().disabled = true;
+    els.userInput().disabled = true;
+    showStatus('AI思考中...', 'chatStatus', 'info');
+    els.ttsIndicator().classList.add('active');
+    els.queueInfo().classList.add('active');
+
+    if (activeModel.isSizhi) {
+        streamChatSizhi(text);
+    } else {
+        streamChatOpenAI(text);
+    }
+}
+
+// ============================================================
+//  OpenAI 兼容接口（GLM / Kimi / 星火）
+// ============================================================
+async function streamChatOpenAI(userText) {
+    isStreaming = true;
+    const m = activeModel;
+
+    try {
+        const sysPrompt = els.systemPrompt().value.trim() || '你是AI助手，回答简洁专业。使用中文标点符号。';
+        const res = await fetch(m.apiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${m.apiToken}`
+            },
+            body: JSON.stringify({
+                model: selectedSubModel,
+                messages: [
+                    { role: 'system', content: sysPrompt },
+                    ...messageHistory.slice(-10)
+                ],
+                stream: true,
+                temperature: 0.7,
+                max_tokens: 800
+            })
+        });
+
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        // 网关可能返回 JSON 错误而非 SSE 流（如 Kimi 上游失败会返回 {"code":-2001,...}）
+        // 此时 200 状态码会绕过上面的判断，SSE 解析器又会把非 data: 行静默忽略 → 表现为"没有输出"
+        const respCt = res.headers.get('content-type') || '';
+        if (!respCt.includes('text/event-stream')) {
+            const errText = await res.text();
+            let detail = errText;
+            try {
+                const ej = JSON.parse(errText);
+                const msg = ej.message || ej.error || ej.msg || (ej.error && ej.error.message) || '';
+                detail = (ej.code !== undefined ? '[' + ej.code + '] ' : '') + (msg || errText);
+            } catch (e) {}
+            throw new Error('网关返回错误: ' + detail);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buf += decoder.decode(value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop() || '';
+
+            for (const line of lines) {
+                const t = line.trim();
+                if (!t || !t.startsWith('data:')) continue;
+                const j = t.slice(5).trim();
+                if (j === '[DONE]') continue;
+                try {
+                    const data = JSON.parse(j);
+                    const content = data.choices?.[0]?.delta?.content;
+                    if (content) {
+                        currentMsgState.fullText += content;
+                        processStreamChunk(content);
+                    }
+                } catch(e) {}
+            }
+        }
+
+        finishStream();
+    } catch(err) {
+        showStatus('请求失败: ' + err.message, 'chatStatus', 'error');
+        if (currentMsgState) {
+            currentMsgState.bubble.innerHTML = `<span style="color:#ff4757">❌ 请求失败: ${escapeHtml(err.message)}</span>`;
+        }
+        cleanupStream();
+    }
+
+    isStreaming = false;
+    els.sendButton().disabled = false;
+    els.userInput().disabled = false;
+    els.userInput().focus();
+}
+
+// ============================================================
+//  思知专用接口
+// ============================================================
+async function streamChatSizhi(userText) {
+    isStreaming = true;
+    const appId = '03408fa82f8d4398bd37dd5591014c78';
+    const userId = 'user_' + Math.random().toString(36).substr(2, 10);
+
+    try {
+        const res = await fetch(
+            `https://api.sizhi.com/chat?appid=${appId}&userid=${userId}&spoken=${encodeURIComponent(userText)}&stream=true`
+        );
+
+        const reader = res.body.getReader();
+
+        const processReader = () => {
+            reader.read().then(({ done, value }) => {
+                if (done) {
+                    finishStream();
+                    isStreaming = false;
+                    els.sendButton().disabled = false;
+                    els.userInput().disabled = false;
+                    hideStatus('chatStatus');
+                    return;
+                }
+
+                const chunk = new TextDecoder('utf-8').decode(value);
+                const jsons = chunk.split('data:').map(s => s.trim()).filter(s => s);
+                jsons.forEach(jsonStr => {
+                    try {
+                        const data = JSON.parse(jsonStr);
+                        let botReply = data?.data?.info?.text || '';
+                        botReply = botReply.replace(/思知/g, '灵云智能');
+                        if (botReply) {
+                            currentMsgState.fullText += botReply;
+                            processStreamChunk(botReply);
+                        }
+                    } catch(e) {}
+                });
+
+                processReader();
+            }).catch(err => {
+                showStatus('请求失败: ' + err.message, 'chatStatus', 'error');
+                cleanupStream();
+                isStreaming = false;
+                els.sendButton().disabled = false;
+                els.userInput().disabled = false;
+            });
+        };
+        processReader();
+
+    } catch(err) {
+        showStatus('请求失败: ' + err.message, 'chatStatus', 'error');
+        cleanupStream();
+        isStreaming = false;
+        els.sendButton().disabled = false;
+        els.userInput().disabled = false;
+    }
+}
+
+// ============================================================
+//  流式文本处理（歌词式核心）
+// ============================================================
+function processStreamChunk(text) {
+    const state = currentMsgState;
+    if (!state) return;
+
+    state.buffer += text;
+
+    const sentenceEnders = /[。！？；\n\r]+/;
+    let match;
+
+    while ((match = sentenceEnders.exec(state.buffer)) !== null) {
+        const endIdx = match.index + match[0].length;
+        const sentenceText = state.buffer.substring(0, endIdx).trim();
+        state.buffer = state.buffer.substring(endIdx);
+        if (sentenceText) createSentence(sentenceText);
+        if (endIdx === 0) { state.buffer = state.buffer.substring(1); }
+    }
+
+    // 强制切分长句
+    while (state.buffer.length > 100) {
+        let cutAt = -1;
+        for (let i = 100; i >= 30; i--) {
+            if (/[，、：]/.test(state.buffer[i])) { cutAt = i + 1; break; }
+        }
+        if (cutAt === -1) cutAt = 80;
+        const sentenceText = state.buffer.substring(0, cutAt).trim();
+        state.buffer = state.buffer.substring(cutAt);
+        if (sentenceText) createSentence(sentenceText);
+    }
+
+    renderBubble();
+    updateQueueInfo();
+}
+
+function createSentence(text) {
+    const state = currentMsgState;
+    const id = state.nextSentenceId++;
+    const span = document.createElement('span');
+    span.className = 'sentence';
+    span.dataset.id = id;
+    span.textContent = text;
+
+    state.sentences.push({ id, text, element: span, state: 'pending', audioUrl: null });
+
+    if (els.autoSpeak().checked && (useEdgeTts || currentToken)) {
+        if (useEdgeTts) {
+            // Edge: 无需阿里云合成，直接标记就绪
+            const s = state.sentences.find(s => s.id === id);
+            s.state = 'ready';
+            state.audioQueue.push(id);
+            tryPlayNext();
+        } else {
+            synthesizeSentence(id, text);
+        }
+    }
+}
+
+function renderBubble() {
+    const state = currentMsgState;
+    if (!state) return;
+    const frag = document.createDocumentFragment();
+    state.sentences.forEach(s => frag.appendChild(s.element));
+    if (state.buffer) {
+        const pending = document.createElement('span');
+        pending.style.opacity = '0.65';
+        pending.textContent = state.buffer;
+        frag.appendChild(pending);
+    }
+    state.bubble.innerHTML = '';
+    state.bubble.appendChild(frag);
+    els.chatBox().scrollTop = els.chatBox().scrollHeight;
+}
+
+// ============================================================
+//  语音合成队列（阿里云 TTS）
+// ============================================================
+function synthesizeSentence(id, text) {
+    const state = currentMsgState;
+    const sentence = state.sentences.find(s => s.id === id);
+    if (!sentence) return;
+
+    const params = {
+        appkey: currentAppKey || els.appKeyAk().value.trim(),
+        token: currentToken,
+        text: text,
+        format: els.format().value,
+        sample_rate: 16000,
+        voice: els.voice().value,
+        volume: parseInt(els.volume().value),
+        speech_rate: 0,
+        pitch_rate: 0
+    };
+
+    const url = 'https://nls-gateway.cn-shanghai.aliyuncs.com/stream/v1/tts?' +
+        Object.entries(params).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+
+    sentence.audioUrl = url;
+    sentence.state = 'ready';
+    state.audioQueue.push(id);
+
+    tryPlayNext();
+    updateQueueInfo();
+}
+
+function tryPlayNext() {
+    const state = currentMsgState;
+    if (!state || state.isPlaying || state.audioQueue.length === 0) return;
+
+    let nextIdx = -1;
+    for (let i = 0; i < state.audioQueue.length; i++) {
+        const sid = state.audioQueue[i];
+        const s = state.sentences.find(x => x.id === sid);
+        if (s && s.state === 'ready') { nextIdx = i; break; }
+    }
+    if (nextIdx === -1) return;
+
+    state.isPlaying = true;
+    const sid = state.audioQueue[nextIdx];
+    const sentence = state.sentences.find(s => s.id === sid);
+    state.playingIndex = state.sentences.indexOf(sentence);
+
+    highlightSentence(sid, 'active');
+    showStatus(`🔊 朗读: ${sentence.text.substring(0, 24)}...`, 'ttsStatus', 'info');
+
+    if (useEdgeTts) {
+        // Edge: 用内置 speechSynthesis
+        speakWithEdge(sentence.text);
+    } else {
+        // 非 Edge: 走阿里云 TTS audio 元素
+        els.replyPlayer().src = sentence.audioUrl;
+        els.replyPlayer().load();
+        els.replyPlayer().play().catch(err => {
+            if (err.name === 'NotAllowedError') showStatus('请先点击页面激活音频播放', 'ttsStatus', 'error');
+            onAudioEnded();
+        });
+    }
+}
+
+function onAudioEnded() {
+    const state = currentMsgState;
+    if (!state) return;
+
+    if (state.playingIndex >= 0 && state.playingIndex < state.sentences.length) {
+        const played = state.sentences[state.playingIndex];
+        highlightSentence(played.id, 'played');
+        played.state = 'played';
+    }
+    state.isPlaying = false;
+    state.playingIndex = -1;
+    tryPlayNext();
+    checkAllDone();
+}
+
+function onAudioError() { onAudioEnded(); }
+
+// ============================================================
+//  Edge 语音合成
+// ============================================================
+function loadEdgeVoices() {
+    const voices = speechSynthesis.getVoices();
+    if (voices.length > 0) {
+        pickEdgeVoice(voices);
+    } else {
+        speechSynthesis.onvoiceschanged = () => {
+            pickEdgeVoice(speechSynthesis.getVoices());
+        };
+    }
+}
+
+function pickEdgeVoice(voiceList) {
+    // 优先选中文 Neural 音色
+    const zhVoices = voiceList.filter(v => v.lang.startsWith('zh'));
+    const preferred = ['Xiaoxiao', 'Yunyang', 'Xiaohan', 'Yunxi'];
+    for (const name of preferred) {
+        const v = zhVoices.find(v => v.name.includes(name));
+        if (v) { edgeVoice = v; break; }
+    }
+    if (!edgeVoice && zhVoices.length > 0) edgeVoice = zhVoices[0];
+    console.log('[Edge TTS] 选用音色:', edgeVoice?.name || '默认');
+}
+
+function speakWithEdge(text) {
+    if (!useEdgeTts || !window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.rate = 1.05;
+    u.volume = parseInt(els.volume().value) / 100 || 1;
+    if (edgeVoice) u.voice = edgeVoice;
+
+    u.onend = () => {
+        edgeSpeaking = false;
+        onAudioEnded();
+    };
+    u.onerror = () => {
+        edgeSpeaking = false;
+        onAudioEnded();
+    };
+
+    edgeSpeaking = true;
+    speechSynthesis.speak(u);
+}
+
+function cancelEdgeSpeech() {
+    if (edgeSpeaking && window.speechSynthesis) {
+        speechSynthesis.cancel();
+        edgeSpeaking = false;
+    }
+}
+
+// ============================================================
+//  自动多轮对话
+// ============================================================
+// 切换语音引擎: Edge 本地 <-> 阿里云
+function toggleTtsSource() {
+    if (!isEdgeBrowser) return;
+    cancelEdgeSpeech();
+    useEdgeTts = !useEdgeTts;
+
+    if (useEdgeTts) {
+        loadEdgeVoices();
+        showStatus('✅ 已切换为 Edge 本地语音', 'ttsStatus', 'success');
+    } else {
+        currentToken = null;
+        ttsTokenExpire = 0;
+        getTokenFromAk();
+        showStatus('🔄 已切换为阿里云语音合成', 'ttsStatus', 'info');
+    }
+    updateTtsBtnLabel();
+}
+
+function updateTtsBtnLabel() {
+    const btn = document.getElementById('btnTtsSrc');
+    if (!btn) return;
+    btn.textContent = useEdgeTts ? '🔊 Edge' : '☁️ 阿里云';
+    if (useEdgeTts) btn.classList.add('active'); else btn.classList.remove('active');
+}
+
+function toggleAutoMode() {
+    autoMode = !autoMode;
+    const btn = document.getElementById('btnAuto');
+    if (autoMode) {
+        btn.classList.add('active');
+        showToast('自动多轮对话已开启（AI 播完自动听你说话）');
+        // 如果当前空闲，立即开始监听
+        if (!isStreaming && !isListening) {
+            startListening();
+        }
+    } else {
+        btn.classList.remove('active');
+        showToast('自动多轮对话已关闭');
+        if (isListening ) stopListening();
+    }
+}
+
+function scheduleAutoListen() {
+    if (autoListenTimer) clearTimeout(autoListenTimer);
+    if (!autoMode || isListening) return;
+    autoListenTimer = setTimeout(() => {
+        if (autoMode && !isListening) {
+            startListening();
+        }
+    }, 800);
+}
+
+function highlightSentence(id, status) {
+    const state = currentMsgState;
+    if (!state) return;
+    if (status === 'active') {
+        state.sentences.forEach(s => s.element.classList.remove('active'));
+    }
+    const s = state.sentences.find(x => x.id === id);
+    if (s) {
+        s.element.classList.remove('pending', 'active', 'played');
+        s.element.classList.add(status);
+    }
+}
+
+// ============================================================
+//  流结束处理
+// ============================================================
+function finishStream() {
+    const state = currentMsgState;
+    if (!state) return;
+
+    state.streamDone = true;
+
+    if (state.buffer.trim()) {
+        createSentence(state.buffer.trim());
+        state.buffer = '';
+    }
+
+    renderBubble();
+    messageHistory.push({ role: 'assistant', content: state.fullText });
+    hideStatus('chatStatus');
+    checkAllDone();
+}
+
+function checkAllDone() {
+    const state = currentMsgState;
+    if (!state || !state.streamDone) return;
+
+    const allPlayed = state.sentences.every(s => s.state === 'played');
+    const queueEmpty = state.sentences.filter(s => s.state === 'ready').length === 0;
+
+    if (allPlayed || (queueEmpty && !state.isPlaying)) {
+        els.ttsIndicator().classList.remove('active');
+        els.queueInfo().classList.remove('active');
+        showStatus('✅ 语音播放完成', 'ttsStatus', 'success');
+        cleanupStream();   // 清理当前消息状态
+
+        // 自动多轮：提示音响起后，延迟启动监听
+        if (autoMode) {
+            playChime('done');
+            scheduleAutoListen();
+        }
+    }
+}
+
+function cleanupStream() {
+    els.ttsIndicator().classList.remove('active');
+    els.queueInfo().classList.remove('active');
+    if (useEdgeTts) cancelEdgeSpeech();
+    currentMsgState = null;
+}
+
+function updateQueueInfo() {
+    const state = currentMsgState;
+    if (!state) { els.queueInfo().textContent = '队列: 0'; return; }
+    const pending = state.sentences.filter(s => s.state === 'pending' || s.state === 'ready').length;
+    els.queueInfo().textContent = `队列: ${pending}/${state.sentences.length}`;
+}
+
+// ============================================================
+//  TTS Token（阿里云）
+// ============================================================
+async function getTokenFromAk() {
+    showStatus('获取语音Token...', 'ttsStatus', 'info');
+    try {
+        const params = {
+            Action: 'CreateToken', Version: '2019-02-28', Format: 'JSON',
+            AccessKeyId: AK_ID,
+            SignatureMethod: 'HMAC-SHA1',
+            Timestamp: new Date().toISOString().replace(/\.\d{3}Z/, 'Z'),
+            SignatureVersion: '1.0',
+            SignatureNonce: Math.random().toString(36).substring(2, 15),
+            RegionId: 'cn-shanghai'
+        };
+        const sorted = Object.keys(params).sort();
+        const qs = sorted.map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&');
+        const toSign = 'GET&' + encodeURIComponent('/') + '&' + encodeURIComponent(qs);
+        const sig = CryptoJS.HmacSHA1(toSign, AK_SECRET + '&').toString(CryptoJS.enc.Base64);
+
+        const url = 'https://nls-meta.cn-shanghai.aliyuncs.com/?' + qs + '&Signature=' + encodeURIComponent(sig);
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.Token) {
+            currentToken = data.Token.Id;
+            ttsTokenExpire = data.Token.ExpireTime * 1000;
+            currentAppKey = els.appKeyAk().value.trim();
+            els.tokenValue().textContent = currentToken;
+            els.tokenDisplay().classList.add('show');
+            showStatus('✅ 语音服务就绪', 'ttsStatus', 'success');
+        } else {
+            throw new Error('无Token返回');
+        }
+    } catch(err) {
+        showStatus('⚠️ TTS Token获取失败，将使用备用语音', 'ttsStatus', 'error');
+    }
+}
+
+// ============================================================
+//  语音识别（麦克风）
+// ============================================================
+function isAsrSupported() {
+    return ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+}
+
+function toggleMic() {
+    if (isListening) {
+        stopListening();
+    } else {
+        startListening();
+    }
+}
+
+function startListening() {
+    if (!isAsrSupported()) { showToast('浏览器不支持语音识别，请用 Chrome'); return; }
+    if (isStreaming || isListening) return;
+
+    unlockAudioPlayback();
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!recognition) {
+        recognition = new SR();
+        recognition.continuous = true;   // 自动模式下持续监听
+        recognition.interimResults = true;
+        recognition.lang = 'zh-CN';
+
+        recognition.onresult = (e) => {
+            let text = '', isFinal = false;
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+                text += e.results[i][0].transcript;
+                if (e.results[i].isFinal) isFinal = true;
+            }
+            if (text.trim()) {
+                els.userInput().value = text.trim();
+            }
+            if (isFinal && text.trim().length > 1) {
+                stopListening();
+                playChime('heard');
+                setTimeout(() => sendMessage(), 100);
+            }
+        };
+
+        recognition.onerror = (e) => {
+            if (e.error !== 'no-speech' && e.error !== 'aborted') {
+                showToast('语音识别错误: ' + e.error);
+            }
+            // 自动模式下识别异常后尝试重启
+            if (autoMode && !isStreaming) {
+                setTimeout(() => {
+                    if (autoMode && !isListening && !isStreaming) startListening();
+                }, 500);
+            }
+        };
+
+        recognition.onend = () => {
+            isListening = false;
+            els.micBtn().classList.remove('listening');
+            els.micBtn().textContent = '🎤';
+            // 自动模式下：如果没在说话且没在流，重启监听
+            if (autoMode && !isStreaming && !isListening) {
+                setTimeout(() => {
+                    if (autoMode && !isStreaming && !isListening) startListening();
+                }, 300);
+            }
+        };
+    }
+
+    try {
+        recognition.continuous = autoMode;
+        recognition.start();
+        isListening = true;
+        els.micBtn().classList.add('listening');
+        els.micBtn().textContent = '⏹';
+        showToast('正在聆听...');
+    } catch(e) {}
+}
+
+function stopListening() {
+    if (recognition) {
+        try { recognition.stop(); } catch(e) {}
+    }
+    isListening = false;
+    els.micBtn().classList.remove('listening');
+    els.micBtn().textContent = '🎤';
+}
+
+// ============================================================
+//  工具函数
+// ============================================================
+function handleKeyDown(e) {
+    if (e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+}
+
+function showStatus(msg, elId, type) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.className = `status show ${type}`;
+    el.textContent = msg;
+}
+
+function hideStatus(elId) {
+    const el = document.getElementById(elId);
+    if (el) el.className = 'status';
+}
+
+// 空格键快捷触发麦克风
+document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') { e.preventDefault(); toggleMic(); }
+});
+</script>
+</body>
+</html>
+

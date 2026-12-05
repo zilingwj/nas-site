@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>分布式文件共享中心</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root {
+    /* 统一为 ai/public 调色板 */
+    --bg:#05070e; --panel:rgba(22,34,58,0.32); --panel2:rgba(22,34,58,0.5); --line:rgba(120,170,255,0.22);
+    --text:#eaf2ff; --muted:#90a4c4; --accent:#5fb8ff; --accent2:#00ff88; --danger:#ff4757;
+    --radius:14px;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--deep-blue); color:var(--text); display:flex; flex-direction:column; min-height:100vh; }
+  header { padding:14px 22px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; background:rgba(20,24,32,.75); backdrop-filter:blur(8px); flex:0 0 auto; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; font-weight:650; letter-spacing:.3px; }
+  .badge { font-size:12px; padding:5px 11px; border-radius:999px; border:1px solid var(--line); color:var(--muted); display:flex; align-items:center; gap:7px; }
+  .badge .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .badge.on { color:var(--accent2); border-color:rgba(52,211,153,.4); }
+  .badge.on .dot { background:var(--accent2); box-shadow:0 0 8px var(--accent2); }
+  .header-actions { margin-left:auto; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; }
+  .dl-client-btn { background:linear-gradient(180deg,var(--accent2),#1fae7a); color:#06281d; border:none; padding:9px 16px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:650; transition:.15s; box-shadow:0 4px 14px rgba(52,211,153,.25); white-space:nowrap; display:flex; align-items:center; gap:7px; }
+  .dl-client-btn:hover { filter:brightness(1.07); transform:translateY(-1px); }
+
+  /* 下载客户端弹窗 */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; z-index:50; padding:20px; }
+  .modal-overlay.show { display:flex; }
+  .modal { width:min(420px,100%); background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 24px 70px rgba(0,0,0,.55); overflow:hidden; animation:pop .18s ease; }
+  @keyframes pop { from { transform:scale(.94); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .modal-head { padding:16px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; }
+  .modal-head .ico { font-size:20px; }
+  .modal-head h3 { margin:0; font-size:16px; font-weight:650; }
+  .modal-body { padding:18px 20px 20px; }
+  .modal-row { margin-bottom:14px; }
+  .modal-row:last-child { margin-bottom:0; }
+  .modal-row .k { font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .modal-link { display:flex; align-items:center; gap:8px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .modal-link a { color:var(--accent); font-size:13px; text-decoration:none; word-break:break-all; flex:1 1 auto; font-family:ui-monospace,Menlo,monospace; }
+  .modal-link a:hover { text-decoration:underline; }
+  .copy-btn { background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:6px 11px; font-size:12px; cursor:pointer; transition:.13s; flex:0 0 auto; }
+  .copy-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .modal-pwd { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:18px; font-weight:700; letter-spacing:3px; color:var(--accent2); font-family:ui-monospace,Menlo,monospace; }
+  .modal-foot { padding:14px 20px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px; }
+  .modal-foot button { border:1px solid var(--line); background:var(--panel2); color:var(--text); border-radius:9px; padding:8px 16px; font-size:13px; cursor:pointer; transition:.13s; }
+  .modal-foot button:hover { border-color:var(--accent); color:var(--accent); }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:7px 14px; display:flex; flex-direction:column; align-items:center; min-width:86px; }
+  .stat .num { font-size:19px; font-weight:700; color:var(--accent); line-height:1.1; }
+  .stat .lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  /* 主体：左列表 + 右详情，各自独立滚动 */
+  .app { flex:1 1 auto; display:flex; min-height:0; }
+  aside.sidebar { width:312px; flex:0 0 312px; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:rgba(13,15,20,.5); }
+  .side-top { padding:14px 14px 10px; border-bottom:1px solid var(--line); flex:0 0 auto; }
+  .search { width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:13px; outline:none; transition:.15s; }
+  .search:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(91,157,255,.15); }
+  .side-count { font-size:11px; color:var(--muted); margin:8px 2px 0; }
+  .client-list { overflow-y:auto; padding:8px; flex:1 1 auto; min-height:0; }
+  .client-item { width:100%; text-align:left; display:flex; align-items:center; gap:11px; padding:10px 11px; border-radius:11px; border:1px solid transparent; background:transparent; color:var(--text); cursor:pointer; transition:.13s; margin-bottom:4px; }
+  .client-item:hover { background:var(--panel); }
+  .client-item.active { background:linear-gradient(180deg, rgba(91,157,255,.16), rgba(91,157,255,.06)); border-color:rgba(91,157,255,.4); }
+  .avatar { width:38px; height:38px; flex:0 0 38px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:#fff; letter-spacing:.5px; }
+  .ci-meta { min-width:0; flex:1 1 auto; }
+  .ci-name { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ci-sub { font-size:11px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:ui-monospace,Menlo,monospace; }
+  .ci-badge { flex:0 0 auto; background:var(--panel2); border:1px solid var(--line); color:var(--muted); font-size:11px; padding:2px 8px; border-radius:999px; }
+  .client-item.active .ci-badge { color:var(--accent); border-color:rgba(91,157,255,.4); }
+  .ci-online { width:8px; height:8px; border-radius:50%; background:var(--accent2); box-shadow:0 0 7px rgba(52,211,153,.7); flex:0 0 8px; }
+  .side-empty { color:var(--muted); text-align:center; padding:50px 18px; font-size:13px; line-height:1.7; }
+
+  /* 右侧详情 */
+  main.detail { flex:1 1 auto; display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .detail-empty { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); gap:10px; }
+  .detail-empty .ico { font-size:46px; opacity:.5; }
+  .detail-empty .tip { font-size:14px; }
+  .detail-head { padding:18px 24px; border-bottom:1px solid var(--line); flex:0 0 auto; background:rgba(20,24,32,.45); }
+  .dh-top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .dh-top h2 { font-size:19px; margin:0; font-weight:650; }
+  .online { font-size:11px; color:var(--accent2); border:1px solid rgba(52,211,153,.4); border-radius:999px; padding:2px 9px; }
+  .dh-id { font-size:12px; color:var(--muted); font-family:ui-monospace,Menlo,monospace; margin-top:6px; word-break:break-all; }
+  .dh-desc { color:var(--muted); margin:10px 0 0; font-size:14px; line-height:1.6; }
+  .dh-stats { display:flex; gap:18px; margin-top:12px; }
+  .dh-stats .s { display:flex; flex-direction:column; }
+  .dh-stats .s .v { font-size:16px; font-weight:700; color:var(--accent); }
+  .dh-stats .s .k { font-size:11px; color:var(--muted); margin-top:1px; }
+
+  .file-area { flex:1 1 auto; overflow-y:auto; padding:14px 24px 40px; min-height:0; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); font-size:14px; overflow-wrap:anywhere; }
+  th { color:var(--muted); font-weight:500; font-size:12px; position:sticky; top:0; background:var(--bg); backdrop-filter:blur(4px); z-index:1; }
+  td.size { color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  tbody tr { transition:.12s; }
+  tbody tr:hover { background:rgba(91,157,255,.06); }
+  tr:last-child td { border-bottom:none; }
+  .fname { display:flex; align-items:center; gap:9px; }
+  .ficon { font-size:16px; }
+  .dl { background:linear-gradient(180deg,var(--accent),#3f7fe0); color:#fff; border:none; padding:8px 16px; border-radius:9px; cursor:pointer; font-size:13px; font-weight:550; transition:.15s; box-shadow:0 4px 14px rgba(91,157,255,.25); white-space:nowrap; }
+  .dl:hover { filter:brightness(1.07); transform:translateY(-1px); }
+  .dl:disabled { opacity:.5; cursor:default; transform:none; filter:none; }
+  .progress { height:6px; background:var(--panel2); border-radius:4px; overflow:hidden; margin-top:8px; display:none; }
+  .progress > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .15s; }
+  .cell-action { white-space:nowrap; }
+
+  /* 文件树（保留目录层级，可折叠） */
+  .tree-tools { display:flex; gap:8px; }
+  .tree-tools button { padding:5px 12px; font-size:12px; cursor:pointer; background:var(--panel2); border:1px solid var(--line); color:var(--text); border-radius:9px; transition:.13s; }
+  .tree-tools button:hover { border-color:var(--accent); color:var(--accent); }
+  .filetree { font-size:14px; }
+  .filetree ul { list-style:none; margin:0; padding-left:20px; }
+  .filetree > ul { padding-left:0; }
+  .filetree li { position:relative; }
+  .ft-node { display:flex; align-items:center; gap:9px; padding:7px 10px; border-radius:9px; cursor:pointer; transition:.12s; }
+  .ft-node:hover { background:rgba(91,157,255,.06); }
+  .ft-toggle { width:14px; flex:none; text-align:center; color:var(--muted); font-size:10px; transition:transform .15s; user-select:none; }
+  .ft-icon { flex:none; font-size:16px; }
+  .ft-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ft-size { color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; flex:none; }
+  .ft-actions { flex:none; }
+  .ft-file .ft-toggle { visibility:hidden; }
+  .filetree li.ft-dir > ul { display:none; }
+  .filetree li.ft-dir.open > ul { display:block; }
+  .filetree li.ft-dir > .ft-node .ft-toggle { transform:rotate(0deg); }
+  .filetree li.ft-dir.open > .ft-node .ft-toggle { transform:rotate(90deg); }
+  .ft-file .progress { margin:0 10px 8px; }
+
+  /* 右键菜单 */
+  .ctx-menu { position:fixed; z-index:60; min-width:160px; background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:6px; box-shadow:0 14px 44px rgba(0,0,0,.55); display:none; }
+  .ctx-menu.show { display:block; animation:pop .12s ease; }
+  .ctx-item { display:flex; align-items:center; gap:9px; width:100%; text-align:left; background:transparent; border:none; color:var(--text); font-size:13.5px; padding:9px 12px; border-radius:8px; cursor:pointer; transition:.12s; }
+  .ctx-item:hover { background:rgba(91,157,255,.16); color:var(--accent); }
+  .ctx-item .ci { font-size:15px; }
+  .ctx-name { max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--muted); padding:6px 12px 4px; border-bottom:1px solid var(--line); margin-bottom:5px; }
+
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--panel2); border:1px solid var(--line); padding:11px 18px; border-radius:12px; font-size:14px; opacity:0; transition:.3s; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.4); z-index:20; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width: 900px) {
+    aside.sidebar { width:250px; flex:0 0 250px; }
+  }
+  @media (max-width: 760px) {
+    .app { flex-direction:column; }
+    aside.sidebar { width:100%; flex:0 0 auto; border-right:none; border-bottom:1px solid var(--line); max-height:42vh; }
+    .file-area { padding:14px 12px 36px; }
+    .detail-head { padding:16px 12px; }
+    /* 小屏隐藏「路径」列，表格不再撑出横向滚动条 */
+    .file-area th:nth-child(2), .file-area td:nth-child(2) { display:none; }
+    th, td { padding:9px 8px; font-size:13px; }
+    .dl { padding:7px 12px; font-size:12.5px; }
+    .dh-stats { gap:14px; }
+    .header-actions { gap:8px; }
+  }
+  /* 滚动条美化 */
+  ::-webkit-scrollbar { width:9px; height:9px; }
+  ::-webkit-scrollbar-thumb { background:var(--line); border-radius:6px; }
+  ::-webkit-scrollbar-thumb:hover { background:#3a4256; }
+  ::-webkit-scrollbar-track { background:transparent; }
+
+  /* ===== 醒目「开始下载」横幅 ===== */
+  .big-toast { position:fixed; top:72px; left:50%; transform:translateX(-50%) translateY(-18px); background:linear-gradient(180deg, rgba(91,157,255,.97), rgba(63,127,224,.97)); color:#fff; padding:13px 24px; border-radius:14px; font-size:15px; font-weight:650; box-shadow:0 14px 40px rgba(91,157,255,.45); opacity:0; transition:.3s cubic-bezier(.2,.8,.2,1); pointer-events:none; z-index:46; display:flex; align-items:center; gap:11px; max-width:calc(100vw - 32px); }
+  .big-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .big-toast .bi { font-size:19px; animation:pulse 1s ease-in-out infinite; }
+  .big-toast .bt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @keyframes pulse { 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.22); } }
+  @media (max-width:760px){ .big-toast { font-size:13.5px; padding:11px 16px; top:64px; } }
+
+  /* ===== 下载中心浮窗 ===== */
+  .dl-panel { position:fixed; right:18px; bottom:18px; width:344px; max-width:calc(100vw - 36px); background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 18px 52px rgba(0,0,0,.55); z-index:44; display:none; overflow:hidden; }
+  .dl-panel.show { display:block; animation:pop .18s ease; }
+  .dl-panel-head { display:flex; align-items:center; gap:9px; padding:12px 14px; border-bottom:1px solid var(--line); cursor:pointer; user-select:none; }
+  .dl-panel-head .t { font-size:14px; font-weight:650; flex:1; }
+  .dl-panel-head .cnt { font-size:12px; color:var(--muted); }
+  .dl-panel-head .min { background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:8px; width:26px; height:24px; line-height:1; cursor:pointer; font-size:14px; transition:.13s; flex:none; }
+  .dl-panel-head .min:hover { border-color:var(--accent); color:var(--accent); }
+  .dl-panel-body { max-height:312px; overflow-y:auto; padding:4px 10px 10px; }
+  .dl-item { padding:9px 8px; border-radius:10px; }
+  .dl-item + .dl-item { border-top:1px solid var(--line); }
+  .dl-item .row1 { display:flex; align-items:center; gap:9px; }
+  .dl-item .ic { font-size:16px; flex:none; }
+  .dl-item .nm { flex:1; min-width:0; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dl-item .st { font-size:11px; flex:none; padding:2px 9px; border-radius:999px; white-space:nowrap; }
+  .dl-item .st.pending { color:var(--muted); border:1px solid var(--line); }
+  .dl-item .st.transferring { color:var(--accent); border:1px solid rgba(91,157,255,.4); }
+  .dl-item .st.done { color:var(--accent2); border:1px solid rgba(52,211,153,.4); }
+  .dl-item .st.error { color:var(--danger); border:1px solid rgba(255,107,129,.4); }
+  .dl-item .bar { height:6px; background:var(--panel2); border-radius:4px; overflow:hidden; margin-top:8px; }
+  .dl-item .bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .15s; }
+  .dl-item .pct { font-size:11px; color:var(--muted); margin-top:5px; }
+
+  /* 收起后的徽标 */
+  .dl-badge { position:fixed; right:18px; bottom:18px; z-index:44; display:none; align-items:center; gap:8px; background:linear-gradient(180deg,var(--accent),#3f7fe0); color:#fff; border:none; padding:10px 15px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:650; box-shadow:0 8px 24px rgba(91,157,255,.4); transition:.15s; }
+  .dl-badge.show { display:flex; }
+  .dl-badge:hover { filter:brightness(1.07); transform:translateY(-1px); }
+  .dl-badge .bi { font-size:15px; animation:pulse 1.1s ease-in-out infinite; }
+  @media (max-width:760px){ .dl-panel { width:calc(100vw - 24px); right:12px; bottom:12px; } .dl-badge { right:12px; bottom:12px; } }
+</style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+<header>
+  <h1>📂 分布式文件共享中心</h1>
+  <span class="badge" id="conn"><span class="dot"></span><span id="connText">连接中…</span></span>
+  <div class="header-actions">
+    <div class="stats">
+      <div class="stat"><span class="num" id="statClients">0</span><span class="lbl">在线客户端</span></div>
+      <div class="stat"><span class="num" id="statSessions">0</span><span class="lbl">活跃下载</span></div>
+    </div>
+    <button class="dl-client-btn" id="dlClientBtn">⬇️ 下载客户端</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="side-top">
+      <input class="search" id="search" type="text" placeholder="搜索客户端 / ID…" />
+      <div class="side-count" id="sideCount"></div>
+    </div>
+    <div class="client-list" id="clientList"></div>
+  </aside>
+
+  <main class="detail" id="detail">
+    <div class="detail-empty" id="detailEmpty">
+      <div class="ico">🗂️</div>
+      <div class="tip">从左侧选择一个客户端，查看其共享的文件</div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="dlModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="ico">⬇️</span>
+      <h3>下载客户端</h3>
+    </div>
+    <div class="modal-body">
+      <div class="modal-row">
+        <div class="k">下载地址</div>
+        <div class="modal-link">
+          <a href="https://wwbmw.lanzouq.com/iEUBI448f6mf" target="_blank" rel="noopener">https://wwbmw.lanzouq.com/iEUBI448f6mf</a>
+          <button class="copy-btn" data-copy="https://wwbmw.lanzouq.com/iEUBI448f6mf">复制</button>
+        </div>
+      </div>
+      <div class="modal-row">
+        <div class="k">密码</div>
+        <div class="modal-pwd">
+          ---
+          <button class="copy-btn" data-copy="g9cm" style="margin-left:10px;font-size:12px;padding:4px 10px;">复制</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="dlModalClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="big-toast" id="bigToast"></div>
+
+<!-- 下载中心浮窗 -->
+<div class="dl-panel" id="dlPanel">
+  <div class="dl-panel-head" id="dlPanelHead">
+    <span class="t">⬇️ 下载中心</span>
+    <span class="cnt" id="dlCnt"></span>
+    <button class="min" id="dlMin" title="收起">—</button>
+  </div>
+  <div class="dl-panel-body" id="dlBody"></div>
+</div>
+<button class="dl-badge" id="dlBadge"><span class="bi">⬇️</span><span class="bt" id="dlBadgeText">下载</span></button>
+
+<!-- 文件行右键菜单 -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-name" id="ctxName"></div>
+  <button class="ctx-item" id="ctxDownload"><span class="ci">⬇️</span>下载此文件</button>
+</div>
+
+<script>
+let ws = null;
+let iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+
+// 连接路径固定为根级 /ws/share 与 /api/shares，与客户端(--hub)保持一致。
+const WS_PATH = '/ws/share';
+const API_PATH = '/api/shares';
+const sessions = {}; // sessionId -> { pc, dc, fileId, bufs, total }
+const pendingSaves = {}; // fileId -> FileSystemFileHandle（用户已在保存窗口中选好位置）
+
+// 布局状态：维护完整客户端列表、当前选中、当前搜索词
+let CLIENTS = [];
+let activeId = null;
+let keyword = '';
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+function setStats(stats) {
+  if (!stats) return;
+  document.getElementById('statClients').textContent = stats.onlineClients ?? 0;
+  document.getElementById('statSessions').textContent = stats.activeSessions ?? 0;
+}
+
+/* ============================================================
+   醒目「开始下载」横幅 + 下载中心浮窗
+   ============================================================ */
+const downloads = {}; // fileId -> { name, cid, status, pct, msg }
+let dlCollapsed = false;
+let dlHideTimer = null;
+
+function bigToast(msg) {
+  const t = document.getElementById('bigToast');
+  if (!t) return;
+  t.innerHTML = `<span class="bi">⬇️</span><span class="bt">${esc(msg)}</span>`;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+function addDownload(fileId, name, cid) {
+  downloads[fileId] = { name, cid, status: 'pending', pct: 0, msg: '' };
+  dlCollapsed = false; // 新下载自动展开浮窗
+  renderDlPanel();
+}
+function setDlStatus(fileId, status) {
+  if (!downloads[fileId]) return;
+  downloads[fileId].status = status;
+  renderDlPanel();
+}
+function updateDlProgress(fileId, pct) {
+  if (!downloads[fileId]) return;
+  downloads[fileId].pct = pct;
+  downloads[fileId].status = 'transferring';
+  renderDlPanel();
+}
+function finishDownload(fileId, ok, msg) {
+  if (!downloads[fileId]) return;
+  downloads[fileId].status = ok ? 'done' : 'error';
+  downloads[fileId].msg = msg || '';
+  renderDlPanel();
+}
+function renderDlPanel() {
+  const p = document.getElementById('dlPanel');
+  const b = document.getElementById('dlBadge');
+  const cntEl = document.getElementById('dlCnt');
+  if (!p || !b || !cntEl) return;
+  const ids = Object.keys(downloads);
+  if (!ids.length) { p.classList.remove('show'); b.classList.remove('show'); return; }
+
+  const active = ids.filter(id => downloads[id].status === 'pending' || downloads[id].status === 'transferring');
+  cntEl.textContent = active.length ? `进行中 ${active.length}` : '全部完成 ✅';
+  const body = document.getElementById('dlBody');
+  const stTxt = { pending: '请求中', transferring: '下载中', done: '已完成', error: '失败' };
+  body.innerHTML = ids.slice().reverse().map(id => {
+    const d = downloads[id];
+    const showBar = d.status === 'pending' || d.status === 'transferring';
+    const pctTxt = d.status === 'transferring' ? d.pct.toFixed(0) + '%'
+                 : d.status === 'done' ? '已保存到本地'
+                 : d.status === 'error' ? (d.msg || '失败') : '等待对方响应…';
+    return `<div class="dl-item">
+      <div class="row1">
+        <span class="ic">${fileIcon(d.name)}</span>
+        <span class="nm" title="${esc(d.name)}">${esc(d.name)}</span>
+        <span class="st ${d.status}">${stTxt[d.status]}</span>
+      </div>
+      ${showBar ? `<div class="bar"><i style="width:${d.pct.toFixed(0)}%"></i></div>` : ''}
+      <div class="pct">${esc(pctTxt)}</div>
+    </div>`;
+  }).join('');
+
+  p.classList.toggle('show', !dlCollapsed);
+  b.classList.toggle('show', dlCollapsed);
+
+  clearTimeout(dlHideTimer);
+  if (!active.length) {
+    // 全部完成：5 秒后自动收起为徽标
+    dlHideTimer = setTimeout(() => { dlCollapsed = true; renderDlPanel(); }, 5000);
+  }
+}
+function setupDlManager() {
+  const head = document.getElementById('dlPanelHead');
+  const min = document.getElementById('dlMin');
+  const badge = document.getElementById('dlBadge');
+  if (head) head.addEventListener('click', (e) => {
+    if (e.target === min) return;            // 点「—」单独处理
+    dlCollapsed = false; renderDlPanel();    // 点标题栏重新展开（若被收起）
+  });
+  if (min) min.addEventListener('click', (e) => { e.stopPropagation(); dlCollapsed = true; renderDlPanel(); });
+  if (badge) badge.addEventListener('click', () => { dlCollapsed = false; renderDlPanel(); });
+}
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const url = `${proto}://${location.host}${WS_PATH}`;
+  console.log('[Share] 正在连接信令:', url);
+  ws = new WebSocket(url);
+  ws.onerror = (e) => { console.error('[Share] WebSocket 连接失败，目标地址:', url, e); };
+  ws.onopen = () => {
+    const b = document.getElementById('conn'); b.className = 'badge on';
+    document.getElementById('connText').textContent = '已连接';
+    fetchShares();
+  };
+  ws.onclose = () => {
+    const b = document.getElementById('conn'); b.className = 'badge';
+    document.getElementById('connText').textContent = '断开，重连中…';
+    setStats({ onlineClients: 0, activeSessions: 0 });
+    setTimeout(connect, 2500);
+  };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    switch (m.type) {
+      case 'config': iceServers = m.iceServers && m.iceServers.length ? m.iceServers : iceServers; break;
+      case 'shares_update': setStats(m.stats); render(m.clients); break;
+      case 'stats_update': setStats(m); break;
+      case 'download_session': beginHandshake(m.sessionId, m.fileId, m.file); break;
+      case 'signal': onSignal(m.sessionId, m.from, m.signal); break;
+      case 'download_unavailable': handleTerminal(m, '不可用'); break;
+      case 'download_error': handleTerminal(m, '失败'); break;
+      case 'download_aborted': handleTerminal(m, '中止'); break;
+    }
+  };
+}
+// 统一处理 hub 下发的终态消息（不可用 / 失败 / 中止）：优先按 sessionId 收尾，
+// 否则按 fileId 收尾下载面板，确保进度条/按钮状态正确复位。
+function handleTerminal(msg, kind) {
+  const reason = msg.reason || kind;
+  if (msg.sessionId && sessions[msg.sessionId]) {
+    sessionFailed(msg.sessionId, reason);
+    return;
+  }
+  if (msg.fileId) {
+    reenableBtn(msg.fileId);
+    finishDownload(msg.fileId, false, reason);
+  }
+  toast('下载' + kind + '：' + reason);
+}
+
+connect();
+setupDlManager();
+
+// 主动拉取当前共享快照（与 WS 推送互补，避免页面空白）
+async function fetchShares() {
+  try {
+    const r = await fetch(API_PATH);
+    const j = await r.json();
+    setStats(j.stats);
+    render(j.clients || []);
+  } catch (e) { /* 忽略，等 WS 推送 */ }
+}
+
+// 根据 clientId 生成稳定的头像配色
+function avatarColor(id) {
+  let h = 0;
+  const s = String(id || '');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+  return `hsl(${h} 55% 42%)`;
+}
+function totalSize(files){ return (files||[]).reduce((a,f)=>a+(Number(f.size)||0),0); }
+
+// 客户端列表的指纹：仅当「有哪些客户端 / 名称 / 文件数」变化时才重建侧栏
+function clientsListKey(clients) {
+  return (clients || []).map(c => c.clientId + '#' + (c.name || '') + '#' + (c.files || []).length).join('|');
+}
+// 当前选中客户端文件内容的指纹：用于判断是否需要重建右侧文件树
+function activeFilesKey(c) {
+  if (!c) return '';
+  return (c.files || []).map(f => String(f.id) + ':' + (f.size || 0) + ':' + (f.relPath || '')).join(',');
+}
+
+// 入口：更新完整列表，刷新侧栏与详情（带去抖，内容未变则不重渲染，避免目录树闪烁）
+let _lastListKey = null, _lastDetailKey = null, _lastActiveId = null;
+function render(clients) {
+  CLIENTS = clients || [];
+  // 维持选中状态：若当前选中的客户端仍在列表中则保留，否则选中第一个
+  const stillThere = CLIENTS.some(c => c.clientId === activeId);
+  if (!stillThere) activeId = CLIENTS.length ? CLIENTS[0].clientId : null;
+
+  const listKey = clientsListKey(CLIENTS);
+  if (listKey !== _lastListKey || activeId !== _lastActiveId) {
+    renderSidebar();
+    _lastListKey = listKey;
+  }
+
+  const c = CLIENTS.find(x => x.clientId === activeId);
+  const dKey = (c ? c.clientId : '') + '::' + activeFilesKey(c);
+  if (activeId !== _lastActiveId || dKey !== _lastDetailKey) {
+    renderDetail();
+    _lastActiveId = activeId;
+    _lastDetailKey = dKey;
+  }
+}
+
+function renderSidebar() {
+  const list = document.getElementById('clientList');
+  const kw = keyword.trim().toLowerCase();
+  const filtered = CLIENTS.filter(c =>
+    !kw || (c.name || '').toLowerCase().includes(kw) || (c.clientId || '').toLowerCase().includes(kw)
+  );
+  document.getElementById('sideCount').textContent = CLIENTS.length
+    ? `共 ${CLIENTS.length} 个客户端${kw ? `，匹配 ${filtered.length} 个` : ''}`
+    : '';
+
+  if (!CLIENTS.length) {
+    list.innerHTML = '<div class="side-empty">暂无共享内容。<br>等待客户端上线…</div>';
+    return;
+  }
+  if (!filtered.length) {
+    list.innerHTML = '<div class="side-empty">没有匹配的客户端。</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  filtered.forEach(c => {
+    const files = c.files || [];
+    const item = document.createElement('button');
+    item.className = 'client-item' + (c.clientId === activeId ? ' active' : '');
+    item.dataset.id = c.clientId;
+    const initial = (c.name || '?').trim().charAt(0).toUpperCase();
+    item.innerHTML = `
+      <span class="avatar" style="background:${avatarColor(c.clientId)}">${esc(initial)}</span>
+      <span class="ci-meta">
+        <span class="ci-name">${esc(c.name)}</span>
+        <span class="ci-sub">${esc(c.clientId)}</span>
+      </span>
+      <span class="ci-badge">${files.length}</span>
+      <span class="ci-online" title="在线"></span>
+    `;
+    item.onclick = () => { activeId = c.clientId; renderSidebar(); renderDetail(); };
+    list.appendChild(item);
+  });
+}
+
+// 文件树（保留目录层级，可折叠）—— 与 control.html 同款
+function countTreeFiles(node){ let n=node.files.length; for(const k in node.dirs) n+=countTreeFiles(node.dirs[k]); return n; }
+function buildFileTree(files){
+  const top={name:'',dirs:{},files:[]};
+  for(const f of files){
+    const rootName=f.root||''; let node=top;
+    if(rootName){ if(!top.dirs[rootName]) top.dirs[rootName]={name:rootName,dirs:{},files:[]}; node=top.dirs[rootName]; }
+    const segs=String(f.relPath||'').split(/[\\/]/).filter(Boolean);
+    for(let i=0;i<segs.length-1;i++){ const s=segs[i]; if(!node.dirs[s]) node.dirs[s]={name:s,dirs:{},files:[]}; node=node.dirs[s]; }
+    node.files.push(f);
+  }
+  return top;
+}
+function renderFileTreeNodes(files, clientId){
+  const tree=buildFileTree(files);
+  function rec(node, prefix){
+    const dirNames=Object.keys(node.dirs).sort((a,b)=>a.localeCompare(b,'zh'));
+    const fileItems=node.files.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh'));
+    let html='';
+    for(const d of dirNames){
+      const child=node.dirs[d]; const n=countTreeFiles(child);
+      const key = prefix ? prefix + '/' + d : d;
+      html+=`<li class="ft-dir" data-key="${esc(key)}"><div class="ft-node"><span class="ft-toggle">▶</span><span class="ft-icon">📁</span><span class="ft-name">${esc(d)}</span><span class="ft-size">${n} 项</span></div><ul>${rec(child, key)}</ul></li>`;
+    }
+    for(const f of fileItems){
+      html+=`<li class="ft-file" data-cid="${esc(clientId)}" data-fid="${esc(f.id)}" data-fname="${esc(f.name)}" title="右键也可下载"><div class="ft-node"><span class="ft-toggle"></span><span class="ft-icon">${fileIcon(f.name)}</span><span class="ft-name">${esc(f.name)}</span><span class="ft-size">${fmtSize(f.size)}</span><span class="ft-actions"><button class="dl" data-cid="${esc(clientId)}" data-fid="${esc(f.id)}">下载</button></span></div><div class="progress" data-pfor="${esc(f.id)}"><i></i></div></li>`;
+    }
+    return html;
+  }
+  return rec(tree);
+}
+
+function renderDetail() {
+  const detail = document.getElementById('detail');
+  const c = CLIENTS.find(x => x.clientId === activeId);
+  if (!c) {
+    detail.innerHTML = '<div class="detail-empty"><div class="ico">🗂️</div><div class="tip">从左侧选择一个客户端，查看其共享的文件</div></div>';
+    return;
+  }
+  const files = c.files || [];
+  // 重建前保存当前已展开文件夹的路径 key，避免重渲染后折叠状态丢失
+  const prevOpen = new Set();
+  detail.querySelectorAll('li.ft-dir.open').forEach(li => { if (li.dataset.key) prevOpen.add(li.dataset.key); });
+  detail.innerHTML = `
+    <div class="detail-head">
+      <div class="dh-top">
+        <h2>${esc(c.name)}</h2>
+        <span class="online">● 在线</span>
+      </div>
+      <div class="dh-id">${esc(c.clientId)}</div>
+      <div class="dh-desc">${esc(c.description || '（无简介）')}</div>
+      <div class="dh-stats">
+        <div class="s"><span class="v">${files.length}</span><span class="k">共享文件</span></div>
+        <div class="s"><span class="v">${fmtSize(totalSize(files))}</span><span class="k">总大小</span></div>
+      </div>
+      <div class="tree-tools">
+        <button id="treeExpand">⊞ 全部展开</button>
+        <button id="treeCollapse">⊟ 全部收起</button>
+      </div>
+    </div>
+    <div class="file-area">
+      ${files.length ? `<div class="filetree"><ul>${renderFileTreeNodes(files, c.clientId)}</ul></div>` : '<div class="side-empty" style="padding:40px 0">该客户端暂未共享文件。</div>'}
+    </div>
+  `;
+  // 文件夹点击展开/收起；点到「下载」按钮不触发折叠
+  detail.querySelectorAll('li.ft-dir > .ft-node').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.ft-actions')) return;
+      row.parentElement.classList.toggle('open');
+    });
+  });
+  const ex = detail.querySelector('#treeExpand');
+  const co = detail.querySelector('#treeCollapse');
+  if (ex) ex.addEventListener('click', () => detail.querySelectorAll('li.ft-dir').forEach((li) => li.classList.add('open')));
+  if (co) co.addEventListener('click', () => detail.querySelectorAll('li.ft-dir').forEach((li) => li.classList.remove('open')));
+  detail.querySelectorAll('button.dl').forEach(b => {
+    b.onclick = () => requestDownload(b.dataset.cid, b.dataset.fid, b);
+  });
+  // 重建后恢复之前展开的文件夹（消除「目录树闪一下」）
+  if (prevOpen.size) {
+    detail.querySelectorAll('li.ft-dir').forEach(li => { if (li.dataset.key && prevOpen.has(li.dataset.key)) li.classList.add('open'); });
+  }
+}
+
+// 依据扩展名给出图标
+function fileIcon(name){
+  const ext = (String(name||'').split('.').pop()||'').toLowerCase();
+  const map = { pdf:'📕', doc:'📘', docx:'📘', xls:'📗', xlsx:'📗', ppt:'📙', pptx:'📙',
+    zip:'🗜️', rar:'🗜️', '7z':'🗜️', png:'🖼️', jpg:'🖼️', jpeg:'🖼️', gif:'🖼️', webp:'🖼️',
+    mp3:'🎵', wav:'🎵', mp4:'🎬', mov:'🎬', avi:'🎬', txt:'📄', md:'📝', json:'🧩', js:'📜', ts:'📜' };
+  return map[ext] || '📄';
+}
+
+function findFile(clientId, fileId) {
+  const c = CLIENTS.find(x => x.clientId === clientId);
+  return c ? (c.files || []).find(f => String(f.id) === String(fileId)) || null : null;
+}
+
+async function requestDownload(clientId, fileId, btn) {
+  const file = findFile(clientId, fileId);
+  const name = (file && file.name) || 'file-' + fileId;
+  // 支持 File System Access API 的浏览器：在点击手势内弹出系统“另存为”窗口，让用户自选保存位置
+  let handle = null;
+  if (window.showSaveFilePicker) {
+    try {
+      // 修复：不传入基于服务端 mime 的 types 类型过滤器。
+      // 不常见扩展名（.bat/.cmd/.sh/.ps1 等）若与服务端返回的 mime 不匹配，浏览器的“另存为”
+      // 会因类型过滤而拒绝/篡改扩展名，导致下载失败；随后回退到 <a download> 普通下载时，
+      // 浏览器又会把 .bat 等当作危险文件拦截，最终“下不下来”。
+      // 只给 suggestedName，浏览器会按原文件名（含扩展名）原样保存，从而兼容所有文件类型。
+      handle = await window.showSaveFilePicker({ suggestedName: name });
+    } catch (err) {
+      if (err && err.name === 'AbortError') { toast('已取消保存'); btn.disabled = false; return; }
+      // 其他异常（如已有选择器在打开）：忽略，回退为默认下载
+    }
+  }
+  if (handle) pendingSaves[fileId] = handle;
+  btn.disabled = true;
+  addDownload(fileId, name, clientId);
+  bigToast('开始下载：' + name);
+  ws.send(JSON.stringify({ type: 'request_download', clientId, fileId }));
+}
+
+function beginHandshake(sessionId, fileId, file) {
+  const pc = new RTCPeerConnection({ iceServers });
+  const dc = pc.createDataChannel('file');
+  dc.binaryType = 'arraybuffer';
+  const st = { pc, dc, fileId, name: file.name, size: file.size, mime: file.mime || 'application/octet-stream', bufs: [], total: 0, handle: pendingSaves[fileId] || null };
+  st.finalized = false;      // 会话是否已结束（完成/失败），防止回调重复触发
+  st.lastMsgAt = Date.now(); // 最近一次收到数据的时刻（卡死看门狗用）
+  sessions[sessionId] = st;
+  delete pendingSaves[fileId];
+
+  dc.onmessage = (e) => {
+    st.lastMsgAt = Date.now();
+    if (typeof e.data === 'string') {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'start') { st.name = msg.name; st.size = msg.size; st.mime = msg.mime; st.bufs = []; st.total = 0; }
+      else if (msg.type === 'end') { finalize(sessionId); }
+    } else {
+      st.bufs.push(e.data);
+      st.total += e.data.byteLength;
+      const pct = st.size ? Math.min(100, (st.total / st.size) * 100) : 100;
+      updateProgress(sessionId, pct);
+    }
+  };
+  // 传输中途通道被关闭/出错：明确报失败，而不是让进度条永远停着
+  dc.onclose = () => { if (!st.finalized && st.total < st.size) sessionFailed(sessionId, '连接被对方关闭'); };
+  dc.onerror = () => { if (!st.finalized && st.total < st.size) sessionFailed(sessionId, '数据通道出错'); };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' && !st.finalized && st.total < st.size) sessionFailed(sessionId, 'P2P 连接失败');
+  };
+  pc.onicecandidate = (e) => {
+    if (e.candidate) ws.send(JSON.stringify({ type: 'signal', sessionId, signal: { kind: 'candidate', candidate: { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } } }));
+  };
+  pc.createOffer().then(off => pc.setLocalDescription(off)).then(() => {
+    ws.send(JSON.stringify({ type: 'signal', sessionId, signal: { kind: 'offer', sdp: pc.localDescription.sdp } }));
+  }).catch(err => toast('握手失败: ' + err.message));
+}
+
+/* ============================================================
+   卡死看门狗 + 自动重试
+   WebRTC DataChannel 传输卡住时（丢包后 SCTP 恢复失败、对端假死），
+   浏览器自身不会触发任何事件，页面只会表现为进度条停住不动。
+   这里每 5 秒巡检一次：超过 40 秒没有任何数据到达即判定卡死，
+   自动关闭旧连接并重新请求下载（最多 2 次），仍失败则明确报错。
+   ============================================================ */
+const STALL_CHECK_MS = 5000;   // 巡检间隔
+const STALL_TIMEOUT_MS = 40000; // 无数据判定卡死时限
+const RETRY_LIMIT = 2;          // 自动重试次数上限
+const retryCounts = {};         // fileId -> 已自动重试次数
+
+function findClientByFileId(fileId) {
+  return CLIENTS.find(c => (c.files || []).some(f => String(f.id) === String(fileId))) || null;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const sid of Object.keys(sessions)) {
+    const st = sessions[sid];
+    if (!st || st.finalized) continue;
+    if (now - (st.lastMsgAt || now) < STALL_TIMEOUT_MS) continue;
+    const n = retryCounts[st.fileId] || 0;
+    if (n >= RETRY_LIMIT) {
+      sessionFailed(sid, '传输卡死（已自动重试 ' + RETRY_LIMIT + ' 次仍失败）');
+    } else {
+      stallRetry(sid, n);
+    }
+  }
+}, STALL_CHECK_MS);
+
+// 卡死自动重试：关闭旧连接，重新发起下载请求（复用用户已选好的保存位置）
+function stallRetry(sessionId, retried) {
+  const st = sessions[sessionId];
+  if (!st) return;
+  const { fileId, handle, name } = st;
+  const c = findClientByFileId(fileId);
+  st.finalized = true; // 旧会话作废，防止其回调再触发
+  try { st.pc.close(); } catch (e) {}
+  delete sessions[sessionId];
+  retryCounts[fileId] = retried + 1;
+  toast('传输卡死，自动重试（第 ' + (retried + 1) + ' 次）：' + name);
+  if (!c || !ws || ws.readyState !== WebSocket.OPEN) {
+    delete retryCounts[fileId];
+    reenableBtn(fileId);
+    finishDownload(fileId, false, '传输卡死且与共享中心断开');
+    return;
+  }
+  if (handle) pendingSaves[fileId] = handle; // 让新会话继续用同一个保存位置
+  const bar = document.querySelector('.progress[data-pfor="' + fileId + '"]');
+  if (bar) { bar.style.display = 'none'; bar.firstElementChild.style.width = '0'; }
+  addDownload(fileId, name, c.clientId); // 下载面板重置为「请求中」
+  setTimeout(() => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'request_download', clientId: c.clientId, fileId }));
+    } else {
+      delete retryCounts[fileId];
+      reenableBtn(fileId);
+      finishDownload(fileId, false, '与共享中心断开');
+    }
+  }, 2000);
+}
+
+// 会话明确失败：收尾 UI，不再等待
+function sessionFailed(sessionId, reason) {
+  const st = sessions[sessionId];
+  if (!st || st.finalized) return;
+  st.finalized = true;
+  try { st.pc.close(); } catch (e) {}
+  delete sessions[sessionId];
+  delete retryCounts[st.fileId];
+  const bar = document.querySelector('.progress[data-pfor="' + st.fileId + '"]');
+  if (bar) bar.style.display = 'none';
+  reenableBtn(st.fileId);
+  finishDownload(st.fileId, false, reason);
+  toast('下载失败：' + st.name + '（' + reason + '）');
+}
+
+function onSignal(sessionId, from, signal) {
+  const st = sessions[sessionId];
+  if (!st) return;
+  const pc = st.pc;
+  if (signal.kind === 'answer') {
+    pc.setRemoteDescription({ type: 'answer', sdp: signal.sdp });
+  } else if (signal.kind === 'candidate') {
+    pc.addIceCandidate(signal.candidate).catch(()=>{});
+  }
+}
+
+function updateProgress(sessionId, pct) {
+  const st = sessions[sessionId];
+  if (!st) return;
+  const bar = document.querySelector('.progress[data-pfor="' + st.fileId + '"]');
+  if (bar) { bar.style.display = 'block'; bar.firstElementChild.style.width = pct.toFixed(0) + '%'; }
+  updateDlProgress(st.fileId, pct);
+}
+
+function fallbackDownload(blob, name) {
+  // 不支持“另存为”或写入失败时的兜底：走浏览器默认下载
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function reenableBtn(fileId) {
+  if (fileId == null) return;
+  const btn = document.querySelector('button.dl[data-fid="' + fileId + '"]');
+  if (btn) btn.disabled = false;
+}
+
+async function finalize(sessionId) {
+  const st = sessions[sessionId];
+  if (!st || st.finalized) return;
+  st.finalized = true;
+  delete retryCounts[st.fileId];
+  const blob = new Blob(st.bufs, { type: st.mime });
+  if (st.handle) {
+    try {
+      const writable = await st.handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      toast('已保存到您选择的位置：' + st.name);
+    } catch (err) {
+      console.error('[Share] 写入所选位置失败，改用默认下载', err);
+      fallbackDownload(blob, st.name);
+      toast('所选位置保存失败，已改为默认下载：' + st.name);
+    }
+  } else {
+    fallbackDownload(blob, st.name);
+    toast('已保存到浏览器下载目录：' + st.name);
+  }
+  const bar = document.querySelector('.progress[data-pfor="' + st.fileId + '"]');
+  if (bar) bar.style.display = 'none';
+  const btn = document.querySelector('button.dl[data-fid="' + st.fileId + '"]');
+  if (btn) btn.disabled = false;
+  if (st.pc) try { st.pc.close(); } catch (e) {}
+  delete sessions[sessionId];
+  finishDownload(st.fileId, true);
+}
+
+// 搜索框实时过滤侧栏
+document.getElementById('search').addEventListener('input', (e) => {
+  keyword = e.target.value || '';
+  renderSidebar();
+});
+
+/* ============================================================
+   文件行右键菜单：右键文件行 → 弹出「下载此文件」
+   ============================================================ */
+(function setupContextMenu(){
+  const menu = document.getElementById('ctxMenu');
+  const nameEl = document.getElementById('ctxName');
+  const dlItem = document.getElementById('ctxDownload');
+  let target = null; // { cid, fid, btn }
+
+  function show(x, y) {
+    menu.classList.add('show');
+    // 先渲染拿尺寸，再防溢出屏幕
+    const r = menu.getBoundingClientRect();
+    const left = Math.max(6, Math.min(x, window.innerWidth - r.width - 6));
+    const top = Math.max(6, Math.min(y, window.innerHeight - r.height - 6));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
+  function hide() { menu.classList.remove('show'); target = null; }
+
+  document.addEventListener('contextmenu', (e) => {
+    const tr = e.target && e.target.closest ? e.target.closest('[data-fid]') : null;
+    if (!tr) { if (menu.classList.contains('show')) hide(); return; }
+    e.preventDefault();
+    target = { cid: tr.dataset.cid, fid: tr.dataset.fid, btn: tr.querySelector('button.dl') };
+    nameEl.textContent = tr.dataset.fname || '';
+    show(e.clientX, e.clientY);
+  });
+
+  dlItem.addEventListener('click', () => {
+    if (!target) return;
+    const { cid, fid, btn } = target;
+    hide();
+    requestDownload(cid, fid, btn);
+  });
+
+  // 点其他地方 / Esc / 窗口变化 / 滚动时关闭菜单
+  document.addEventListener('click', (e) => { if (!menu.contains(e.target)) hide(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  window.addEventListener('blur', hide);
+  window.addEventListener('resize', hide);
+  document.querySelector('.app') && document.querySelector('.app').addEventListener('scroll', hide, true);
+})();
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtSize(n){ n=Number(n)||0; if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(1)+' KB'; if(n<1073741824) return (n/1048576).toFixed(1)+' MB'; return (n/1073741824).toFixed(2)+' GB'; }
+
+// 下载客户端弹窗
+(function setupClientModal(){
+  const modal = document.getElementById('dlModal');
+  const openBtn = document.getElementById('dlClientBtn');
+  const closeBtn = document.getElementById('dlModalClose');
+  if (!modal || !openBtn) return;
+  function open(){ modal.classList.add('show'); }
+  function close(){ modal.classList.remove('show'); }
+  openBtn.addEventListener('click', open);
+  closeBtn.addEventListener('click', close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('show')) close(); });
+  modal.querySelectorAll('.copy-btn').forEach(b => {
+    b.addEventListener('click', async () => {
+      const txt = b.dataset.copy || '';
+      try { await navigator.clipboard.writeText(txt); toast('已复制到剪贴板'); }
+      catch (e) { const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('已复制到剪贴板'); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

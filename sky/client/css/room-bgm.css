@@ -1,0 +1,183 @@
+/* ========== 房间背景音乐 (Room BGM) 面板样式 ========== */
+/* 复用全局 .modal-overlay / .modal-content / .glass-card / .modal-header，
+   此处只定义 BGM 面板内部结构、曲目列表、音量条、按钮。 */
+
+.bgm-modal {
+  max-width: 460px;
+}
+
+.bgm-body {
+  padding: 16px 20px 20px;
+  color: #d8dceb;
+  font-size: 13px;
+  line-height: 1.6;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.bgm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bgm-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  opacity: 0.85;
+}
+
+.bgm-hint {
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  color: #fcd34d;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.bgm-tracklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bgm-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.bgm-track:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.bgm-track.is-active {
+  background: rgba(var(--accent-rgb, 83, 74, 183), 0.18);
+  border-color: var(--accent-color, #534ab7);
+}
+
+.bgm-track-name {
+  color: #e8eaf3;
+  font-size: 13px;
+}
+
+.bgm-track.is-active .bgm-track-name {
+  color: var(--accent-color, #a5a3f0);
+}
+
+.bgm-track-state {
+  color: #8b8fa3;
+  font-size: 12px;
+}
+
+.bgm-now {
+  color: #e8eaf3;
+  font-size: 13px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bgm-now b {
+  color: var(--accent-color, #a5a3f0);
+}
+
+.bgm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #b9bdce;
+  font-size: 13px;
+}
+
+.bgm-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #e8eaf3;
+}
+
+.bgm-row input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+}
+
+.bgm-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-color, #534ab7);
+  cursor: pointer;
+  border: 2px solid #fff;
+  transition: transform 0.18s;
+}
+
+.bgm-row input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+.bgm-row input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-color, #534ab7);
+  cursor: pointer;
+  border: 2px solid #fff;
+}
+
+.bgm-vol-val {
+  min-width: 38px;
+  text-align: right;
+  color: #8b8fa3;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bgm-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(226, 75, 74, 0.85);
+  transition: background 0.18s;
+}
+
+.bgm-btn:hover {
+  background: rgba(226, 75, 74, 1);
+}
+
+.bgm-empty {
+  color: #8b8fa3;
+  font-size: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  line-height: 1.6;
+}
+
+.bgm-note {
+  color: #6f7385;
+  font-size: 11px;
+  line-height: 1.55;
+}

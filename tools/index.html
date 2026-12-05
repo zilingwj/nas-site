@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>灵云工具箱 · 离线工具站</title>
+  <link rel="stylesheet" href="css/style.css?v=20261202l">
+</head>
+<body>
+  <div class="orbs" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+  </div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="brand-mark">LY</div>
+      <div class="brand-text">
+        <h1>灵云工具箱</h1>
+        <p>OFFLINE TOOLKIT · 本地运行</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="search-box">
+        <span class="search-icon"></span>
+        <input id="searchInput" type="text" placeholder="搜索工具名称或功能…" autocomplete="off">
+      </label>
+      <button id="flowCanvasBtn" class="icon-btn" title="打开流程画布">⤳</button>
+      <button id="themeBtn" class="icon-btn" title="切换主题">◐</button>
+      <button id="favBtn" class="icon-btn" title="只看收藏">☆</button>
+      <div class="stat-chip"><b id="toolCount">0</b><span>个工具</span></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar glass" id="sidebar">
+      <div class="side-title">工具分类</div>
+      <nav id="categoryList" class="category-list"></nav>
+      <div class="side-foot">
+        <span class="dot"></span> 全部计算在本机完成
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero glass">
+        <div class="hero-copy">
+          <h2>常用工具，一箱搞定。</h2>
+          <p>无需登录、无需安装，打开就能在浏览器里直接运行。</p>
+        </div>
+        <div class="hero-metrics">
+          <div><b id="metricTools">0</b><span>可用工具</span></div>
+          <div><b id="metricCats">0</b><span>工具分类</span></div>
+          <div><b>0</b><span>外部依赖</span></div>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <h3 id="sectionTitle">全部工具</h3>
+        <span id="sectionHint">点击卡片即可使用</span>
+      </div>
+      <section id="toolGrid" class="tool-grid"></section>
+      <div id="emptyState" class="empty-state" hidden>没有匹配的工具，换个关键词试试。</div>
+    </main>
+  </div>
+
+  <nav class="dock glass" aria-label="快捷操作">
+    <button data-dock="home" title="全部工具"><span>⌂</span>全部</button>
+    <button data-dock="fav" title="我的收藏"><span>☆</span>收藏</button>
+    <button data-dock="random" title="随机工具"><span>⌁</span>随机</button>
+    <button data-dock="flow" title="流程画布"><span>⤳</span>画布</button>
+    <button data-dock="top" title="回到顶部"><span>↑</span>顶部</button>
+  </nav>
+
+  <div id="workspace" class="workspace" hidden>
+    <div class="work-panel glass">
+      <div class="work-head">
+        <div>
+          <div class="work-cat" id="workCat"></div>
+          <h2><span id="workIcon" class="work-icon"></span><span id="workTitle"></span></h2>
+          <p id="workDesc"></p>
+        </div>
+        <button id="closeWork" class="close-btn" title="关闭">×</button>
+      </div>
+      <div id="flowBar" class="flow-bar" hidden>
+        <div id="flowSteps" class="flow-steps"></div>
+        <button id="flowToCanvas" class="btn flow-send" title="把当前步骤导入可视化画布">画布 ⤳</button>
+        <button id="flowClear" class="flow-clear" title="清空流程">×</button>
+        <button id="flowSend" class="btn flow-send">发送到… →</button>
+      </div>
+      <div id="workOptions" class="work-options"></div>
+      <div id="workBody" class="work-body"></div>
+      <div class="work-actions">
+        <button id="runBtn" class="btn primary">运行</button>
+        <button id="copyBtn" class="btn">复制结果</button>
+        <button id="downloadBtn" class="btn">下载 .txt</button>
+        <button id="swapBtn" class="btn">交换</button>
+        <button id="clearBtn" class="btn">清空</button>
+        <button id="favCurrent" class="btn">☆ 收藏</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="flowPicker" class="flow-picker" hidden>
+    <div class="flow-picker-panel glass">
+      <div class="flow-picker-head">
+        <h3>发送到…</h3>
+        <button id="flowPickerClose" class="close-btn" title="关闭">×</button>
+      </div>
+      <p id="flowPayloadInfo" class="flow-payload-info"></p>
+      <input id="flowSearch" class="flow-search" type="text" placeholder="搜索目标工具…" autocomplete="off">
+      <div id="flowList" class="flow-list"></div>
+    </div>
+  </div>
+
+  <div id="flowCanvas" class="fc-modal" hidden>
+    <div class="fc-shell glass">
+      <header class="fc-head">
+        <div class="fc-head-title">
+          <h2>流程画布 <span class="fc-badge">第二梯队</span></h2>
+          <p>拖入工具、连线编排、一键跑完整条链 · 全部在本机完成</p>
+        </div>
+        <div class="fc-head-actions">
+          <input id="fcFlowName" class="fc-name" type="text" value="我的流程" placeholder="流程名称" title="流程名称">
+          <select id="fcPresets" class="fc-select" title="已保存的流程"><option value="">已保存流程…</option></select>
+          <button id="fcNew" class="fc-btn" title="新建空白流程">新建</button>
+          <button id="fcSave" class="fc-btn primary" title="保存到本机">保存</button>
+          <button id="fcExport" class="fc-btn" title="导出 JSON">导出</button>
+          <button id="fcImportBtn" class="fc-btn" title="导入 JSON">导入</button>
+          <input id="fcImport" type="file" accept="application/json,.json" hidden>
+          <button id="fcClose" class="close-btn" title="关闭画布">×</button>
+        </div>
+      </header>
+
+      <div class="fc-toolbar">
+        <button id="fcToggleLib" class="fc-btn">工具库</button>
+        <button id="fcAddInput" class="fc-btn">+ 输入节点</button>
+        <button id="fcAddOutput" class="fc-btn">+ 输出节点</button>
+        <span class="fc-tip">输入节点填文本或选图片 · 参数直接改在工具节点上 · 从右侧圆点拖到下一节点左侧圆点连线 · 点击连线删除</span>
+        <span id="fcStatus" class="fc-status">就绪</span>
+      </div>
+
+      <div class="fc-main">
+        <aside id="fcLibrary" class="fc-library">
+          <input id="fcLibSearch" class="fc-search" type="text" placeholder="搜索工具…" autocomplete="off">
+          <div id="fcLibCats" class="fc-cats"></div>
+          <div id="fcLibList" class="fc-lib-list"></div>
+        </aside>
+
+        <div class="fc-canvas-wrap">
+          <div id="fcCanvas" class="fc-canvas">
+            <svg id="fcEdges" class="fc-edges" width="2400" height="1600"></svg>
+            <div id="fcNodes" class="fc-nodes"></div>
+            <div id="fcCanvasHint" class="fc-canvas-hint">从左侧工具库点选工具，或拖到画布任意位置</div>
+          </div>
+        </div>
+
+      </div>
+
+      <footer class="fc-foot fc-foot-slim">
+        <span class="fc-foot-hint">提示：输入节点可直接粘贴文本或拖入图片，输出节点可复制/下载结果</span>
+        <div class="fc-foot-actions">
+          <button id="fcRun" class="btn primary">▶ 运行整条流程</button>
+          <button id="fcStop" class="btn" hidden>■ 停止</button>
+          <button id="fcClear" class="btn">清空画布</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/core.js"></script>
+  <!-- 本地开源库：二维码 / 条形码 / 二维码解码 / Excel / ZIP，均从本机加载 -->
+  <script src="js/lib/qrcode.min.js"></script>
+  <script src="js/lib/jsbarcode.min.js"></script>
+  <script src="js/lib/jsqr.min.js"></script>
+  <script src="js/lib/xlsx.full.min.js"></script>
+  <script src="js/lib/jszip.min.js"></script>
+  <script src="js/tools/json-tools.js"></script>
+  <script src="js/tools/encode-tools.js"></script>
+  <script src="js/tools/convert-tools.js"></script>
+  <script src="js/tools/text-tools.js"></script>
+  <script src="js/tools/frontend-tools.js"></script>
+  <script src="js/tools/image-tools.js"></script>
+  <script src="js/tools/doc-tools.js"></script>
+  <script src="js/tools/misc-tools.js"></script>
+  <script src="js/tools/bulk-codegen.js"></script>
+  <script src="js/tools/bulk-crypto.js"></script>
+  <script src="js/tools/bulk-docs.js"></script>
+  <script src="js/tools/bulk-text.js"></script>
+  <script src="js/tools/bulk-misc.js"></script>
+  <script src="js/tools/bulk-front.js"></script>
+  <script src="js/tools/bulk-image.js"></script>
+  <script src="js/tools/bulk-network.js"></script>
+  <script src="js/tools/bulk-extra.js"></script>
+  <script src="js/tools/bulk-libs.js"></script>
+  <script src="js/tools/nas-tools.js"></script>
+  <script src="js/knowledge-data.js"></script>
+  <script src="js/tools/knowledge-doc.js"></script>
+  <script src="js/flow.js?v=20261202l"></script>
+  <script src="js/app.js?v=20261202l"></script>
+  <script src="js/flow-canvas.js?v=20261202l"></script>
+</body>
+</html>

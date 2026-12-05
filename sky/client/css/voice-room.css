@@ -1,0 +1,826 @@
+/* ===== 纯语音房间（移动端模板）页面样式 =====
+   依赖：room-common.css（主题变量 / 玻璃卡片 / 座位头像 / 弹窗基类）
+        room-friends.css（好友 + 礼物面板）
+        preferences.css（偏好设置弹窗）
+        room-bgm.css（背景音乐面板）
+        candle-rain.css（烛火雨）
+   仅承载「纯语音房间」的移动端布局与其专属组件。 */
+
+:root {
+  --vr-topbar-h: 64px;
+  --vr-bottom-h: 70px;
+  --vr-gap: 10px;
+  --vr-sheet-bg: rgba(13, 17, 38, 0.98);
+  --vr-panel-bg: rgba(10, 14, 39, 0.94);
+  --vr-line: rgba(255, 255, 255, 0.08);
+  --vr-text-dim: rgba(232, 234, 246, 0.55);
+  --vr-danger: #ef4444;
+  --vr-safe-b: env(safe-area-inset-bottom, 0px);
+  /* 语音通道徽标（P2P 直连 / LiveKit SFU 转发 + 连接状态） */
+  --vr-vmb-p2p: #00e5ff;
+  --vr-vmb-sfu: #a78bfa;
+  --vr-vmb-warn: #fbbf24;
+  --vr-vmb-err: #f87171;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body#vr-page {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* ==================== 顶部信息栏 ==================== */
+.vr-topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 40;
+  padding: 10px 12px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(4, 7, 20, 0.92) 0%, rgba(4, 7, 20, 0) 100%);
+}
+
+.vr-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vr-room-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e8eaf6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vr-info-btn {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--vr-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--vr-text-dim);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vr-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--vr-text-dim);
+  flex-shrink: 0;
+}
+
+.vr-meta .online-count { white-space: nowrap; }
+
+.turn-status {
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 语音通道徽标：一眼看出当前人声走 P2P 直连还是 LiveKit SFU */
+.voice-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.5;
+  font-style: normal;
+  white-space: nowrap;
+  border: 1px solid var(--vr-line);
+  background: var(--vr-panel-bg);
+  color: var(--vr-text-dim);
+  user-select: none;
+}
+.voice-mode-badge .vmb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.voice-mode-badge.is-p2p { color: var(--vr-vmb-p2p); border-color: rgba(0, 229, 255, 0.45); border-color: color-mix(in srgb, var(--vr-vmb-p2p) 45%, transparent); }
+.voice-mode-badge.is-sfu { color: var(--vr-vmb-sfu); border-color: rgba(167, 139, 250, 0.45); border-color: color-mix(in srgb, var(--vr-vmb-sfu) 45%, transparent); }
+.voice-mode-badge.is-connecting,
+.voice-mode-badge.is-reconnecting {
+  color: var(--vr-vmb-warn);
+  border-color: rgba(251, 191, 36, 0.45);
+  border-color: color-mix(in srgb, var(--vr-vmb-warn) 45%, transparent);
+}
+.voice-mode-badge.is-error {
+  color: var(--vr-vmb-err);
+  border-color: rgba(248, 113, 113, 0.45);
+  border-color: color-mix(in srgb, var(--vr-vmb-err) 45%, transparent);
+}
+.voice-mode-badge.is-connecting .vmb-dot,
+.voice-mode-badge.is-reconnecting .vmb-dot {
+  animation: vmb-blink 0.9s ease-in-out infinite;
+}
+@keyframes vmb-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+/* ==================== 字幕横幅（移动端定位） ==================== */
+body#vr-page .subtitle-banner {
+  position: fixed;
+  top: var(--vr-topbar-h);
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  z-index: 45;
+  border-radius: 0 0 14px 14px;
+}
+
+body#vr-page .subtitle-banner .banner-text { font-size: 15px; }
+
+/* ==================== 麦位网格 ==================== */
+/* 固定 3 列：6 个麦位天然分成「上 3 下 3」两行，行高自适应撑满可用高度 */
+.vr-seats {
+  position: fixed;
+  top: var(--vr-topbar-h);
+  left: 0; right: 0;
+  bottom: 0;
+  z-index: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 12px calc(var(--vr-bottom-h) + var(--vr-safe-b) + 10px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 固定两行，每行各占可用高度的一半：卡片高度随窗口高度自适应拉伸，
+     窗口越高卡片越高，6 个麦位始终撑满「上 3 下 3」两行 */
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vr-seat {
+  position: relative;
+  border-radius: 18px;
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* 所有麦位统一最小高度（= 头像尺寸 + 文字/徽章/间距），
+     保证「上 3 下 3」两行等高，空麦位不会被压成扁条 */
+  min-height: calc(clamp(68px, 21vw, 100px) + 92px);
+  background: rgba(20, 24, 52, 0.42);
+  border: 1px solid var(--vr-line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.25s;
+  min-width: 0;
+}
+
+.vr-seat:active { transform: scale(0.97); }
+
+.vr-seat.is-me {
+  border-color: rgba(0, 229, 255, 0.35);
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.vr-seat.is-empty {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(20, 24, 52, 0.2);
+  cursor: default;
+  color: rgba(232, 234, 246, 0.3);
+  font-size: 13px;
+}
+
+.vr-seat .avatar-glow {
+  width: clamp(68px, 21vw, 100px);
+  height: clamp(68px, 21vw, 100px);
+}
+
+/* room-common.css 在平板区间（768–1024px）用 !important 把 .avatar-glow 收紧到 44px、
+   .peer-name 收紧到 13px，这里按本页「放大麦位卡片」的诉求覆盖回来 */
+body#vr-page .vr-seat .avatar-glow {
+  width: clamp(68px, 21vw, 100px) !important;
+  height: clamp(68px, 21vw, 100px) !important;
+}
+
+body#vr-page .vr-seat .peer-name {
+  font-size: clamp(14px, 3.8vw, 17px) !important;
+}
+
+.vr-seat .seat-avatar-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+.vr-seat .peer-name {
+  font-size: clamp(14px, 3.8vw, 17px);
+  font-weight: 600;
+  max-width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vr-seat .vr-self-tag { font-size: 0.7em; color: var(--vr-text-dim); font-weight: 400; }
+
+/* 麦位卡片上的等级徽标 */
+.vr-seat-level {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #3a2600;
+  background: linear-gradient(135deg, #ffe08a 0%, #fbbf24 45%, #f59e0b 100%);
+  border: 1px solid rgba(255, 224, 138, 0.9);
+  border-radius: 8px;
+  padding: 1px 8px;
+  line-height: 1.5;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.55);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.vr-seat-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: center;
+  min-height: 16px;
+}
+
+.vr-seat-badges .st-badge { font-size: 10px; }
+
+/* 静音角标 */
+.vr-mic-flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #f87171;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+
+.vr-mic-flag .sky-icon svg { width: 12px; height: 12px; }
+
+/* 说话波纹 */
+.vr-seat .voice-waves { bottom: 6px; }
+
+/* ==================== 底部控制栏 ==================== */
+.vr-bottombar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  height: calc(var(--vr-bottom-h) + var(--vr-safe-b));
+  padding: 6px 6px calc(6px + var(--vr-safe-b));
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 2px;
+  background: linear-gradient(0deg, rgba(4, 7, 20, 0.96) 62%, rgba(4, 7, 20, 0) 100%);
+}
+
+.vr-ctrl {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  border: none;
+  background: transparent;
+  color: rgba(232, 234, 246, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10px;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.vr-ctrl:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.06); }
+.vr-ctrl .sky-icon svg { width: 22px; height: 22px; }
+.vr-ctrl.off { color: #f87171; }
+.vr-ctrl.off .sky-icon svg { color: #f87171; }
+.vr-ctrl.primary { color: var(--accent-gold, #ffd76e); }
+.vr-ctrl.leave { color: #fca5a5; }
+
+.vr-ctrl-badge {
+  position: absolute;
+  top: 4px;
+  right: 50%;
+  margin-right: -22px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--vr-danger);
+  color: #fff;
+  font-size: 9px;
+  line-height: 15px;
+  text-align: center;
+  display: none;
+}
+
+.vr-ctrl-badge.show { display: block; }
+
+/* ==================== 抽屉（聊天 / 娱乐 / 礼物等） ==================== */
+.vr-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+}
+
+.vr-sheet.active { display: flex; }
+
+.vr-sheet-backdrop {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.vr-sheet-body {
+  height: 72vh;
+  max-height: 72vh;
+  background: var(--vr-sheet-bg);
+  border-top: 1px solid var(--vr-line);
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: var(--vr-safe-b);
+}
+
+.vr-sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 8px auto 4px;
+  flex-shrink: 0;
+}
+
+.vr-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 16px 8px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--vr-line);
+}
+
+.vr-sheet-title { font-size: 14px; font-weight: 600; }
+
+.vr-sheet-close {
+  background: none;
+  border: none;
+  color: var(--vr-text-dim);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.vr-empty {
+  text-align: center;
+  color: var(--vr-text-dim);
+  font-size: 13px;
+  padding: 26px 12px;
+}
+
+/* ==================== 聊天 ==================== */
+#vrChatSheet .chat-messages-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 14px 4px;
+}
+
+#vrChatSheet .chat-messages { display: flex; flex-direction: column; }
+
+body#vr-page .chat-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--vr-line);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+body#vr-page .toolbar-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--vr-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(232, 234, 246, 0.72);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body#vr-page .toolbar-btn .sky-icon svg { width: 18px; height: 18px; }
+
+body#vr-page .chat-input-wrapper {
+  position: relative;
+  padding: 8px 12px calc(10px + var(--vr-safe-b));
+  border-top: 1px solid var(--vr-line);
+  flex-shrink: 0;
+}
+
+body#vr-page .chat-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body#vr-page .chat-input-row .sky-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+}
+
+body#vr-page .chat-input-row .sky-input:focus { border-color: var(--accent-color, #7c4dff); }
+
+body#vr-page .chat-input-row .sky-btn {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: none;
+  background: linear-gradient(135deg, var(--accent-color, #7c4dff), #6a3de8);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body#vr-page .chat-input-row .sky-btn.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(232, 234, 246, 0.8);
+}
+
+.vr-unread-dot {
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  margin-right: -24px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vr-danger);
+  display: none;
+}
+
+.vr-unread-dot.show { display: block; }
+
+/* ==================== 通用底部弹层内容 ==================== */
+.vr-sheet-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 14px calc(18px + var(--vr-safe-b));
+}
+
+.vr-group-title {
+  font-size: 11px;
+  color: var(--vr-text-dim);
+  margin: 12px 2px 6px;
+}
+
+.vr-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--vr-line);
+  margin-bottom: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.vr-list-item:active { background: rgba(255, 255, 255, 0.09); }
+.vr-list-item.active { border-color: var(--accent-color, #7c4dff); background: rgba(124, 77, 255, 0.14); }
+.vr-list-item.danger { color: #fca5a5; }
+
+.vr-list-item .sky-icon svg { width: 18px; height: 18px; }
+.vr-list-item .vr-item-sub { font-size: 11px; color: var(--vr-text-dim); margin-left: auto; }
+
+.vr-switch {
+  margin-left: auto;
+  width: 40px;
+  height: 22px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+
+.vr-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.vr-switch.on { background: var(--accent-color, #7c4dff); }
+.vr-switch.on::after { transform: translateX(18px); }
+
+/* ==================== 礼物面板（移动端底部弹层） ==================== */
+body#vr-page #giftPanel {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  transform: none;
+  width: 100%;
+  max-width: 100%;
+  max-height: 76vh;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: var(--vr-safe-b);
+  animation: none;
+}
+
+body#vr-page #giftPanel.active { display: flex; }
+
+body#vr-page .gift-grid { max-height: 40vh; }
+
+/* 数量行 */
+.vr-gift-qty-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  flex-wrap: wrap;
+}
+
+.vr-gift-qty-row .vr-qty-label { font-size: 11px; color: var(--vr-text-dim); }
+
+.vr-gift-qty-row input[type="number"] {
+  width: 62px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--vr-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 12px;
+  outline: none;
+}
+
+/* ==================== 用户操作面板 ==================== */
+.vr-user-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 2px 10px;
+}
+
+.vr-user-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vr-user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.vr-user-name { font-size: 15px; font-weight: 600; }
+.vr-user-sub { font-size: 12px; color: #fbbf24; font-weight: 700; margin-top: 3px; text-shadow: 0 0 6px rgba(251, 191, 36, 0.5); }
+
+/* ==================== 正在播放（纯音频） ==================== */
+.vr-player {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--vr-bottom-h) + var(--vr-safe-b) + 8px);
+  z-index: 45;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--vr-panel-bg);
+  border: 1px solid var(--vr-line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.vr-player.show { display: flex; }
+
+.vr-player-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--vr-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8eaf6;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vr-player-info {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vr-player-info .vr-player-sub { font-size: 10px; color: var(--vr-text-dim); }
+
+.vr-player-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.vr-player-bar > i { display: block; height: 100%; width: 0; background: var(--accent-gold, #ffd76e); }
+
+/* ==================== 礼物/操作 结果提示 ==================== */
+.vr-tip {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--vr-bottom-h) + var(--vr-safe-b) + 24px);
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #fff;
+  font-size: 13px;
+  max-width: 86vw;
+  text-align: center;
+}
+
+/* ==================== 房间管理 ==================== */
+.vr-banned-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--vr-line);
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.vr-banned-item .vr-ban-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vr-plain-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--vr-line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8eaf6;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vr-plain-btn.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.32); }
+.vr-plain-btn.gold { color: var(--accent-gold, #ffd76e); border-color: rgba(255, 215, 110, 0.32); }
+
+/* ==================== 复用模块的移动端适配 ==================== */
+/* 表情面板：限制高度，避免被聊天抽屉裁掉 */
+body#vr-page .emoji-picker-panel {
+  width: min(420px, calc(100vw - 24px));
+  max-height: 40vh;
+}
+
+/* 好友下拉与浮动聊天窗：适配窄屏与底部控制栏 */
+body#vr-page .friend-dropdown-menu {
+  width: min(320px, calc(100vw - 16px));
+  max-height: 56vh;
+}
+
+body#vr-page .floating-chat {
+  left: 10px;
+  right: 10px;
+  width: auto;
+  height: 58vh;
+  bottom: calc(var(--vr-bottom-h) + var(--vr-safe-b) + 6px);
+}
+
+/* ==================== 纯语音：媒体载体永远不显示画面 ==================== */
+/* 本地音乐 / 点歌统一用这个 <video> 仅作音频载体，通过移出视口的方式隐藏，
+   即使模块把它改成 display:block 也不会露出视频画面。 */
+body#vr-page #mvVideoPlayer {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ==================== 全屏音乐面板：右上角停止按钮 ==================== */
+/* musicPlayerPanel 是全屏遮罩（z-index:200），会盖住底部播放条，
+   必须自带停止入口，否则本地音乐/收听音乐一旦开始就无法停止。 */
+.music-panel-stop {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  z-index: 210;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 14, 30, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #e8eaf6;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.music-panel-stop:hover {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(239, 68, 68, 0.5);
+  transform: scale(1.06);
+}
+
+.music-panel-stop:active { transform: scale(0.96); }
+
+/* ==================== 小屏适配 ==================== */
+@media (max-width: 360px) {
+  .vr-ctrl { font-size: 9px; }
+  .vr-ctrl .sky-icon svg { width: 20px; height: 20px; }
+}
+
+/* 大屏也保持「上 3 下 3」两行，只放大字号 */
+@media (min-width: 768px) {
+  .vr-sheet-body { height: 60vh; max-height: 60vh; }
+  /* 弹窗不铺满窗口宽度，居中成卡片（不影响遮罩层全屏） */
+  .vr-sheet-body {
+    align-self: center;
+    width: calc(100vw - 48px);
+    max-width: 440px;
+    margin: 0 auto 24px;
+    border-radius: 18px;
+  }
+}

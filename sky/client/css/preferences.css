@@ -1,0 +1,166 @@
+/* ===================== 房间偏好设置弹窗 ===================== */
+#prefsModal .prefs-modal {
+  max-width: 460px;
+  width: 92%;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#prefsModal .prefs-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 4px 12px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.prefs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prefs-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.45);
+  padding-left: 2px;
+}
+
+.prefs-group-note {
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.42);
+  padding: 2px 4px 0;
+}
+
+.prefs-group-note::before {
+  content: 'ⓘ';
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.prefs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(139, 123, 255, 0.14), rgba(91, 140, 255, 0.05));
+  transition: border-color .15s ease, background .15s ease;
+}
+
+.prefs-row:hover {
+  border-color: rgba(139, 123, 255, 0.45);
+}
+
+.prefs-row--disabled {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+}
+
+.prefs-row-icon {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+  width: 28px;
+  text-align: center;
+}
+
+.prefs-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.prefs-row-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.prefs-row-desc {
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* 开关 */
+.prefs-switch {
+  flex-shrink: 0;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.10);
+  cursor: pointer;
+  padding: 0;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.prefs-switch:disabled {
+  cursor: not-allowed;
+}
+
+.prefs-switch-dot {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: left .2s cubic-bezier(.4, 0, .2, 1);
+}
+
+.prefs-switch.is-on {
+  background: linear-gradient(135deg, #8b7bff, #5b8cff);
+  border-color: rgba(139, 123, 255, 0.75);
+  box-shadow: 0 0 12px rgba(91, 140, 255, 0.45);
+}
+
+.prefs-switch.is-on .prefs-switch-dot {
+  left: 23px;
+}
+
+/* 浅色主题适配 */
+body.theme-light .prefs-row,
+html[data-theme="light"] .prefs-row {
+  background: linear-gradient(160deg, rgba(139, 123, 255, 0.10), rgba(91, 140, 255, 0.04));
+  border-color: rgba(0, 0, 0, 0.08);
+}
+body.theme-light .prefs-row-title,
+html[data-theme="light"] .prefs-row-title {
+  color: #1f2937;
+}
+body.theme-light .prefs-row-desc,
+html[data-theme="light"] .prefs-row-desc {
+  color: rgba(31, 41, 55, 0.6);
+}
+body.theme-light .prefs-group-title,
+html[data-theme="light"] .prefs-group-title {
+  color: rgba(31, 41, 55, 0.55);
+}
+body.theme-light .prefs-group-note,
+html[data-theme="light"] .prefs-group-note {
+  color: rgba(31, 41, 55, 0.5);
+}
+
+@media (max-width: 520px) {
+  .prefs-row { padding: 10px 12px; gap: 10px; }
+  .prefs-row-desc { font-size: 10.5px; }
+}

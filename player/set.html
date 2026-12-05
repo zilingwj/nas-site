@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵云电台 - 播放列表制作工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #0f0f23;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #a78bfa;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .panel {
+            background: #1a1a2e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #2d2d44;
+        }
+
+        .panel-title {
+            color: #a78bfa;
+            font-size: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #b0b0c0;
+            font-size: 13px;
+        }
+
+        input[type="text"],
+        input[type="datetime-local"],
+        textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: #0f0f23;
+            border: 1px solid #2d2d44;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #a78bfa;
+        }
+
+        .tracks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .track-item {
+            background: #0f0f23;
+            border-radius: 10px;
+            padding: 16px;
+            border: 1px solid #2d2d44;
+        }
+
+        .track-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .track-number {
+            color: #a78bfa;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .track-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: #1e3a5f;
+            color: #60a5fa;
+        }
+
+        .btn-icon:hover {
+            background: #2563eb;
+        }
+
+        .btn-icon.btn-delete {
+            background: #3f1f2f;
+            color: #f87171;
+        }
+
+        .btn-icon.btn-delete:hover {
+            background: #dc2626;
+        }
+
+        .track-fields {
+            display: grid;
+            grid-template-columns: 1fr 120px 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .track-fields {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #7c3aed;
+            color: white;
+        }
+
+        .btn-success {
+            background: #059669;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #2d2d44;
+            color: #e0e0e0;
+        }
+
+        .actions-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .json-output {
+            width: 100%;
+            min-height: 300px;
+            padding: 16px;
+            background: #0a0a1a;
+            border: 1px solid #2d2d44;
+            border-radius: 8px;
+            color: #a5b4fc;
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            resize: vertical;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .duration-hint.parsed {
+            color: #34d399;
+        }
+
+        .time-summary {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #2d2d44;
+        }
+
+        .time-label {
+            color: #888;
+        }
+
+        .time-value {
+            color: #a78bfa;
+            font-weight: 600;
+        }
+
+        .hidden-input {
+            display: none;
+        }
+
+        .match-tip {
+            font-size: 12px;
+            color: #34d399;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📻 灵云电台 自动时长版</h1>
+        <p class="subtitle">粘贴列表 + 批量上传音频 → 自动匹配文件名、自动解析真实时长</p>
+
+        <div class="panel">
+            <div class="panel-title">📋 电台信息</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>电台名称</label>
+                    <input type="text" id="stationName" value="灵云电台-数码之声">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>开始时间</label>
+                    <input type="datetime-local" id="startTime">
+                </div>
+                <div class="form-group">
+                    <label>结束时间</label>
+                    <input type="datetime-local" id="endTime">
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">📝 粘贴 [file] 列表</div>
+            <textarea id="fileTextInput" rows="6" placeholder="/sound/36579.wav=C+盘爆红的安全清理
+/sound/39620.wav=Windows+11+隐藏功能揭秘"></textarea>
+            <div class="actions-bar" style="margin-top:12px;">
+                <button class="btn btn-success" onclick="parseFileText()">1. 解析生成曲目列表</button>
+                <button class="btn btn-primary" onclick="document.getElementById('autoAudioInput').click()">2. 批量选择音频自动匹配时长</button>
+                <input type="file" id="autoAudioInput" class="hidden-input" multiple accept="audio/*">
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🎵 曲目列表</div>
+            <div id="tracksList" class="tracks-list">
+                <div class="empty-state">暂无曲目</div>
+            </div>
+            <div class="time-summary" id="timeSummary" style="display:none;">
+                <div class="time-item">曲目总数：<span class="time-value" id="trackCount">0</span></div>
+                <div class="time-item">总时长：<span class="time-value" id="totalDuration">0:00</span></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">📤 JSON 输出</div>
+            <div class="actions-bar">
+                <button class="btn btn-success" onclick="generateJSON()">生成 JSON</button>
+                <button class="btn btn-secondary" onclick="copyJSON()">复制</button>
+                <button class="btn btn-secondary" onclick="downloadJSON()">下载</button>
+            </div>
+            <textarea class="json-output" id="jsonOutput"></textarea>
+        </div>
+    </div>
+
+    <script>
+        let tracks = [];
+
+        function initTimes() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0, 0);
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1, 20, 0, 0);
+            document.getElementById('startTime').value = formatDateTimeLocal(start);
+            document.getElementById('endTime').value = formatDateTimeLocal(end);
+        }
+
+        function formatDateTimeLocal(d) {
+            const pad=n=>n.toString().padStart(2,'0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+        function formatDateTimeISO(d) {
+            const pad=n=>n.toString().padStart(2,'0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}+08:00`;
+        }
+        function formatDuration(s) {
+            let m=Math.floor(s/60), ss=Math.floor(s%60);
+            return `${m}:${ss.toString().padStart(2,'0')}`;
+        }
+
+        // 解析粘贴文本生成曲目
+        function parseFileText() {
+            const text = document.getElementById('fileTextInput').value.trim();
+            if(!text) return alert('请粘贴内容');
+            const lines = text.split('\n').map(x=>x.trim()).filter(x=>x && x!=='[file]');
+            tracks = [];
+            for(let line of lines){
+                if(!line.includes('=')) continue;
+                let [path,...titleArr] = line.split('=');
+                let title = titleArr.join('=').replace(/\+/g,' ');
+                path = path.replace(/^\//,'');
+                tracks.push({
+                    file: path,
+                    fileName: path.split('/').pop(),
+                    duration: 0,
+                    title: title
+                });
+            }
+            renderTracks();
+            alert(`已生成 ${tracks.length} 条曲目，下一步选择对应音频文件自动匹配时长`);
+        }
+
+        // 读取音频时长
+        function getAudioDuration(file) {
+            return new Promise((resolve)=>{
+                const audio = new Audio(URL.createObjectURL(file));
+                audio.onloadedmetadata = ()=>{
+                    URL.revokeObjectURL(audio.src);
+                    resolve(audio.duration||0);
+                };
+                setTimeout(()=>resolve(0),15000);
+            });
+        }
+
+        // 批量上传音频 → 自动按文件名匹配赋值时长
+        document.getElementById('autoAudioInput').addEventListener('change',async e=>{
+            const files = Array.from(e.target.files);
+            if(!files.length) return;
+            let matchCount = 0;
+            for(let f of files){
+                const fname = f.name;
+                // 找对应曲目
+                const idx = tracks.findIndex(t=>t.fileName === fname);
+                if(idx>-1){
+                    const dur = await getAudioDuration(f);
+                    tracks[idx].duration = dur;
+                    matchCount++;
+                }
+            }
+            renderTracks();
+            generateJSON();
+            alert(`匹配成功 ${matchCount} 首，自动写入真实时长`);
+            e.target.value = '';
+        });
+
+        function renderTracks() {
+            const wrap = document.getElementById('tracksList');
+            if(!tracks.length){
+                wrap.innerHTML = '<div class="empty-state">暂无曲目</div>';
+                document.getElementById('timeSummary').style.display='none';
+                return;
+            }
+            wrap.innerHTML = tracks.map((t,i)=>`
+                <div class="track-item">
+                    <div class="track-header"><span class="track-number">#${i+1} ${t.title}</span></div>
+                    <div class="track-fields">
+                        <div class="form-group"><label>路径</label><input value="${t.file}" readonly></div>
+                        <div class="form-group">
+                            <label>时长(秒)</label>
+                            <input value="${t.duration.toFixed(6)}" readonly>
+                            ${t.duration>0 ? `<div class="match-tip">✓ 已自动解析 ${formatDuration(t.duration)}</div>` : ''}
+                        </div>
+                        <div class="form-group"><label>标题</label><input value="${t.title}" readonly></div>
+                    </div>
+                </div>
+            `).join('');
+
+            // 统计
+            document.getElementById('timeSummary').style.display='flex';
+            document.getElementById('trackCount').innerText = tracks.length;
+            const total = tracks.reduce((s,t)=>s+(t.duration||0),0);
+            document.getElementById('totalDuration').innerText = formatDuration(total);
+        }
+
+        function generateJSON() {
+            const data = {
+                name: document.getElementById('stationName').value,
+                startTime: formatDateTimeISO(new Date(document.getElementById('startTime').value)),
+                endTime: formatDateTimeISO(new Date(document.getElementById('endTime').value)),
+                tracks: tracks.map(t=>({
+                    file: t.file,
+                    duration: parseFloat(t.duration.toFixed(6)),
+                    title: t.title
+                }))
+            };
+            document.getElementById('jsonOutput').value = JSON.stringify(data,null,2);
+        }
+
+        function copyJSON() {
+            const el = document.getElementById('jsonOutput');
+            el.select();
+            document.execCommand('copy');
+            alert('已复制');
+        }
+
+        function downloadJSON() {
+            const json = document.getElementById('jsonOutput').value;
+            const blob = new Blob([json],{type:'application/json'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'playlist.json';
+            a.click();
+        }
+
+        initTimes();
+    </script>
+</body>
+</html>

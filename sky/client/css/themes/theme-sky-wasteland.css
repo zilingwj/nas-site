@@ -1,0 +1,69 @@
+/* ===== 暮土 (Golden Wasteland) 主题 ===== */
+/* 光遇风格 — 暗绿冥光，废土重生 */
+/* 场景：幽暗废土中荧绿光芒闪烁，暗水域与冥龙的低语 */
+
+:root {
+  --accent-color: #a3e635;
+  --bg-deep: #0a1410;
+  --text-secondary: #a3e635;
+  --primary-color: #3f6212;
+  --primary-glow: #bef264;
+  --btn-secondary-border: #a3e635;
+  --btn-secondary-color: #a3e635;
+  --input-bg: rgba(10, 20, 16, 0.6);
+  --input-border: rgba(255, 255, 255, 0.08);
+  --input-focus-border: rgba(190, 242, 100, 0.3);
+  --input-placeholder: rgba(232, 234, 246, 0.4);
+  --glass-border: rgba(163, 230, 53, 0.3);
+  --status-online: #a3e635;
+  --status-full: #ff5252;
+  --status-hot: #bef264;
+  --accent-gold: #bef264;
+  --glass-bg: rgba(20, 40, 30, 0.25);
+  --text-tag: #cbd5e0;
+  --link-color: #bef264;
+  --text-primary: #bef264;
+  --text-muted: rgba(232, 234, 246, 0.5);
+  --text-hint: #a0aec0;
+  --panel-border: #a3e635;
+  --seat-me-bg: rgba(190, 242, 100, 0.08);
+  --seat-me-border: rgba(190, 242, 100, 0.3);
+  --error-color: #f43f5e;
+  --seat-empty-bg: rgba(255, 255, 255, 0.02);
+  --seat-empty-border: rgba(255, 255, 255, 0.08);
+  --seat-control-btn-bg: rgba(255, 255, 255, 0.06);
+  --seat-control-btn-border: rgba(255, 255, 255, 0.08);
+  --seat-control-btn-hover-bg: rgba(190, 242, 100, 0.2);
+  --seat-control-btn-hover-color: #bef264;
+  --mic-muted-bg: rgba(244, 63, 94, 0.15);
+  --mic-muted-color: #f87171;
+  --mic-muted-border: rgba(244, 63, 94, 0.3);
+  --panel-bg: rgba(8, 18, 14, 0.95);
+  --progress-bg: rgba(255, 255, 255, 0.2);
+  --subtitle-active-border: rgba(190, 242, 100, 0.3);
+  --subtitle-active-bg: linear-gradient(135deg, rgba(190, 242, 100, 0.15), rgba(163, 230, 53, 0.1));
+  --msg-nickname-color: #bef264;
+  --msg-bg: rgba(0, 0, 0, 0.5);
+  --msg-border: rgba(255, 255, 255, 0.15);
+  --msg-text-color: rgba(255, 255, 255, 0.95);
+  --msg-nickname-me-color: #bef264;
+  --msg-me-border: rgba(190, 242, 100, 0.4);
+  --msg-private-label: #f472b6;
+  --msg-private-border: rgba(244, 114, 182, 0.35);
+  --private-color: #f472b6;
+  --msg-subtitle-label: #bef264;
+  --msg-subtitle-border: rgba(190, 242, 100, 0.35);
+  --subtitle-color: #bef264;
+  --toolbar-btn-bg: rgba(255, 255, 255, 0.1);
+  --toolbar-btn-border: rgba(255, 255, 255, 0.2);
+  --toolbar-btn-color: #a3e635;
+  --controls-btn-bg: rgba(255, 255, 255, 0.1);
+  --controls-btn-border: rgba(255, 255, 255, 0.2);
+  --controls-btn-color: #a3e635;
+  --ai-share-border: rgba(190, 242, 100, 0.3);
+  --ai-share-color: rgba(190, 242, 100, 0.9);
+  --ai-share-bg: linear-gradient(135deg, rgba(190, 242, 100, 0.2), rgba(163, 230, 53, 0.25));
+  --volume-slider-bg: rgba(255, 255, 255, 0.2);
+  --volume-slider-thumb: #a3e635;
+  --volume-slider-thumb-hover: #bef264;
+}

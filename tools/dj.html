@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>短剧大全</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            padding-left: 48px;
+        }
+
+        .search-box::before {
+            content: '\1F50D';
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            color: var(--text-secondary);
+            z-index: 1;
+        }
+
+        .stats {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .drama-list {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            border-radius: 16px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .drama-list::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+        }
+
+        .drama-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.05);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .drama-item:last-child {
+            border-bottom: none;
+        }
+
+        .drama-item:hover {
+            background: rgba(0, 212, 255, 0.03);
+            padding-left: 25px;
+        }
+
+        .drama-item a {
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            transition: color 0.3s ease;
+        }
+
+        .drama-item a:hover {
+            color: var(--accent-cyan);
+        }
+
+        .drama-number {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-cyan) 100%);
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            margin-right: 15px;
+            flex-shrink: 0;
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .no-results p {
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .no-results span {
+            font-size: 48px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 0 0 16px 16px;
+            margin-top: -1px;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            border-top: none;
+        }
+
+        .pagination button {
+            padding: 10px 24px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: var(--accent-cyan);
+            color: var(--deep-blue);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .pagination button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .pagination .page-info {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--accent-cyan);
+        }
+
+        .content-wrapper {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    <div class="scan-line"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>📺 短剧大全</h1>
+            <p>全网搜集 · 海量资源</p>
+        </div>
+        
+        <div class="panel">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索短剧名称..." onkeyup="searchDrama()">
+            </div>
+            
+            <div class="stats" id="stats">
+                共 <span id="totalCount">0</span> 部短剧
+            </div>
+        </div>
+        
+        <div class="content-wrapper" id="content">
+            <div class="loading">正在加载数据...</div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2026 短剧大全 | <a href="#">关于我们</a></p>
+        </div>
+    </div>
+
+    <script src="列表.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 20;
+
+        function initParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (6 + Math.random() * 4) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        function loadData() {
+            document.getElementById('totalCount').textContent = dramaData.length;
+            renderDramas(dramaData);
+        }
+
+        function renderDramas(dramas) {
+            const content = document.getElementById('content');
+            const totalPages = Math.ceil(dramas.length / pageSize);
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const pageData = dramas.slice(start, end);
+
+            if (dramas.length === 0) {
+                content.innerHTML = '<div class="no-results"><span>🔍</span><p>没有找到相关短剧</p></div>';
+                return;
+            }
+
+            let html = '<div class="drama-list">';
+            pageData.forEach((drama, index) => {
+                const globalIndex = start + index + 1;
+                html += `
+                    <div class="drama-item">
+                        <span class="drama-number">${globalIndex}</span>
+                        <a href="${drama.viewlink}" target="_blank" rel="noopener noreferrer">${drama.name}</a>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            html += `
+                <div class="pagination">
+                    <button onclick="changePage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>上一页</button>
+                    <span class="page-info">第 ${currentPage} / ${totalPages} 页</span>
+                    <button onclick="changePage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>下一页</button>
+                </div>
+            `;
+
+            content.innerHTML = html;
+        }
+
+        function changePage(page) {
+            const filtered = getFilteredData();
+            const totalPages = Math.ceil(filtered.length / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderDramas(filtered);
+        }
+
+        function getFilteredData() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            if (!searchTerm) return dramaData;
+            return dramaData.filter(drama => drama.name.toLowerCase().includes(searchTerm));
+        }
+
+        function searchDrama() {
+            currentPage = 1;
+            const filtered = getFilteredData();
+            document.getElementById('totalCount').textContent = filtered.length;
+            renderDramas(filtered);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initParticles();
+            loadData();
+        });
+    </script>
+</body>
+</html>

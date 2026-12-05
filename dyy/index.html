@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 3D豪华电影院</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { cursor: none; }    /* 隐藏鼠标指针 */
+        body { background: #000; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        canvas { display: block; cursor: none; }
+        #mode-indicator { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 0, 0, 0.8); padding: 20px 40px; border-radius: 10px; color: white; font-size: 18px; z-index: 2000; display: none; pointer-events: none; backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body>
+    <div id="mode-indicator">点击屏幕开始播放</div>
+    <div id="countdown-display" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 120px; font-weight: bold; text-shadow: 0 0 30px rgba(255, 255, 255, 0.8); z-index: 2500; pointer-events: none; font-family: 'Impact', sans-serif;"></div>
+    <div id="error-box" style="display: none; position: fixed; top: 40px; left: 50%; transform: translateX(-50%); background: rgba(220, 50, 50, 0.95); color: white; padding: 20px 30px; border-radius: 12px; font-size: 16px; z-index: 9999; max-width: 90%; box-shadow: 0 5px 30px rgba(0,0,0,0.5); font-family: 'Segoe UI', sans-serif; line-height: 1.6;"></div>
+    <div id="status-hint" style="position: fixed; top: 15px; left: 15px; color: #8ab4ff; font-size: 13px; font-family: 'Segoe UI', sans-serif; z-index: 3000; pointer-events: none;">
+        加载中...
+    </div>
+    <input type="file" id="file-picker" accept="video/*" style="display: none;">
+    <button id="file-picker-btn" style="display: none; position: fixed; top: 15px; right: 15px; background: rgba(50, 80, 140, 0.85); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; z-index: 3000; font-family: 'Segoe UI', sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.5);">
+        📁 选择本地视频
+    </button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/RectAreaLightUniformsLib.js"></script>
+    <script>
+        // ========================================================
+        //  视频地址：把下面引号里的链接换成你自己的视频地址即可
+        //  ★★ 注意路径写法 ★★
+        //  - 网络地址：'https://xxx.com/video.mp4'
+        //  - 本地文件（相对路径）：'./videos/my-movie.mp4'
+        //  - 本地绝对路径请用正斜杠或双反斜杠：
+        //      'G:/视频素材/123.mp4'  或  'G:\\视频素材\\123.mp4'
+        //  支持格式：.mp4 / .webm / .ogg 等浏览器可原生播放的视频
+        //  ★ 重要：直接双击打开 html 时，浏览器可能因安全策略禁止播放本地视频
+        //     建议用本地服务器打开，比如：
+        //     1) 在文件夹地址栏输入 cmd 回车，然后运行：python -m http.server 8000
+        //     2) 浏览器打开 http://localhost:8000/cinema.html
+        // ========================================================
+        const VIDEO_URL = 'https://lydn.qzz.io:72/kg/api/mv-proxy?url=http%3A%2F%2Ffsmvpc.kugou.com%2F202606110944%2Fe6e38745349559f29a01963d251da54f%2FKGTX%2FCLTX002%2F79dfb66f421704f68ade27ffbeb09645.mp4';
+
+        // 初始亮度：整体更亮一些，避免场景过暗
+        const AMBIENT_BRIGHTNESS = 0.35;
+        const DIRECTIONAL_BRIGHTNESS = 0.1;
+        const WALL_COLOR = 0x3a4a7a;        // 蓝色墙
+        const FLOOR_COLOR = 0x2a3545;       // 深蓝灰地板
+        const CEILING_COLOR = 0x354055;     // 深蓝灰天花板
+
+        let scene, camera, renderer;
+        let videoElement, videoTexture, screenMesh;
+        let seats = [];
+        let doorLamps = [];
+        let isPlaying = false, isPointerLocked = false, isMoving = false;
+        let isFreeMode = false;              // 自由移动模式
+        let hasExitedSeatArea = false;       // 自由模式下是否已经真正走出过座位区域（滞后缓冲区）
+        let freeMoveX = 0, freeMoveZ = 0;    // 自由模式下的移动输入（-1/0/1）
+        let yaw = 0, pitch = 0;              // 相机偏航角(yaw)与俯仰角(pitch)，避免欧拉角顺序导致滚翻
+        let currentRow = 4, currentCol = 5;
+        const totalRows = 8, totalCols = 10, seatSpacingX = 2.5, seatSpacingZ = 2.5, seatStartZ = 1;  // 第一排 z=1，最后一排 z=18.5，距后墙留 6.5 米走道
+        let cameraY = 2.0, cameraTargetX = 0, cameraTargetY = 2.0, cameraTargetZ = 15;  // 坐姿：眼睛高度 2.0m（座垫顶 0.8 + 坐高 1.2），略高出靠背顶
+        const FREE_Y = 1.8;                  // 自由模式：成人站立眼睛高度约1.8米
+        const SEAT_ROW_RISE = 0.7;           // 每排高度递增（后排比前排高 0.7m，净超前排靠背 ~0.5m）
+        const SIT_EYE_HEIGHT = 1.2;          // 坐时从座垫顶面到眼睛的高度
+        const SEAT_CUSHION_TOP = 0.8;        // 座垫顶面高度（seatGroup 局部坐标系）
+        const FREE_SPEED = 0.35;             // 自由模式每帧移动速度
+        let screenLightLeft, screenLightRight, screenLightCenter, screenBackLight;
+        let sampleCanvas, sampleCtx;
+        let ceilingLights = [];
+        let raycaster, mouseVec;
+
+        const init = () => {
+            console.log('🎬 开始初始化 3D 影院...');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a1020);   // 深蓝黑
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const initialPos = getSeatPosition(currentRow, currentCol);
+            camera.position.set(initialPos.x, initialPos.y, initialPos.z);
+            cameraTargetX = initialPos.x;
+            cameraTargetY = initialPos.y;
+            cameraTargetZ = initialPos.z;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            // 避免窗口尺寸为 0 时 canvas 也变 0
+            const w = Math.max(window.innerWidth, 320);
+            const h = Math.max(window.innerHeight, 240);
+            renderer.setSize(w, h);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            const canvas = renderer.domElement;
+            canvas.style.width = '100vw';
+            canvas.style.height = '100vh';
+            canvas.style.display = 'block';
+            document.body.appendChild(canvas);
+            console.log('✅ WebGL canvas 已创建，尺寸:', w, 'x', h);
+
+            if (typeof RectAreaLightUniformsLib !== 'undefined') RectAreaLightUniformsLib.init();
+
+            raycaster = new THREE.Raycaster();
+            mouseVec = new THREE.Vector2();
+
+            initVideo();
+            createCinema();
+            createScreen();
+            createSeats();
+            createAisleRamp();
+            createLights();
+            createAmbientEffects();
+            createCeilingLights();
+            createMoviePosters();
+
+            initEventListeners();
+            animate();
+
+            // 启动成功后显示提示信息
+            const hint = document.getElementById('status-hint');
+            if (hint) {
+                hint.innerHTML =
+                    '🎬 影院场景已加载 &nbsp;|&nbsp; ' +
+                    '点击屏幕 = 播放视频 &nbsp;|&nbsp; ' +
+                    '点海报 / 按 F 键 = 选本地视频 &nbsp;|&nbsp; ' +
+                    '空格键 = 暂停/继续 &nbsp;|&nbsp; ' +
+                    'WASD = 切换座位 &nbsp;|&nbsp; ' +
+                    '到第一排按 W 可离开座位自由行走 &nbsp;|&nbsp; ' +
+                    '走回座位区域自动坐下 &nbsp;|&nbsp; ' +
+                    'ESC = 释放鼠标';
+                setTimeout(() => { hint.style.display = 'none'; }, 16000);
+            }
+        };
+
+        const createCinema = () => {
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(50, 50),
+                new THREE.MeshStandardMaterial({ color: FLOOR_COLOR, roughness: 0.8 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const wallMaterial = new THREE.MeshStandardMaterial({ color: WALL_COLOR, roughness: 0.85, side: THREE.DoubleSide });
+
+            const backWall = new THREE.Mesh(new THREE.PlaneGeometry(50, 18), wallMaterial);
+            backWall.position.set(0, 9, -25);
+            scene.add(backWall);
+
+            const sideWallGeo = new THREE.PlaneGeometry(50, 18);
+            const leftWall = new THREE.Mesh(sideWallGeo, wallMaterial);
+            leftWall.position.set(-25, 9, 0);
+            leftWall.rotation.y = Math.PI / 2;
+            scene.add(leftWall);
+
+            const rightWall = new THREE.Mesh(sideWallGeo, wallMaterial);
+            rightWall.position.set(25, 9, 0);
+            rightWall.rotation.y = -Math.PI / 2;
+            scene.add(rightWall);
+
+            const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(50, 18), wallMaterial);
+            frontWall.position.set(0, 9, 25);
+            frontWall.rotation.y = Math.PI;
+            scene.add(frontWall);
+
+            const ceiling = new THREE.Mesh(
+                new THREE.PlaneGeometry(50, 50),
+                new THREE.MeshStandardMaterial({ color: CEILING_COLOR, roughness: 0.95 })
+            );
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.set(0, 15, 0);
+            scene.add(ceiling);
+        };
+
+        const createScreen = () => {
+            // 幕布容器（固定大小 40x22），背景深色类似影院幕布
+            const screenContainer = new THREE.Mesh(
+                new THREE.PlaneGeometry(40, 22),
+                new THREE.MeshBasicMaterial({ color: 0x151520 })
+            );
+            screenContainer.position.set(0, 6, -19.95);
+            screenContainer.name = 'screen-bg';
+            scene.add(screenContainer);
+
+            // 实际画面层，尺寸会根据视频比例动态调整
+            screenMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(40, 22),
+                new THREE.MeshBasicMaterial({ color: 0xe8e8f0 })
+            );
+            screenMesh.position.set(0, 6, -19.92);
+            screenMesh.name = 'screen';
+            scene.add(screenMesh);
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2a, roughness: 0.3, metalness: 0.7 });
+            const frameTop = new THREE.Mesh(new THREE.BoxGeometry(40.6, 0.2, 0.15), frameMat);
+            frameTop.position.set(0, 17.1, -19.9);
+            scene.add(frameTop);
+            const frameBottom = new THREE.Mesh(new THREE.BoxGeometry(40.6, 0.2, 0.15), frameMat);
+            frameBottom.position.set(0, -5.1, -19.9);
+            scene.add(frameBottom);
+            const sideGeo = new THREE.BoxGeometry(0.15, 22.2, 0.15);
+            [-20.6, 20.6].forEach(x => {
+                const side = new THREE.Mesh(sideGeo, frameMat);
+                side.position.set(x, 6, -19.9);
+                scene.add(side);
+            });
+
+            const speakerMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7, metalness: 0.2 });
+            const coneMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.5, roughness: 0.4 });
+            const centerMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.9, roughness: 0.2 });
+            const frameMatDark = new THREE.MeshStandardMaterial({ color: 0x0a0a0f, roughness: 0.6, metalness: 0.4 });
+
+            [-22.5, 22.5].forEach(x => {
+                // 大音箱主体 (比之前大很多)
+                const speaker = new THREE.Mesh(new THREE.BoxGeometry(3, 16, 3.5), speakerMat);
+                speaker.position.set(x, 7, -19.5);
+                scene.add(speaker);
+
+                // 外边框（让音箱看起来有层次）
+                const bezel = new THREE.Mesh(new THREE.BoxGeometry(3.3, 16.3, 0.2), frameMatDark);
+                bezel.position.set(x, 7, -17.8);
+                scene.add(bezel);
+
+                // 顶部大低音喇叭
+                const woofer1 = new THREE.Mesh(
+                    new THREE.CylinderGeometry(1.0, 1.0, 0.2, 32),
+                    coneMat
+                );
+                woofer1.rotation.x = Math.PI / 2;
+                woofer1.position.set(x, 12, -17.7);
+                scene.add(woofer1);
+
+                const woofer1Center = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.3, 0.3, 0.22, 24),
+                    centerMat
+                );
+                woofer1Center.rotation.x = Math.PI / 2;
+                woofer1Center.position.set(x, 12, -17.6);
+                scene.add(woofer1Center);
+
+                // 中部大低音喇叭
+                const woofer2 = new THREE.Mesh(
+                    new THREE.CylinderGeometry(1.0, 1.0, 0.2, 32),
+                    coneMat
+                );
+                woofer2.rotation.x = Math.PI / 2;
+                woofer2.position.set(x, 7, -17.7);
+                scene.add(woofer2);
+
+                const woofer2Center = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.3, 0.3, 0.22, 24),
+                    centerMat
+                );
+                woofer2Center.rotation.x = Math.PI / 2;
+                woofer2Center.position.set(x, 7, -17.6);
+                scene.add(woofer2Center);
+
+                // 中高音喇叭
+                const mid = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.5, 0.5, 0.15, 24),
+                    coneMat
+                );
+                mid.rotation.x = Math.PI / 2;
+                mid.position.set(x, 2.5, -17.7);
+                scene.add(mid);
+
+                const midCenter = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.15, 0.15, 0.17, 20),
+                    centerMat
+                );
+                midCenter.rotation.x = Math.PI / 2;
+                midCenter.position.set(x, 2.5, -17.6);
+                scene.add(midCenter);
+
+                // 顶部高音（小圆）
+                const tweeter = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.25, 0.25, 0.12, 20),
+                    centerMat
+                );
+                tweeter.rotation.x = Math.PI / 2;
+                tweeter.position.set(x, -1, -17.7);
+                scene.add(tweeter);
+
+                const tweeterDome = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.2, 16, 16),
+                    new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 0.7, roughness: 0.15 })
+                );
+                tweeterDome.position.set(x, -1, -17.5);
+                tweeterDome.rotation.y = Math.PI / 2;
+                scene.add(tweeterDome);
+            });
+        };
+
+        const createSeats = () => {
+            const seatColors = [0x2d3a5a, 0x3a4a6a, 0x4a5a7a];
+            for (let row = 0; row < totalRows; row++) {
+                for (let col = 0; col < totalCols; col++) {
+                    const seatGroup = new THREE.Group();
+                    const color = seatColors[row % 3];
+                    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+
+                    const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 2), mat);
+                    base.position.y = 0.4;
+                    base.castShadow = true;
+                    seatGroup.add(base);
+
+                    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.3), mat);
+                    back.position.set(0, 1.4, 0.85);
+                    back.castShadow = true;
+                    seatGroup.add(back);
+
+                    [-0.9, 0.9].forEach(x => {
+                        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1, 1.8), mat);
+                        arm.position.set(x, 1, 0);
+                        arm.castShadow = true;
+                        seatGroup.add(arm);
+                    });
+
+                    // 杯架（小细节）
+                    if (col % 2 === 1) {
+                        const cupHolder = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.15, 0.15, 0.1, 8),
+                            new THREE.MeshStandardMaterial({ color: 0x1a1a2a, metalness: 0.8 })
+                        );
+                        cupHolder.position.set(0, 0.85, -0.7);
+                        seatGroup.add(cupHolder);
+                    }
+
+                    seatGroup.position.set(
+                        (col - 4.5) * seatSpacingX,
+                        row * SEAT_ROW_RISE,
+                        seatStartZ + row * seatSpacingZ
+                    );
+                    seatGroup.name = `seat-${row}-${col}`;
+                    seats.push(seatGroup);
+                    scene.add(seatGroup);
+                }
+            }
+        };
+
+        // 在座位下方生成阶梯式坡道：每一排座椅下方是一个台阶
+        // 人走上去时脚会随着台阶升高，避免掉到座椅底部
+        const createAisleRamp = () => {
+            const rampMat = new THREE.MeshStandardMaterial({ color: 0x1a2030, roughness: 0.95 });
+            const stepMat = new THREE.MeshStandardMaterial({ color: 0x2a3550, roughness: 0.9 });
+            const edgeMat = new THREE.MeshStandardMaterial({ color: 0x4a5a8a, roughness: 0.7, emissive: 0x1a2040, emissiveIntensity: 0.15 });
+
+            // 座椅区域总宽度 (x 方向)：totalCols * seatSpacingX
+            const rampWidth = totalCols * seatSpacingX + 2;
+
+            for (let row = 0; row < totalRows; row++) {
+                const stepTopY = row * SEAT_ROW_RISE;
+                const stepDepth = seatSpacingZ;
+                const stepCenterZ = seatStartZ + row * seatSpacingZ;
+
+                const prevTop = (row === 0) ? 0 : (row - 1) * SEAT_ROW_RISE;
+                const bodyHeight = stepTopY - prevTop + 0.05;
+                const bodyCenterY = (prevTop + stepTopY) / 2;
+
+                // 台阶主体（整排覆盖）
+                const stepBody = new THREE.Mesh(
+                    new THREE.BoxGeometry(rampWidth, bodyHeight, stepDepth),
+                    rampMat
+                );
+                stepBody.position.set(0, bodyCenterY, stepCenterZ);
+                stepBody.receiveShadow = true;
+                scene.add(stepBody);
+
+                // 台阶顶面装饰条
+                const topPanel = new THREE.Mesh(
+                    new THREE.BoxGeometry(rampWidth - 0.1, 0.05, stepDepth - 0.2),
+                    stepMat
+                );
+                topPanel.position.set(0, stepTopY + 0.02, stepCenterZ);
+                topPanel.receiveShadow = true;
+                scene.add(topPanel);
+
+                // 台阶前缘（强调"踏步"效果）
+                if (row > 0) {
+                    const riserZ = seatStartZ + (row - 0.5) * seatSpacingZ - seatSpacingZ / 2;
+                    const riser = new THREE.Mesh(
+                        new THREE.BoxGeometry(rampWidth, SEAT_ROW_RISE, 0.15),
+                        edgeMat
+                    );
+                    riser.position.set(0, stepTopY - SEAT_ROW_RISE / 2, riserZ);
+                    scene.add(riser);
+
+                    // 前缘顶部的反光条（影院安全反光条）
+                    const glowStrip = new THREE.Mesh(
+                        new THREE.BoxGeometry(rampWidth - 0.3, 0.03, 0.1),
+                        new THREE.MeshStandardMaterial({ color: 0xffcc44, emissive: 0xffaa00, emissiveIntensity: 0.4 })
+                    );
+                    glowStrip.position.set(0, stepTopY - 0.02, riserZ);
+                    scene.add(glowStrip);
+                }
+
+                // 走道灯（每排两侧）
+                for (const sideX of [-(totalCols * seatSpacingX / 2 + 0.5), totalCols * seatSpacingX / 2 + 0.5]) {
+                    const aisleLamp = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.6, 0.08, 0.6),
+                        new THREE.MeshStandardMaterial({ color: 0xffcc66, emissive: 0xffaa33, emissiveIntensity: 0.6 })
+                    );
+                    aisleLamp.position.set(sideX, stepTopY + 0.04, stepCenterZ);
+                    scene.add(aisleLamp);
+                }
+            }
+
+            // 座位区域前方的过渡地面（从屏幕前的平地面到第一排座位之间）
+            const transStartZ = -seatSpacingZ;
+            const transEndZ = seatStartZ - seatSpacingZ / 2;
+            const transDepth = transEndZ - transStartZ;
+            const transCenterZ = (transStartZ + transEndZ) / 2;
+            const transitionFloor = new THREE.Mesh(
+                new THREE.BoxGeometry(rampWidth, 0.05, transDepth),
+                rampMat
+            );
+            transitionFloor.position.set(0, 0.02, transCenterZ);
+            transitionFloor.receiveShadow = true;
+            scene.add(transitionFloor);
+        };
+
+        // 根据世界 z 坐标，计算角色脚应该站的坡道/地面高度
+        const getRampFloorY = (worldZ) => {
+            const firstStepStartZ = seatStartZ - seatSpacingZ / 2;
+            if (worldZ < firstStepStartZ) return 0;
+
+            let row = Math.floor((worldZ - seatStartZ) / seatSpacingZ + 0.5);
+            row = Math.max(0, Math.min(totalRows - 1, row));
+            return row * SEAT_ROW_RISE;
+        };
+
+        const createLights = () => {
+            const ambient = new THREE.AmbientLight(0xffffff, AMBIENT_BRIGHTNESS);
+            scene.add(ambient);
+
+            const mainLight = new THREE.DirectionalLight(0xffffff, DIRECTIONAL_BRIGHTNESS);
+            mainLight.position.set(0, 20, 10);
+            scene.add(mainLight);
+
+            // 屏幕补光 - 随视频颜色动态变化
+            screenLightCenter = new THREE.RectAreaLight(0xffffff, 2, 40, 22);
+            screenLightCenter.position.set(0, 6, -18.5);
+            screenLightCenter.rotation.y = Math.PI;
+            scene.add(screenLightCenter);
+
+            // 屏幕左右彩色点光源 - 模拟色彩反射
+            screenLightLeft = new THREE.PointLight(0xffffff, 1.0, 30);
+            screenLightLeft.position.set(-18, 6, -18);
+            scene.add(screenLightLeft);
+
+            screenLightRight = new THREE.PointLight(0xffffff, 1.0, 30);
+            screenLightRight.position.set(18, 6, -18);
+            scene.add(screenLightRight);
+
+            // 屏幕顶部反光源 - 照亮天花板和后墙
+            screenBackLight = new THREE.PointLight(0xffffff, 0.8, 35);
+            screenBackLight.position.set(0, 15, -18);
+            scene.add(screenBackLight);
+
+            // 座椅走道灯
+            for (let i = 0; i < totalRows; i++) {
+                const aisleLight = new THREE.PointLight(0xffd700, 0.15, 8);
+                aisleLight.position.set(-13, 0.3, 2 + i * seatSpacingZ);
+                scene.add(aisleLight);
+                doorLamps.push(aisleLight);
+
+                const aisleLight2 = new THREE.PointLight(0xffd700, 0.15, 8);
+                aisleLight2.position.set(13, 0.3, 2 + i * seatSpacingZ);
+                scene.add(aisleLight2);
+                doorLamps.push(aisleLight2);
+            }
+
+            // 初始化采样画布
+            sampleCanvas = document.createElement('canvas');
+            sampleCanvas.width = 4;
+            sampleCanvas.height = 4;
+            sampleCtx = sampleCanvas.getContext('2d');
+        };
+
+        const createAmbientEffects = () => {
+            // 星空效果
+            const starsGeometry = new THREE.BufferGeometry();
+            const starCount = 3000;
+            const positions = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 100;
+                positions[i + 1] = (Math.random() - 0.5) * 30;
+                positions[i + 2] = (Math.random() - 0.5) * 80;
+            }
+            starsGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({
+                color: 0xffffff, size: 0.03, transparent: true, opacity: 0.4
+            }));
+            scene.add(stars);
+        };
+
+        const createCeilingLights = () => {
+            // 天花板上一排一排的吊灯
+            // 5 排灯，每排 7 个灯，覆盖整个影院天花板
+            const lightRows = 5;
+            const lightsPerRow = 7;
+            const rowSpacing = 10;   // 排与排间距
+            const colSpacing = 8;    // 灯与灯间距
+            const startZ = -15;      // 从屏幕前方开始
+
+            for (let row = 0; row < lightRows; row++) {
+                for (let col = 0; col < lightsPerRow; col++) {
+                    const x = (col - (lightsPerRow - 1) / 2) * colSpacing;
+                    const z = startZ + row * rowSpacing;
+                    const y = 14.5;
+
+                    // 灯泡外壳 - 朝下发光的圆盘
+                    const lampShade = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.5, 0.8, 0.4, 12),
+                        new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.8, metalness: 0.3 })
+                    );
+                    lampShade.position.set(x, y, z);
+                    scene.add(lampShade);
+
+                    // 灯泡本体 - 发光
+                    const bulb = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.3, 8, 8),
+                        new THREE.MeshBasicMaterial({ color: 0xffeebb })
+                    );
+                    bulb.position.set(x, y - 0.2, z);
+                    scene.add(bulb);
+
+                    // 实际光源
+                    const light = new THREE.PointLight(0xffeebb, 0.8, 25);
+                    light.position.set(x, y - 0.3, z);
+                    scene.add(light);
+                    ceilingLights.push({ light: light, bulb: bulb });
+                }
+            }
+        };
+
+        const createMoviePosters = () => {
+            const posterData = [
+                { title: '星际穿越', year: '2023', rating: '★9.2', icon: '🚀' },
+                { title: '盗梦空间', year: '2022', rating: '★9.3', icon: '🌀' },
+                { title: '阿凡达', year: '2023', rating: '★8.8', icon: '🌊' },
+                { title: '黑客帝国', year: '2021', rating: '★9.0', icon: '💻' },
+                { title: '复仇者', year: '2023', rating: '★8.9', icon: '⚔️' },
+                { title: '龙猫', year: '2022', rating: '★9.1', icon: '🐉' }
+            ];
+
+            // 左墙海报 (x = -24.85，稍微突出墙面)
+            const leftPosterPositions = [
+                { z: 12, y: 6 },
+                { z: 2, y: 6 },
+                { z: -8, y: 6 }
+            ];
+            leftPosterPositions.forEach((pos, i) => {
+                const poster = posterData[i % posterData.length];
+                // 海报主体
+                const posterCanvas = document.createElement('canvas');
+                posterCanvas.width = 256;
+                posterCanvas.height = 384;
+                const ctx = posterCanvas.getContext('2d');
+                // 背景渐变
+                const grad = ctx.createLinearGradient(0, 0, 0, 384);
+                grad.addColorStop(0, '#1e3a5f');
+                grad.addColorStop(1, '#0a0a15');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 256, 384);
+                // 边框
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(4, 4, 248, 376);
+                // 图标（大字）
+                ctx.font = '120px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(poster.icon, 128, 180);
+                // 标题
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 32px Arial';
+                ctx.fillText(poster.title, 128, 260);
+                // 年份评分
+                ctx.font = '20px Arial';
+                ctx.fillStyle = '#ffd700';
+                ctx.fillText(poster.year + '  ' + poster.rating, 128, 310);
+
+                const texture = new THREE.CanvasTexture(posterCanvas);
+                const posterMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(4, 6),
+                    new THREE.MeshStandardMaterial({
+                        map: texture,
+                        roughness: 0.6,
+                        emissive: new THREE.Color(0x1a2a4a),
+                        emissiveIntensity: 0.3
+                    })
+                );
+                posterMesh.position.set(-24.85, pos.y, pos.z);
+                posterMesh.rotation.y = Math.PI / 2;
+                posterMesh.userData.isPoster = true;
+                posterMesh.userData.posterTitle = poster.title;
+                scene.add(posterMesh);
+
+                // 小灯照亮海报
+                const posterLight = new THREE.PointLight(0xffcc66, 0.3, 8);
+                posterLight.position.set(-23, pos.y + 4, pos.z);
+                scene.add(posterLight);
+            });
+
+            // 右墙海报 (x = 24.85)
+            const rightPosterPositions = [
+                { z: 12, y: 6 },
+                { z: 2, y: 6 },
+                { z: -8, y: 6 }
+            ];
+            rightPosterPositions.forEach((pos, i) => {
+                const poster = posterData[(i + 3) % posterData.length];
+                const posterCanvas = document.createElement('canvas');
+                posterCanvas.width = 256;
+                posterCanvas.height = 384;
+                const ctx = posterCanvas.getContext('2d');
+                const grad = ctx.createLinearGradient(0, 0, 0, 384);
+                grad.addColorStop(0, '#5f1e1e');
+                grad.addColorStop(1, '#150a0a');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 256, 384);
+                ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(4, 4, 248, 376);
+                ctx.font = '120px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(poster.icon, 128, 180);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 32px Arial';
+                ctx.fillText(poster.title, 128, 260);
+                ctx.font = '20px Arial';
+                ctx.fillStyle = '#ff6b6b';
+                ctx.fillText(poster.year + '  ' + poster.rating, 128, 310);
+
+                const texture = new THREE.CanvasTexture(posterCanvas);
+                const posterMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(4, 6),
+                    new THREE.MeshStandardMaterial({
+                        map: texture,
+                        roughness: 0.6,
+                        emissive: new THREE.Color(0x3a1e1e),
+                        emissiveIntensity: 0.3
+                    })
+                );
+                posterMesh.position.set(24.85, pos.y, pos.z);
+                posterMesh.rotation.y = -Math.PI / 2;
+                posterMesh.userData.isPoster = true;
+                posterMesh.userData.posterTitle = poster.title;
+                scene.add(posterMesh);
+
+                const posterLight = new THREE.PointLight(0xff9999, 0.3, 8);
+                posterLight.position.set(23, pos.y + 4, pos.z);
+                scene.add(posterLight);
+            });
+        };
+
+
+
+        const initVideo = () => {
+            videoElement = document.createElement('video');
+            videoElement.src = VIDEO_URL;
+            // 如果是本地 file:// 协议打开，加 crossOrigin 反而会导致视频无法播放
+            if (window.location.protocol !== 'file:') {
+                videoElement.crossOrigin = 'anonymous';
+            }
+            videoElement.loop = true;
+            videoElement.muted = false;
+            videoElement.volume = 0.5;
+            videoElement.playsInline = true;
+            videoElement.preload = 'auto';
+            videoElement.setAttribute('webkit-playsinline', 'true');
+
+            videoTexture = new THREE.VideoTexture(videoElement);
+            videoTexture.minFilter = THREE.LinearFilter;
+            videoTexture.magFilter = THREE.LinearFilter;
+            videoTexture.format = THREE.RGBFormat;
+            videoTexture.needsUpdate = true;
+
+            // 视频加载成功 → 把贴图赋给屏幕，并按视频原始比例调整画面尺寸
+            const onVideoReady = () => {
+                videoTexture.needsUpdate = true;
+                if (screenMesh) {
+                    screenMesh.material.map = videoTexture;
+                    screenMesh.material.color = new THREE.Color(0xffffff);
+                    screenMesh.material.needsUpdate = true;
+                    // 根据视频原始比例调整画面尺寸（contain 模式，多余区域显示深色幕布）
+                    const vw = videoElement.videoWidth || 1920;
+                    const vh = videoElement.videoHeight || 1080;
+                    const frameW = 40, frameH = 22;
+                    const frameRatio = frameW / frameH;
+                    const videoRatio = vw / vh;
+                    let finalW, finalH;
+                    if (videoRatio > frameRatio) {
+                        // 视频更"宽" → 以宽度为准撑满
+                        finalW = frameW;
+                        finalH = frameW / videoRatio;
+                    } else {
+                        // 视频更"高" → 以高度为准撑满
+                        finalH = frameH;
+                        finalW = frameH * videoRatio;
+                    }
+                    screenMesh.geometry.dispose();
+                    screenMesh.geometry = new THREE.PlaneGeometry(finalW, finalH);
+                }
+                console.log('✅ 视频已就绪：', VIDEO_URL);
+            };
+            videoElement.addEventListener('loadeddata', onVideoReady);
+            videoElement.addEventListener('canplay', onVideoReady);
+
+            videoElement.addEventListener('error', (e) => {
+                console.warn('⚠️ 视频加载失败。可能原因：');
+                console.warn('   1. 路径里用了单个反斜杠 \\（请用 / 或 \\\\）');
+                console.warn('   2. 用 file:// 协议打开本地 html 时浏览器禁止播放本地视频');
+                console.warn('   3. 视频格式不是浏览器支持的 .mp4 / .webm');
+                console.warn('   当前 VIDEO_URL =', VIDEO_URL);
+                // 即便失败也显示一个浅色幕布，让场景不至于"全黑"
+                if (screenMesh) {
+                    screenMesh.material.color = new THREE.Color(0x888898);
+                    screenMesh.material.needsUpdate = true;
+                }
+            });
+            videoElement.addEventListener('play', () => {
+                isPlaying = true;
+                setCeilingLights(0.05);
+            });
+            videoElement.addEventListener('pause', () => {
+                isPlaying = false;
+                setCeilingLights(0.8);
+            });
+        };
+
+        const initEventListeners = () => {
+            // 本地视频文件选择按钮
+            const pickerBtn = document.getElementById('file-picker-btn');
+            const picker = document.getElementById('file-picker');
+            if (pickerBtn && picker) {
+                pickerBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    picker.click();
+                });
+                picker.addEventListener('click', (e) => e.stopPropagation());
+                picker.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+                    if (!videoElement) return;
+                    videoElement.pause();
+                    videoElement.src = URL.createObjectURL(file);
+                    videoElement.load();
+                    // 视频加载完成后，onVideoReady 会自动调整画面比例，并替换贴图
+                    videoElement.play().then(() => {
+                        showIndicator('已播放：' + file.name);
+                    }).catch(err => console.warn('本地视频播放失败', err));
+                });
+            }
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (!isPointerLocked) return;
+                // 钳制移动量：防止鼠标移出浏览器后瞬间移回产生超大位移导致视角暴跳
+                let mX = e.movementX || 0;
+                let mY = e.movementY || 0;
+                if (mX > 80) mX = 80; else if (mX < -80) mX = -80;
+                if (mY > 80) mY = 80; else if (mY < -80) mY = -80;
+                // 用独立的 yaw(偏航, 绕世界Y) 与 pitch(俯仰, 绕局部X) 避免欧拉角顺序引起的滚翻
+                yaw -= mX * 0.002;
+                pitch -= mY * 0.002;
+                pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, pitch));
+                // YXZ 顺序：先俯仰后偏航，保证无论朝哪里都是"左右转 + 上下抬"
+                camera.rotation.order = 'YXZ';
+                camera.rotation.set(pitch, yaw, 0);
+            });
+
+            // 监听浏览器的 Pointer Lock 状态变化（例如用户按 ESC 或点击外部）
+            document.addEventListener('pointerlockchange', () => {
+                if (document.pointerLockElement === renderer.domElement) {
+                    isPointerLocked = true;
+                } else {
+                    isPointerLocked = false;
+                }
+            }, false);
+            document.addEventListener('mozpointerlockchange', () => {
+                if (document.mozPointerLockElement === renderer.domElement) {
+                    isPointerLocked = true;
+                } else {
+                    isPointerLocked = false;
+                }
+            }, false);
+            document.addEventListener('webkitpointerlockchange', () => {
+                if (document.webkitPointerLockElement === renderer.domElement) {
+                    isPointerLocked = true;
+                } else {
+                    isPointerLocked = false;
+                }
+            }, false);
+            document.addEventListener('pointerlockerror', () => {
+                isPointerLocked = false;
+            }, false);
+
+            document.addEventListener('click', (e) => {
+                // 未锁定视角时，先检测是否点中了海报（点海报 → 选本地视频）
+                if (!isPointerLocked && raycaster && camera && scene) {
+                    const rect = renderer.domElement.getBoundingClientRect();
+                    mouseVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                    mouseVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                    raycaster.setFromCamera(mouseVec, camera);
+                    const hits = raycaster.intersectObjects(scene.children, true);
+                    for (const hit of hits) {
+                        if (hit.object && hit.object.userData && hit.object.userData.isPoster) {
+                            const picker = document.getElementById('file-picker');
+                            if (picker) picker.click();
+                            return; // 命中海报，不再触发视角锁定
+                        }
+                    }
+                }
+
+                if (!isPointerLocked) {
+                    renderer.domElement.requestPointerLock();
+                    isPointerLocked = true;
+                    // 第一次点击也开始播放视频
+                    if (videoElement && videoElement.paused) {
+                        videoElement.play().catch(err => console.log('播放错误', err));
+                    }
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                // 选择本地视频的快捷键（任何模式下都可用）
+                if (e.code === 'KeyF') {
+                    const picker = document.getElementById('file-picker');
+                    if (picker) picker.click();
+                    return;
+                }
+
+                if (isFreeMode) {
+                    // 自由模式：WASD 按相机朝向移动（FPS方式），W 朝鼠标指向的前方
+                    switch (e.code) {
+                        case 'KeyW': case 'ArrowUp':    freeMoveZ =  1; break;
+                        case 'KeyS': case 'ArrowDown':  freeMoveZ = -1; break;
+                        case 'KeyA': case 'ArrowLeft':  freeMoveX = -1; break;
+                        case 'KeyD': case 'ArrowRight': freeMoveX =  1; break;
+                        case 'Space':
+                            if (videoElement) {
+                                if (videoElement.paused) videoElement.play().catch(err => console.log('播放错误', err));
+                                else videoElement.pause();
+                            }
+                            break;
+                        case 'Escape':
+                            if (document.pointerLockElement) {
+                                document.exitPointerLock();
+                                isPointerLocked = false;
+                            }
+                            break;
+                    }
+                    return;
+                }
+
+                // 座位模式：到第一排按 W/ArrowUp → 进入自由模式；到最后一排按 S 不再前进
+                if (isMoving) return;
+                switch (e.code) {
+                    case 'KeyW': case 'ArrowUp':
+                        if (currentRow === 0) {
+                            enterFreeMode();
+                        } else {
+                            moveToSeat(currentRow - 1, currentCol);
+                        }
+                        break;
+                    case 'KeyS': case 'ArrowDown':
+                        // 最后一排不允许再往后，避免离开座位区域
+                        if (currentRow === totalRows - 1) return;
+                        moveToSeat(currentRow + 1, currentCol);
+                        break;
+                    case 'KeyA': case 'ArrowLeft': moveToSeat(currentRow, currentCol - 1); break;
+                    case 'KeyD': case 'ArrowRight': moveToSeat(currentRow, currentCol + 1); break;
+                    case 'Space':
+                        if (videoElement) {
+                            if (videoElement.paused) videoElement.play().catch(err => console.log('播放错误', err));
+                            else videoElement.pause();
+                        }
+                        break;
+                    case 'Escape':
+                        if (document.pointerLockElement) {
+                            document.exitPointerLock();
+                            isPointerLocked = false;
+                        }
+                        break;
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                if (!isFreeMode) return;
+                switch (e.code) {
+                    case 'KeyW': case 'ArrowUp':    if (freeMoveZ ===  1) freeMoveZ = 0; break;
+                    case 'KeyS': case 'ArrowDown':  if (freeMoveZ === -1) freeMoveZ = 0; break;
+                    case 'KeyA': case 'ArrowLeft':  if (freeMoveX === -1) freeMoveX = 0; break;
+                    case 'KeyD': case 'ArrowRight': if (freeMoveX ===  1) freeMoveX = 0; break;
+                }
+            });
+        };
+
+        // 进入自由移动模式：从当前座位站起来，移动到屏幕前方的空间
+        const enterFreeMode = () => {
+            isFreeMode = true;
+            hasExitedSeatArea = false;
+            freeMoveX = 0; freeMoveZ = 0;
+            // 从当前排的坡道高度站起来：坡道高度 + 站立眼睛高度
+            const rampFloorY = currentRow * SEAT_ROW_RISE;
+            cameraTargetX = camera.position.x;
+            cameraTargetY = rampFloorY + FREE_Y;
+            cameraTargetZ = camera.position.z;
+            camera.position.y = rampFloorY + FREE_Y;
+            isMoving = false;
+            showIndicator('已离开座位 · 自由移动模式');
+        };
+
+        // 尝试从自由模式回到座位模式：找离相机最近的座位坐下
+        const tryReturnToSeat = () => {
+            if (!isFreeMode) return false;
+            if (!hasExitedSeatArea) return false;           // 没真正走出过，不允许回座位（避免边界跳动）
+            if (camera.position.z < seatStartZ - 1.5) return false;
+
+            let bestRow = 0, bestCol = 0, bestDist = Infinity;
+            for (let r = 0; r < totalRows; r++) {
+                for (let c = 0; c < totalCols; c++) {
+                    const p = getSeatPosition(r, c);
+                    const d = (p.x - camera.position.x) * (p.x - camera.position.x)
+                            + (p.z - camera.position.z) * (p.z - camera.position.z);
+                    if (d < bestDist) { bestDist = d; bestRow = r; bestCol = c; }
+                }
+            }
+            isFreeMode = false;
+            freeMoveX = 0; freeMoveZ = 0;
+            currentRow = bestRow;
+            currentCol = bestCol;
+            const pos = getSeatPosition(currentRow, currentCol);
+            cameraTargetX = pos.x;
+            cameraTargetY = pos.y;
+            cameraTargetZ = pos.z;
+            isMoving = true;
+            showIndicator('已回到座位');
+            return true;
+        };
+
+        const setCeilingLights = (targetIntensity) => {
+            ceilingLights.forEach((entry) => {
+                entry.targetIntensity = targetIntensity;
+                entry.targetBulbColor = targetIntensity > 0.1 ? new THREE.Color(0xffeebb) : new THREE.Color(0x222222);
+            });
+        };
+
+        function getSeatPosition(row, col) {
+            const x = (col - (totalCols - 1) / 2) * seatSpacingX;
+            // 坐姿 z：向屏幕方向（-z）偏移 0.7 米，坐在座垫前缘而非正中
+            const z = seatStartZ + row * seatSpacingZ - 0.7;
+            const y = cameraY + row * SEAT_ROW_RISE;  // 坐姿基础高度 + 每排递增
+            return { x, y, z };
+        }
+
+        function moveToSeat(row, col) {
+            const newRow = Math.max(0, Math.min(totalRows - 1, row));
+            const newCol = Math.max(0, Math.min(totalCols - 1, col));
+            if (newRow === currentRow && newCol === currentCol) return;
+            currentRow = newRow;
+            currentCol = newCol;
+            const pos = getSeatPosition(currentRow, currentCol);
+            cameraTargetX = pos.x;
+            cameraTargetY = pos.y;
+            cameraTargetZ = pos.z;
+            isMoving = true;
+        }
+
+        const showIndicator = (msg) => {
+            const ind = document.getElementById('mode-indicator');
+            if (!ind) return;
+            ind.textContent = msg;
+            ind.style.display = 'block';
+            setTimeout(() => ind.style.display = 'none', 1500);
+        };
+
+        const animate = () => {
+            requestAnimationFrame(animate);
+            try {
+                if (isFreeMode) {
+                    // 自由模式：按相机朝向移动（FPS方式），W 朝鼠标指向的前方
+                    if (freeMoveZ !== 0 || freeMoveX !== 0) {
+                        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+                        forward.y = 0; forward.normalize();
+                        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+                        right.y = 0; right.normalize();
+                        camera.position.x += (forward.x * freeMoveZ + right.x * freeMoveX) * FREE_SPEED;
+                        camera.position.z += (forward.z * freeMoveZ + right.z * freeMoveX) * FREE_SPEED;
+                    }
+                    // 限制自由移动范围：x 在墙内，z 不穿过屏幕，允许走到后排座位（用于在坡道上行走）
+                    camera.position.x = Math.max(-24.5, Math.min(24.5, camera.position.x));
+                    // 允许角色在座位区域内走动（用于走上坡道），但 z 不能穿过屏幕
+                    const lastSeatZ = seatStartZ + (totalRows - 1) * seatSpacingZ + seatSpacingZ / 2;
+                    camera.position.z = Math.max(-24, Math.min(lastSeatZ, camera.position.z));
+
+                    // ===== 座位碰撞：防止相机穿入座椅 =====
+                    // 先找到相机所在的排（用于计算顶部高度），然后遍历所有座位做 AABB 推挤
+                    const playerRadius = 0.3;   // 相机/角色水平半径
+                    const seatHalfX = 0.9;      // 座位宽 1.8 半宽
+                    const seatHalfZ = 1.0;      // 座位深 2.0 半深
+                    const seatTop = 2.2;        // 座位局部顶部高度（靠背顶）
+                    // 找到相机可能碰撞的两排（当前排和前后各一排），简化计算
+                    const rowFloat = (camera.position.z - seatStartZ) / seatSpacingZ;
+                    const rMin = Math.max(0, Math.floor(rowFloat) - 1);
+                    const rMax = Math.min(totalRows - 1, Math.floor(rowFloat) + 1);
+                    for (let row = rMin; row <= rMax; row++) {
+                        const rowTop = row * SEAT_ROW_RISE;
+                        const rowCenterZ = seatStartZ + row * seatSpacingZ;
+                        // 只在相机高度低于靠背顶时做碰撞（站在台阶上时仍有效；跳过后排抬头不被靠背挡）
+                        // 实际判断：如果相机脚底（y - FREE_Y）< 台阶顶 + 靠背顶，就视为在座位可碰撞区域内
+                        const footY = camera.position.y - FREE_Y;
+                        if (footY > rowTop + seatTop - 0.1) continue; // 站在靠背上/更高则跳过
+                        for (let col = 0; col < totalCols; col++) {
+                            const cx = (col - (totalCols - 1) / 2) * seatSpacingX;
+                            const dx = camera.position.x - cx;
+                            const dz = camera.position.z - rowCenterZ;
+                            const overlapX = (seatHalfX + playerRadius) - Math.abs(dx);
+                            const overlapZ = (seatHalfZ + playerRadius) - Math.abs(dz);
+                            if (overlapX > 0 && overlapZ > 0) {
+                                // 从重叠量较小的轴推出（避免卡角）
+                                if (overlapX < overlapZ) {
+                                    camera.position.x = cx + (dx > 0 ? (seatHalfX + playerRadius) : -(seatHalfX + playerRadius));
+                                } else {
+                                    camera.position.z = rowCenterZ + (dz > 0 ? (seatHalfZ + playerRadius) : -(seatHalfZ + playerRadius));
+                                }
+                            }
+                        }
+                    }
+
+                    // 自由模式下相机高度：根据脚下的坡道/台阶高度 + 站立眼睛高度
+                    // 屏幕前方平地面 → 高度 FREE_Y = 1.8
+                    // 走到第 n 排座位 → 高度 n * SEAT_ROW_RISE + 1.8
+                    const rampFloorY = getRampFloorY(camera.position.z);
+                    const targetStandingY = rampFloorY + FREE_Y;
+                    camera.position.y += (targetStandingY - camera.position.y) * 0.2;
+
+                    // 滞后缓冲区：必须先走出座位区域（走到屏幕方向），之后走回来才允许重新坐下
+                    if (!hasExitedSeatArea && camera.position.z < seatStartZ - 2.5) {
+                        hasExitedSeatArea = true;
+                    }
+                    // 已经走出来过，再回到第一排附近就自动坐下
+                    if (hasExitedSeatArea && camera.position.z >= seatStartZ - 1.2) {
+                        tryReturnToSeat();
+                    }
+                } else if (isMoving) {
+                    // 座位模式：平滑移动到目标座位（3D距离避免穿模）
+                    const dx = cameraTargetX - camera.position.x;
+                    const dz = cameraTargetZ - camera.position.z;
+                    const dy = cameraTargetY - camera.position.y;
+                    const distance = Math.sqrt(dx * dx + dz * dz + dy * dy);  // 3D 距离，含高度
+                    if (distance < 0.1) {
+                        camera.position.x = cameraTargetX;
+                        camera.position.y = cameraTargetY;
+                        camera.position.z = cameraTargetZ;
+                        isMoving = false;
+                    } else {
+                        const s = 0.2;
+                        camera.position.x += dx * s;
+                        camera.position.z += dz * s;
+                        camera.position.y += dy * s;
+                    }
+                }
+                if (videoElement && videoElement.readyState >= 1) {
+                    if (videoTexture) {
+                        videoTexture.needsUpdate = true;
+                    }
+                    if (screenMesh && screenMesh.material.map !== videoTexture) {
+                        screenMesh.material.map = videoTexture;
+                        screenMesh.material.color = new THREE.Color(0xffffff);
+                        screenMesh.material.needsUpdate = true;
+                    }
+
+                    // 每5帧采样一次视频颜色，反射到屏幕周围
+                    if (typeof window._screenLightFrame === 'undefined') window._screenLightFrame = 0;
+                    window._screenLightFrame++;
+                    if (window._screenLightFrame % 5 === 0 && sampleCtx) {
+                        try {
+                            sampleCtx.drawImage(videoElement, 0, 0, 4, 4);
+                            const imgData = sampleCtx.getImageData(0, 0, 4, 4).data;
+
+                            // 整体平均颜色
+                            let r = 0, g = 0, b = 0, count = 0;
+                            for (let i = 0; i < imgData.length; i += 4) {
+                                r += imgData[i];
+                                g += imgData[i + 1];
+                                b += imgData[i + 2];
+                                count++;
+                            }
+                            r = Math.floor(r / count) / 255;
+                            g = Math.floor(g / count) / 255;
+                            b = Math.floor(b / count) / 255;
+                            const avgColor = new THREE.Color(r, g, b);
+
+                            // 左半部分颜色
+                            let lr = 0, lg = 0, lb = 0, lc = 0;
+                            for (let y = 0; y < 4; y++) {
+                                for (let x = 0; x < 2; x++) {
+                                    const idx = (y * 4 + x) * 4;
+                                    lr += imgData[idx];
+                                    lg += imgData[idx + 1];
+                                    lb += imgData[idx + 2];
+                                    lc++;
+                                }
+                            }
+                            const leftColor = new THREE.Color(
+                                Math.floor(lr / lc) / 255,
+                                Math.floor(lg / lc) / 255,
+                                Math.floor(lb / lc) / 255
+                            );
+
+                            // 右半部分颜色
+                            let rr = 0, rg = 0, rbV = 0, rc = 0;
+                            for (let y = 0; y < 4; y++) {
+                                for (let x = 2; x < 4; x++) {
+                                    const idx = (y * 4 + x) * 4;
+                                    rr += imgData[idx];
+                                    rg += imgData[idx + 1];
+                                    rbV += imgData[idx + 2];
+                                    rc++;
+                                }
+                            }
+                            const rightColor = new THREE.Color(
+                                Math.floor(rr / rc) / 255,
+                                Math.floor(rg / rc) / 255,
+                                Math.floor(rbV / rc) / 255
+                            );
+
+                            // 上半部分颜色
+                            let tr = 0, tg = 0, tb = 0, tc = 0;
+                            for (let y = 0; y < 2; y++) {
+                                for (let x = 0; x < 4; x++) {
+                                    const idx = (y * 4 + x) * 4;
+                                    tr += imgData[idx];
+                                    tg += imgData[idx + 1];
+                                    tb += imgData[idx + 2];
+                                    tc++;
+                                }
+                            }
+                            const topColor = new THREE.Color(
+                                Math.floor(tr / tc) / 255,
+                                Math.floor(tg / tc) / 255,
+                                Math.floor(tb / tc) / 255
+                            );
+
+                            // 应用到光源
+                            if (screenLightLeft) screenLightLeft.color.lerp(leftColor, 0.3);
+                            if (screenLightRight) screenLightRight.color.lerp(rightColor, 0.3);
+                            if (screenLightCenter) screenLightCenter.color.lerp(avgColor, 0.3);
+                            if (screenBackLight) screenBackLight.color.lerp(topColor, 0.3);
+                        } catch (e) {
+                            // 忽略跨域采样失败
+                        }
+                    }
+                }
+
+                // 平滑过渡天花板灯光
+                ceilingLights.forEach((entry) => {
+                    if (typeof entry.targetIntensity === 'undefined') {
+                        entry.targetIntensity = entry.light.intensity;
+                    }
+                    if (typeof entry.targetBulbColor === 'undefined') {
+                        entry.targetBulbColor = entry.bulb.material.color.clone();
+                    }
+                    const diff = entry.targetIntensity - entry.light.intensity;
+                    if (Math.abs(diff) > 0.001) {
+                        entry.light.intensity += diff * 0.05;
+                    } else {
+                        entry.light.intensity = entry.targetIntensity;
+                    }
+                    entry.bulb.material.color.lerp(entry.targetBulbColor, 0.05);
+                });
+
+                renderer.render(scene, camera);
+            } catch (e) {
+                // 渲染中任何异常都不让页面崩成全黑
+                console.error('渲染异常：', e);
+            }
+        };
+
+        // 页面级错误提示：如果脚本运行崩了，用户在页面上也能看到
+        window.addEventListener('error', (e) => {
+            const box = document.getElementById('error-box');
+            if (!box) return;
+            box.style.display = 'block';
+            box.textContent = '⚠️ JS错误：' + e.message;
+        });
+
+        // 入口：先判断 Three.js 是否加载成功
+        if (typeof THREE === 'undefined') {
+            const box = document.getElementById('error-box');
+            if (box) {
+                box.style.display = 'block';
+                box.innerHTML = '⚠️ Three.js 库加载失败<br><br>' +
+                    '可能原因：<br>' +
+                    '1. 当前没有网络（Three.js 从 CDN 加载）<br>' +
+                    '2. 浏览器设置了广告/脚本拦截<br>' +
+                    '3. CDN 被本地网络拦截<br><br>' +
+                    '建议：把 cinema.html 和视频放在同一目录，<br>' +
+                    '用 "python -m http.server 8000" 启动本地服务器后再访问。';
+            }
+        } else {
+            try {
+                init();
+            } catch (err) {
+                console.error(err);
+                const box = document.getElementById('error-box');
+                if (box) {
+                    box.style.display = 'block';
+                    box.textContent = '⚠️ 初始化失败：' + err.message;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

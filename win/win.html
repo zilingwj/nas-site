@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="cHOfA3PdIXs69ftG6GIKkb">
+<head data-page-node-id="JqCgl0qmCGiuZAAxAQEiVe">
+    <meta charset="UTF-8" data-page-node-id="EkPZFoeKBEP1jtp5cQ2XbO">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="PIbdYGLvnIdM7lWHnM3OMd">
+    <title>LingYun</title>
+    <link rel="stylesheet" href="windows_css.css?v=20261022d">
+</head>
+<body data-page-node-id="xajCtHVlwaoSWKMK8Lvz6k">
+    <!-- 开机动画 -->
+    <div class="boot-screen" id="bootScreen" data-page-node-id="UzjVZafOllVGNUFnTFKAHS">
+        <div class="boot-inner" data-page-node-id="ePbww8zoBVWFwAFtATYzNS">
+            <svg class="boot-logo" viewBox="0 0 24 24" width="56" height="56" fill="none" xmlns="http://www.w3.org/2000/svg" data-page-node-id="9nlXlHOao7ymBsJgwAKFJJ">
+                <path d="M3 3H10V10H3V3Z" fill="#0078D4" data-page-node-id="pwKifioHzO4Fxi4fn6kcex"/>
+                <path d="M13 3H20V10H13V3Z" fill="#00BCF2" data-page-node-id="E30BTFkWfKXVZI5XyYB0wR"/>
+                <path d="M3 13H10V20H3V13Z" fill="#7CDAF2" data-page-node-id="IxlsGMUV0gbrxBszBpBuYr"/>
+                <path d="M13 13H20V20H13V13Z" fill="#0078D4" data-page-node-id="yaCMHlxPVVKLbXIMt4NkqQ"/>
+            </svg>
+            <div class="boot-title" data-page-node-id="6KMoDGetZzcLbkGHcRo2Jy">LingYun</div>
+            <div class="boot-progress" data-page-node-id="blLUCUKHcvr6HRyvAzEePX"><div class="boot-progress-bar" id="bootProgressBar" data-page-node-id="pwPaBYwgbEdc29q3SdoWjB"></div></div>
+            <div class="boot-status" id="bootStatus" data-page-node-id="CuORSwJTAHCnFgcWiH0ATV">正在启动灵云系统...</div>
+        </div>
+        <div class="boot-skip" data-page-node-id="1mXbmr4GonsWY4wyS5988l">点击任意位置跳过</div>
+    </div>
+
+    <!-- 关机动画 -->
+    <div class="shutdown-screen" id="shutdownScreen" data-page-node-id="ceMapIq4w3MUuCLjXzFomN">
+        <div class="shutdown-inner" id="shutdownInner" data-page-node-id="Wb63mll5zhB0LIuNz0oQzr">
+            <div class="shutdown-spinner" data-page-node-id="22CB9yJMCA1p8byuHUidZC"></div>
+            <div class="shutdown-text" data-page-node-id="4cmKbFEiCsj9dw0qj20wTk">正在关机...</div>
+        </div>
+    </div>
+
+    <!-- 桌面宠物 -->
+    <div class="desktop-pet" id="desktopPet" title="光之后裔 · 戳我一下" data-page-node-id="Cv7KZQf8UDuRrP1FIwFIxo">
+        <div class="pet-bubble" id="petBubble" data-page-node-id="SimKZKfK4MYMx7PVsjXbxU"></div>
+        <div class="pet-body" data-page-node-id="YqrrcswaMcie86mNOfYPoA">
+            <img class="pet-sprite" id="petSprite" src="desktop-pet-sprites/idle/frame_1.webp" alt="" draggable="false" data-page-node-id="GIxW6OSn9XZboFuqEbJyZx">
+        </div>
+    </div>
+
+    <div class="wallpaper" data-page-node-id="BUsGiVwUO9CoLE3MvuMFua"></div>
+
+    <div class="desktop-icons" id="desktopIcons" data-page-node-id="rQKEwNWvxp5HYeKMwFLolx"></div>
+
+    <div class="taskbar" data-page-node-id="f7RZ9KZJxIA3vFYu6JTKDE">
+        <div class="taskbar-left" data-page-node-id="2wg9m9JI59rR75DAb2NKFQ"></div>
+        <div class="taskbar-center" data-page-node-id="6NRjSbyQyWCysGcvqa6L1o">
+            <div class="start-btn" id="startBtn" data-page-node-id="sGQQ0EXVY3NprJlxlWeyu0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" data-page-node-id="7cJedpLQcN33BUn7sQnfNi">
+                    <path d="M3 3H10V10H3V3Z" fill="#0078D4" data-page-node-id="i4GiV0LNrg3BjFJ4cbFjs7"/>
+                    <path d="M13 3H20V10H13V3Z" fill="#00BCF2" data-page-node-id="rMHgga0B5sQqQMm0vBYhNH"/>
+                    <path d="M3 13H10V20H3V13Z" fill="#7CDAF2" data-page-node-id="mKQulwTjEyShplX23gNqQa"/>
+                    <path d="M13 13H20V20H13V13Z" fill="#0078D4" data-page-node-id="140A4ZFivZwrJ6FAB2hbcv"/>
+                </svg>
+            </div>
+            <div class="search-box" id="taskbarSearchBox" data-page-node-id="vp7INaG7NzOysSV7gH66Ri">
+                <input type="text" class="search-input" id="searchInput" placeholder="输入ai-触发AI问答|外部搜索" data-page-node-id="EXx43H3jZkypGKXNhAEJRj">
+            </div>
+            <button class="history-btn" id="historyBtn" title="浏览历史" data-page-node-id="6MUaakBAlhnNGx0Jr3NQjx"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="BXfGrgZd71QpHhtCwZWBvi"><rect x="9" y="3" width="12" height="18" rx="2" data-page-node-id="8KofOVxjC6TopCCQsKj2lC"/><path d="M7 7h2v14H7a2 2 0 0 1-2-2V7z" data-page-node-id="qWRLxBKPwN8UNQqvHJEnc6"/><line x1="12" y1="8" x2="16" y2="8" data-page-node-id="rfZs4AEQvTBvkzW6QET7MU"/><line x1="12" y1="12" x2="16" y2="12" data-page-node-id="GN40oQZnw7rCg1PUBitWOL"/><line x1="12" y1="16" x2="14" y2="16" data-page-node-id="HCTTWluZUf41ZThQhRPR9T"/></svg></button>
+            <div id="taskbarWindows" data-page-node-id="DISMQC6CJIz7iwvnBJo4M7"></div>
+        </div>
+        <div class="taskbar-right" data-page-node-id="Djft02dZATC38WQvv4tdqp">
+            <div class="system-tray" data-page-node-id="Qou4qX5PUs6d0U9f3siEcY">
+                <button class="tray-btn" id="petTrayBtn" title="桌宠菜单" data-page-node-id="vPetTrayBtnWin"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="currentColor" data-page-node-id="vPetTrayIconWin"><ellipse cx="12" cy="17" rx="5" ry="3.8" data-page-node-id="vPetPadWin"/><circle cx="7" cy="10" r="2" data-page-node-id="vPetToe1Win"/><circle cx="11" cy="7" r="2" data-page-node-id="vPetToe2Win"/><circle cx="15" cy="7" r="2" data-page-node-id="vPetToe3Win"/><circle cx="19" cy="10" r="2" data-page-node-id="vPetToe4Win"/></svg></button>
+                <button class="tray-btn" id="aiBtn" title="灵云AI" data-page-node-id="4e3btZ0UXHFXtGyfJXAj8w"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="DNeViGLsSzDTIallAIW67R"><rect x="4" y="5" width="16" height="14" rx="4" data-page-node-id="N8bevGwhOLPUxcwVHJRqD3"/><circle cx="9" cy="12" r="1.5" fill="currentColor" data-page-node-id="UafNgwCtlmSbc7ET5FdCU6"/><circle cx="15" cy="12" r="1.5" fill="currentColor" data-page-node-id="eAXQsa5I7VMUCtZsWDZlrZ"/><line x1="12" y1="16" x2="12" y2="19" data-page-node-id="UjjemZvlSQZgFO1Nagw5Bj"/><line x1="9" y1="19" x2="15" y2="19" data-page-node-id="ZD5kDA6coZhjfspe7o0AgV"/></svg></button>
+                <button class="tray-btn" id="xiaozhiBtn" title="小智AI 语音（点击开始说话）" data-page-node-id="xzVoiceBtnWin"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+                <button class="tray-btn" id="radioBtn" title="灵云电台" data-page-node-id="k8m9sLS098Jq77DM14BkzD"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="oj9lhTHDlDi6Cy1EtH2Hgz"><rect x="3" y="5" width="18" height="13" rx="3" data-page-node-id="iCglBICLyjkT53kjE5BwJM"/><circle cx="7" cy="12" r="1.5" fill="currentColor" data-page-node-id="rGvKD8r98Nf10PGwZouKEz"/><circle cx="16" cy="12" r="1.5" fill="currentColor" data-page-node-id="PH9AQRLgz0G6CMJwJzeVNf"/><line x1="12" y1="4" x2="12" y2="3" data-page-node-id="3OisBvDO8ENyOCIG0iEpu0"/></svg></button>
+                <button class="tray-btn" id="musicBtn" title="灵云音乐"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="2.6" fill="currentColor"/><circle cx="17" cy="16" r="2.6" fill="currentColor"/></svg></button>
+                <button class="tray-btn weather-btn" id="weatherBtn" title="天气" data-page-node-id="vFt9qF7jAZMVrCiiLVs0k0">
+                    <span class="weather-icon-slot" id="weatherIconSlot" data-page-node-id="K0zbNkzKwLr0Jh69DkXMoq"><svg viewBox="0 0 64 64" width="18" height="18" data-page-node-id="qEcEsOzamp3LpOFk3Jls3k"><g stroke="#FFB300" stroke-width="4" stroke-linecap="round" data-page-node-id="3cwC7vbCGRZMoaFoRMGtRV"><line x1="32" y1="6" x2="32" y2="14" data-page-node-id="u147wZfYA7CIHXZrHENnX9"/><line x1="32" y1="50" x2="32" y2="58" data-page-node-id="MgUy2F5ur2XFBz8qcVTMWD"/><line x1="6" y1="32" x2="14" y2="32" data-page-node-id="DDVNLxYmPxMwVDPsjBUFzU"/><line x1="50" y1="32" x2="58" y2="32" data-page-node-id="wzm2U3BfCfg6IOfOSu54uG"/><line x1="13.6" y1="13.6" x2="19.3" y2="19.3" data-page-node-id="AczOprcIy8S1QYKJ7yJRuL"/><line x1="44.7" y1="44.7" x2="50.4" y2="50.4" data-page-node-id="575A7m5gBQsszaYx9ECblG"/><line x1="13.6" y1="50.4" x2="19.3" y2="44.7" data-page-node-id="4PIdUGY3edEBFO0RG34bNv"/><line x1="44.7" y1="19.3" x2="50.4" y2="13.6" data-page-node-id="AHzT7EDl6EgZfLHx8PALYe"/></g><circle cx="32" cy="32" r="13" fill="#FFCE45" data-page-node-id="rffWOtmibvYGabfuvBxmwH"/></svg></span>
+                    <span class="weather-badge" id="weatherBadge" data-page-node-id="oJ6rvT1a7nukaPvTwQXNzc"></span>
+                </button>
+                <button class="tray-btn swarm-trigger" id="swarmTrigger" title="光标重建动画（点击重播）">
+                    <svg viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="currentColor"><path d="M3 3l7.07 17 2.51-7.39L20 10.07z"/></svg>
+                </button>
+                <div class="time" id="timeDisplay" data-page-node-id="SToEWcxorqmWXqRrrlGN6K">00:00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="start-menu" id="startMenu" data-page-node-id="V2c0dyIfR8b9RNtanONlU2">
+        <div class="start-search" data-page-node-id="hX7nNq2gC0pLgM5zKt9YVw">
+            <svg class="start-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="o9Zq3pE5vWnLrT8yKm1BcD"><circle cx="11" cy="11" r="8" data-page-node-id="bR4mKc7xYpQsT2wFnv6JhL"/><line x1="21" y1="21" x2="16.65" y2="16.65" data-page-node-id="dW8sPj3tLmNhG5kQv9RzXc"/></svg>
+            <input type="text" class="start-search-input" id="startSearchInput" placeholder="搜索应用、设置和文档" data-page-node-id="aP6eFz4vBnKjD8wQr2LxYs">
+        </div>
+        <div class="start-body" data-page-node-id="vh44zE3lHbg4iFzbKVecYN">
+            <div class="start-section" data-page-node-id="pF7wQc9sLmNhR5kTv8JzXe">
+                <div class="start-section-header" data-page-node-id="yB3tRk6wPqMhD9vFn2LcXj">
+                    <span class="start-section-title" data-page-node-id="nG5sPj4vBrKfE8wQm1LxYt">已固定</span>
+                    <span class="start-section-action" data-page-node-id="dW9qZc3xLsNhG6kRv7JaYf">全部显示</span>
+                </div>
+                <div class="start-pinned" id="pinnedApps" data-page-node-id="rT8mKj5wQnLhF4vBp9ZsXc"></div>
+            </div>
+            <div class="start-section" data-page-node-id="eQ4vBn8sMjDgK7wFp3LcXh">
+                <div class="start-section-header" data-page-node-id="uH6rTl2yPqKfD9vBm5JaXw">
+                    <span class="start-section-title" data-page-node-id="kL9sPj6wRnMhE3vBq8ZcYd">全部</span>
+                    <span class="start-section-action" data-page-node-id="cX4tRk7vLpNjF8wQm2JaYs">视图: 类别</span>
+                </div>
+                <div class="start-categories" id="allApps" data-page-node-id="wS7qBn4yMkDgH6vFr9LcXj"></div>
+            </div>
+        </div>
+        <div class="start-footer" data-page-node-id="QtdYzAS1IgHNu3IwwAXBUu">
+            <div class="start-user" data-page-node-id="bN5kTv8sQpLhF3wRj7McxY">
+                <div class="start-avatar" data-page-node-id="aP9sQj6vBnKfE4wDm2LcXt">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="hR7tLk5wPqMhD9vFn3JaxY"><circle cx="12" cy="8" r="4" data-page-node-id="yB4sQj7vCnKfE5wDm3LcXt"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6" data-page-node-id="zC5tRk8wDpMiF6xEn4MdYu"/></svg>
+                </div>
+                <span class="start-username" data-page-node-id="sG8pLk4vAqNhE3wRm7JbXc">冰影聚灵</span>
+            </div>
+            <div class="start-power-icons" data-page-node-id="kT6mNj2xBrLfF5vCp8KaYw">
+                <button class="start-power-btn" id="startPowerBtn" title="关机" data-page-node-id="2brT2u37ePxunTvjXoafun">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="dadujB7aBxx4G0OCPtZRlL"><path d="M18.36 6.64a9 9 0 1 1-12.73 0" data-page-node-id="zAHXIabjtGG3vfDxgoHUmP"/><line x1="12" y1="2" x2="12" y2="12" data-page-node-id="oGosaMVcf9FnRXuGS2b0Eb"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="context-menu" id="contextMenu" data-page-node-id="gGSOqlIOaui0FUp52KA4Em">
+        <div class="context-menu-item" id="contextSetWallpaper" data-page-node-id="H7V9J6o9FWArVxvuqT2sQa">设置壁纸</div>
+        <div class="context-menu-item" id="contextClearCache" data-page-node-id="4appsBAAbEfKeQ4bJkAF8b">清除缓存</div>
+    </div>
+
+    <!-- 日历弹出层 -->
+    <div class="calendar-popup" id="calendarPopup" data-page-node-id="XYvOvWK0j3abV8r0HIl6f8">
+        <div class="calendar-header" data-page-node-id="49QuMia2yr9J7fvG0K5a2z">
+            <button class="cal-nav-btn" id="calPrevMonth" data-page-node-id="W0KqQX2lWu0224Ua9fj8N8">
+                <svg viewBox="0 0 24 24" width="14" height="14" data-page-node-id="HrY5hgZMCfe38jlJvH8Mt9"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" data-page-node-id="GPx5sFVmDv00btL5l29DDM"/></svg>
+            </button>
+            <div class="cal-title" id="calTitle" data-page-node-id="OTQoX2dZwn78dsYp2Toihl">2026年8月</div>
+            <button class="cal-nav-btn" id="calNextMonth" data-page-node-id="ll6VnEbB8RMaLx3YfrbDKp">
+                <svg viewBox="0 0 24 24" width="14" height="14" data-page-node-id="MmjnM3CfLJKGQcchpYISGr"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z" fill="currentColor" data-page-node-id="f9LIvIRcV36wY3PrcUScmm"/></svg>
+            </button>
+        </div>
+        <div class="calendar-weekdays" data-page-node-id="BXg9iO9y7ENtkkqpDMCFBy">
+            <span data-page-node-id="j5VM4SC5g8HdsQrhUmqAns">日</span><span data-page-node-id="1sfuk45EtT03HJCyrXmGPX">一</span><span data-page-node-id="s5z0lCbvsEHFqyj1btkibP">二</span><span data-page-node-id="PxQxzxQAHBIXAnYct8CuGD">三</span><span data-page-node-id="nNqZ4TDGTGBltXdEr7rWtU">四</span><span data-page-node-id="aWfS9UQiK4Tk57X2nMVDG8">五</span><span data-page-node-id="1r187rhivvUOYWmUbGxFw8">六</span>
+        </div>
+        <div class="calendar-days" id="calDays" data-page-node-id="qtwqQ9PYsIbnVNSK4nxIO6"></div>
+    </div>
+
+    <!-- AI 面板 -->
+    <div class="ai-overlay" id="aiOverlay" data-page-node-id="DWEyFyobdnD51B6lvhEdX3"></div>
+    <div class="ai-panel" id="aiPanel" data-page-node-id="gRvu01y8weVyLbGbUUV98G">
+        <div class="ai-panel-header" data-page-node-id="e3ezo853blcOPIzRLkAD1L">
+            <div class="ai-title" data-page-node-id="R6YVR51nOGcLNfJga3huYC">
+                <span class="ai-dot" id="aiDot" data-page-node-id="4EhUOjv6lhEf1dVgLgWPH8"></span>
+                <span data-page-node-id="W61FkSyPBzHDIUZweMsAvH">灵云AI</span>
+            </div>
+            <div class="ai-header-right" data-page-node-id="Kvgb0SML4ldZdHkG7Dt9pD">
+                <button class="ai-clear-btn" onclick="clearAiMessages()" data-page-node-id="PEDHaY3agzEeBswH7JblUk">清空对话</button>
+                <button class="ai-close" id="aiClose" data-page-node-id="8RRionjUdzfUGg6Bl9eZG4"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="XmY9hpIlwd31PD2BBC4xTT"><line x1="6" y1="6" x2="18" y2="18" data-page-node-id="3DC3OyuKu7B3zjRuKMdSqI"/><line x1="18" y1="6" x2="6" y2="18" data-page-node-id="5AwKAOxNR0xLKgN9Kfjper"/></svg></button>
+            </div>
+        </div>
+        <div class="ai-messages" id="aiMessages" data-page-node-id="3DZabmGjoYSjqGsu5abZrE"></div>
+        <div class="ai-input-area" data-page-node-id="PoauJLmNKRWRfLl90lsPY5">
+            <input type="text" id="aiInput" placeholder="输入问题..." data-page-node-id="LXxsAaq9Hjy4iHs7DV5jMl">
+            <button id="aiSendBtn" data-page-node-id="VRUmg3wEs3oCPvvk2YCBeS">发送</button>
+        </div>
+    </div>
+
+    <!-- 电台播放器 -->
+    <div class="radio-widget" id="radioWidget" data-page-node-id="zIxsjWi64fyUnGw7F556qU">
+        <div class="radio-header" data-page-node-id="71m4ftVPMOGkCe8xHnICJF">
+            <div class="radio-title" data-page-node-id="iDq5Z2GhfnqRG30F9Ui5bX">
+                <span class="radio-dot" id="radioDot" data-page-node-id="biw1sYuLOcxQHzZpixyhWE"></span>
+                <span data-page-node-id="9PcFC6nVGhhqv6JNAfL0RK">灵云电台</span>
+            </div>
+            <button class="radio-close" id="radioClose" data-page-node-id="DQcE63YEj3F2OA5WJyFFhk"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="EVOjRCzPXvKzDD2m47Tq8C"><line x1="6" y1="6" x2="18" y2="18" data-page-node-id="BlfTIbkrw96UXTDoi2BZLZ"/><line x1="18" y1="6" x2="6" y2="18" data-page-node-id="hTOVHc7EFu0hRXRhqY3YA5"/></svg></button>
+        </div>
+        <div class="radio-content" data-page-node-id="0hDaZx1B9BHZRB8cHv1fDE">
+            <div class="radio-cover" data-page-node-id="3eilONJdEWGpBLbZ5Tzt4y"><canvas id="radioSpectrogram" data-page-node-id="p3VMHwadXVY3cq70wUBs6x"></canvas></div>
+            <div class="radio-info" data-page-node-id="weYr7o6rqIgVFypoFz59VG">
+                <div id="radioTitle" data-page-node-id="bjzE2AyttZ71caCF8AhZbU">加载中...</div>
+                <div id="radioArtist" data-page-node-id="DJWsx76jFS6KEW36MS5xwY">-</div>
+            </div>
+            <div class="radio-controls" data-page-node-id="kbvajKLyAXpCLGgri3l8By">
+                <button class="radio-play-btn" id="radioPlayBtn" disabled data-page-node-id="RKqvMnGaAp2HLFxZsjyNVG">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" data-page-node-id="Vd0WEkWEOIwZ7iFcTNcuyw"><path d="M8 5v14l11-7z" data-page-node-id="3sQGehG0NdZcwHkfl538z5"/></svg>
+                </button>
+            </div>
+            <div class="radio-volume" data-page-node-id="GdX0j6jTDJhWRvY14eeqr2">
+                <span id="radioVolIcon" data-page-node-id="rCBa5MQQxpEZEgQnjuBFIZ"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="ZwRuiCTyQ6wDMq7YH0lKgV"><polygon points="4 9 2 9 2 15 4 15 9 18 9 6 4 9" data-page-node-id="gLQDKksQPZLgC8E62vNTUv"/><path d="M14 8a5 5 0 0 1 0 8" data-page-node-id="WdacerEYHoC3hXoCOPtBOt"/><path d="M17 5a10 10 0 0 1 0 14" data-page-node-id="bPb3xIGqUDwVE2EAgglBoD"/></svg></span>
+                <input type="range" class="radio-vol-slider" id="radioVolSlider" min="0" max="100" value="70" data-page-node-id="S0T3Eg2IMYXLGwHAWJ0Ryl">
+            </div>
+        </div>
+    </div>
+
+    <audio id="radioAudio" preload="none" crossorigin="anonymous" data-page-node-id="eyJ4DvEoO71JbEevkUVk5O"></audio>
+
+    <!-- 灵云音乐：本地歌曲 + 点歌（桌宠跟随其节奏跳舞） -->
+    <div class="music-widget" id="musicWidget">
+        <div class="music-header">
+            <div class="music-title">
+                <div class="music-dot offline" id="musicDot"></div>
+                <span>灵云音乐</span>
+            </div>
+            <button class="music-close" id="musicClose"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+        </div>
+        <div class="music-content">
+            <div class="music-cover"><canvas id="musicViz"></canvas></div>
+            <div class="music-info">
+                <div id="musicTitle">未播放</div>
+                <div id="musicArtist">选择一首歌开始</div>
+            </div>
+            <div class="music-controls">
+                <button class="music-play-btn" id="musicPlayBtn" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+            </div>
+            <div class="music-volume">
+                <span id="musicVolIcon"></span>
+                <input type="range" class="music-vol-slider" id="musicVolSlider" min="0" max="100" value="80">
+            </div>
+
+            <div class="music-tabs">
+                <button class="music-tab active" id="tabLocal" data-src="local">本地歌曲</button>
+                <button class="music-tab" id="tabSearch" data-src="search">点歌</button>
+            </div>
+
+            <div class="music-pane" id="paneLocal">
+                <div class="music-drop" id="musicFileBtn">
+                    <input type="file" id="musicFileInput" accept="audio/*" hidden>
+                    <div class="music-drop-ic"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+                    <div class="music-drop-txt">点击选择本地歌曲</div>
+                    <div class="music-file-name" id="musicFileName"></div>
+                </div>
+            </div>
+
+            <div class="music-pane hidden" id="paneSearch">
+                <div class="music-search">
+                    <input type="text" id="musicKw" placeholder="搜索歌曲、歌手…">
+                    <button id="musicSearchBtn">搜索</button>
+                </div>
+                <div class="music-filters" id="musicFilters"></div>
+                <div class="music-results" id="musicResults">
+                    <div class="music-empty">输入关键词，开始点歌</div>
+                </div>
+            </div>
+        </div>
+        <audio id="musicAudio" preload="none"></audio>
+    </div>
+
+    <!-- 天气组件 -->
+    <div class="weather-widget" id="weatherWidget" data-page-node-id="NcsQVN4G7DAlvpBcVYaB4w">
+        <div class="weather-header" data-page-node-id="lQNHEzS3FbkOCzIcqyrGrv">
+            <div class="weather-location" data-page-node-id="V0FfOovsyDqkVXPlRdx6ll">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="x5GALK5CDHIFj4CpALrEUx"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" data-page-node-id="BD6vz2n6gVXBA3WZu1GoVY"/><circle cx="12" cy="10" r="3" data-page-node-id="nYxKMcwHstAV6eaGzW5k55"/></svg>
+                <span id="weatherLocationText" data-page-node-id="Wbd50v0NpxsqK68frV8Ts5">天气</span>
+                <span class="weather-updated" id="weatherUpdated" data-page-node-id="DtidazND0WT6UYlsRVxw3V"></span>
+            </div>
+            <button class="weather-refresh" id="weatherRefresh" title="刷新" data-page-node-id="FFxplowwW4K6SiKoK9c3Cs">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" data-page-node-id="pUlMrO5iHdWLV9XqkbmFEc"><polyline points="23 4 23 10 17 10" data-page-node-id="fOKliZGPDWcpVFwkrx6EWf"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" data-page-node-id="EZCnnOkHc988axihHW4b4h"/></svg>
+            </button>
+        </div>
+        <div class="weather-search">
+            <input id="weatherSearchInput" class="weather-search-input" type="text" placeholder="输入城市名，手动定位" autocomplete="off" />
+            <button id="weatherSearchBtn" class="weather-search-btn" title="查询天气">查询</button>
+            <button id="weatherAutoBtn" class="weather-auto-btn" title="恢复自动定位">自动</button>
+        </div>
+        <div class="weather-current" id="weatherCurrent" data-page-node-id="S8P7yFFagpECo0whKRompi"></div>
+        <div class="weather-details" id="weatherDetails" data-page-node-id="fXJzXH7uACZvJmRa1M1F5V"></div>
+        <div class="weather-forecast" id="weatherForecast" data-page-node-id="LkAhgpBuTA4UNdACLfpkhc"></div>
+    </div>
+
+    <div class="wallpaper-picker" id="wallpaperPicker" data-page-node-id="7A6xu2n4KvkDDU4ODKqpxo">
+        <div class="wallpaper-picker-header" data-page-node-id="5fslyNSXQs4YHaF0G48DYw">
+            <div class="wallpaper-picker-title" data-page-node-id="vGTajGiN9uiT3Bu64xnDIu">个性化设置</div>
+            <div class="wallpaper-picker-close" id="wallpaperPickerClose" data-page-node-id="M7dGCCQxrOkvZFHFPxjydS">
+                <svg viewBox="0 0 24 24" data-page-node-id="WHiw7KzwC2cfH6O26Ds7CD"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z" data-page-node-id="9k2uXNdmDuKa8UrQq9QnCh"/></svg>
+            </div>
+        </div>
+        <div class="wallpaper-picker-content" data-page-node-id="XcEGwvqWvHpZQTDNDjUTH5">
+            <div class="wallpaper-section-title" data-page-node-id="qPVZXmePDRTICBctFqhbyr">壁纸</div>
+            <div class="wallpaper-grid" id="wallpaperGrid" data-page-node-id="BaCPuUfM0iMByBuJDjhCzw"></div>
+            <div class="wallpaper-custom" data-page-node-id="AY5UqpZ2nKGLR5E1aBaDgl">
+                <input type="text" class="wallpaper-custom-input" id="wallpaperUrlInput" placeholder="输入自定义壁纸URL..." data-page-node-id="gYdtgwhDVVTEAn13ak7nSC">
+                <button class="wallpaper-custom-button" id="wallpaperCustomButton" data-page-node-id="1nbLCT6AfaHIikxOndYQu5">应用URL</button>
+                <div class="wallpaper-upload" data-page-node-id="j6QA6tS8V2x470K45ENHNx">
+                    <input type="file" id="wallpaperFileInput" accept="image/*" style="display: none;" data-page-node-id="HbBk8Lo4wTH1nTgWMC4L8V">
+                    <button class="wallpaper-upload-button" id="wallpaperUploadButton" data-page-node-id="S38AmQsxpSJlcYSCU83Wv8">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" data-page-node-id="HVBDmJoCDcJ8vTEE7k1AzM">
+                            <path d="M18 15V18H6V15H4V18C4 19.1 4.9 20 6 20H18C19.1 20 20 19.1 20 18V15H18ZM11 15.99H13V10H17L12 4.99L7 10H11V15.99Z" fill="currentColor" data-page-node-id="FDD2P98EsN6EHOvMAV87Nl"/>
+                        </svg>
+                        上传本地图片
+                    </button>
+                </div>
+            </div>
+            
+            <div class="wallpaper-section-title" data-page-node-id="63mFFEUcKsxXIvRoC9nxqf">主题模式</div>
+            <div class="theme-mode-switch" data-page-node-id="ga6JTWx3TzUhdvB85k3wk9">
+                <span class="theme-mode-label" data-page-node-id="kQY88bnwMLE3xoSPquj5OA">明亮模式</span>
+                <label class="toggle-switch" data-page-node-id="cZdCyUKPTDKwMFD4BHtnq8">
+                    <input type="checkbox" id="themeModeToggle" data-page-node-id="DIhcvyF2LKLs7GP9HY98JE">
+                    <span class="toggle-slider" data-page-node-id="fNTQNrJSEp4OafrQsPlkEL"></span>
+                </label>
+                <span class="theme-mode-label" data-page-node-id="oRwahXt2KoAOv82GHtLw2H">黑暗模式</span>
+            </div>
+            
+            <div class="wallpaper-section-title" data-page-node-id="L0l9ldkAG7DBSXyP9tHt5n">系统维护</div>
+            <div class="wallpaper-clear-cache" data-page-node-id="hBL92aw6SABwarMht40ESD">
+                <button class="wallpaper-clear-cache-btn" id="wallpaperClearCacheBtn" data-page-node-id="GAYHTdwihIiruZiDEVteBA">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#e81123" stroke-width="2" data-page-node-id="08m2gP6siMHCHcO3JGyDvH"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" data-page-node-id="E58utBESiHrsf1NpRVYMX2"/><polyline points="21 12 13 12 13 20" data-page-node-id="lX94mUunAz0H1rYFJOkfGm"/></svg>
+                    <span data-page-node-id="NiKuyatYiXfYqQj2fO5MJ2">清除缓存</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="windowsContainer" data-page-node-id="1mXkEUDCqBs43QXSLrplKo"></div>
+
+    <script src="/bookmarks_win_mac.js"></script>
+    <script src="windows_js.js?v=20261022e"></script>
+    
+    <!-- 频谱功能脚本 -->
+    <script>
+    (function() {
+        let canvas = null;
+        let ctx = null;
+        let animationId = null;
+        let canvasInited = false;
+        
+        // 初始化 canvas
+        function initCanvas() {
+            canvas = document.getElementById('radioSpectrogram');
+            if (!canvas || canvasInited) return;
+            
+            // 设置合适的尺寸
+            canvas.width = 600;
+            canvas.height = 400;
+            ctx = canvas.getContext('2d');
+            canvasInited = true;
+            
+            // 启动动画（即使没有音频数据也显示动画）
+            drawAnimation();
+        }
+        
+        // 绘制示波器风格的波形图
+        function drawAnimation() {
+            if (!ctx || !canvas) return;
+            
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerY = height / 2;
+            
+            // 半透明清除，创建拖尾效果
+            ctx.fillStyle = 'rgba(15, 15, 30, 0.18)';
+            ctx.fillRect(0, 0, width, height);
+            
+            // 画示波器的网格线
+            const time = Date.now() / 1000;
+            
+            // 水平线
+            for (let i = 4; i > 0; i--) {
+                const y = centerY - i * 30;
+                const alpha = 0.1 - i * 0.015;
+                ctx.beginPath();
+                ctx.moveTo(20, y);
+                ctx.lineTo(width - 20, y);
+                ctx.strokeStyle = `rgba(0, 255, 0, ${alpha})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // 下方的线
+                const y2 = centerY + i * 30;
+                ctx.beginPath();
+                ctx.moveTo(20, y2);
+                ctx.lineTo(width - 20, y2);
+                ctx.stroke();
+            }
+            
+            // 垂直线
+            for (let i = 5; i > 0; i--) {
+                const x = 20 + i * ((width - 40) / 6);
+                const alpha = 0.1 - i * 0.015;
+                ctx.beginPath();
+                ctx.moveTo(x, 20);
+                ctx.lineTo(x, height - 20);
+                ctx.strokeStyle = `rgba(0, 255, 0, ${alpha})`;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+            
+            // 画中心轴
+            ctx.beginPath();
+            ctx.moveTo(20, centerY);
+            ctx.lineTo(width - 20, centerY);
+            ctx.strokeStyle = 'rgba(0, 255, 0, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 获取波形数据
+            const sampleCount = width - 40;
+            let waveformData = [];
+            
+            if (window.radioWidget && window.radioWidget.isConnected && window.radioWidget.analyser) {
+                const analyser = window.radioWidget.analyser;
+                const timeData = new Uint8Array(analyser.frequencyBinCount);
+                analyser.getByteTimeDomainData(timeData);
+                
+                // 生成波形点
+                for (let i = 0; i < sampleCount; i++) {
+                    const index = Math.floor(i / sampleCount * timeData.length);
+                    const value = timeData[index];
+                    // 归一化到 -1 到 1 之间
+                    const normalized = (value - 128) / 128;
+                    waveformData[i] = normalized;
+                }
+            } else {
+                // 没有音频时的装饰波形
+                for (let i = 0; i < sampleCount; i++) {
+                    const x = i / sampleCount;
+                    // 组合多个频率的正弦波
+                    const wave1 = Math.sin(time * 3 + x * Math.PI * 4);
+                    const wave2 = Math.sin(time * 2.5 + x * Math.PI * 7) * 0.5;
+                    const wave3 = Math.sin(time * 4 + x * Math.PI * 10) * 0.3;
+                    waveformData[i] = (wave1 + wave2 + wave3) / 1.8;
+                }
+            }
+            
+            // 绘制波形线
+            ctx.beginPath();
+            ctx.moveTo(20, centerY);
+            
+            for (let i = 0; i < sampleCount; i++) {
+                const x = 20 + i;
+                // 计算y坐标，让波形填满整个区域
+                const y = centerY + (waveformData[i] * (centerY - 40));
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            // 波形线样式
+            ctx.strokeStyle = '#0f0'; // 绿色
+            ctx.lineWidth = 2;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            
+            // 添加发光效果
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#0f0';
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            animationId = requestAnimationFrame(drawAnimation);
+        }
+        
+        // 监听电台打开
+        document.addEventListener('DOMContentLoaded', function() {
+            // 延迟一点初始化，确保DOM完全加载
+            setTimeout(initCanvas, 500);
+            
+            // 监听电台按钮点击
+            const radioBtn = document.getElementById('radioBtn');
+            if (radioBtn) {
+                radioBtn.addEventListener('click', function() {
+                    // 确保canvas已初始化
+                    setTimeout(initCanvas, 100);
+                });
+            }
+        });
+    })();
+    </script>
+
+    <!-- 天气功能脚本 -->
+    <script>
+    (function() {
+        'use strict';
+
+        const TRAY_ICON_SIZE = 18;
+        const CACHE_KEY = 'lingyunWeatherCacheWin';
+        const MAX_AGE = 30 * 60 * 1000;
+
+        const btn = document.getElementById('weatherBtn');
+        const widget = document.getElementById('weatherWidget');
+        if (!btn || !widget) return;
+
+        const badge = document.getElementById('weatherBadge');
+        const iconSlot = document.getElementById('weatherIconSlot');
+        const locText = document.getElementById('weatherLocationText');
+        const updatedText = document.getElementById('weatherUpdated');
+        const refreshBtn = document.getElementById('weatherRefresh');
+        const currentEl = document.getElementById('weatherCurrent');
+        const detailsEl = document.getElementById('weatherDetails');
+        const forecastEl = document.getElementById('weatherForecast');
+        const inputEl = document.getElementById('weatherSearchInput');
+        const searchBtn = document.getElementById('weatherSearchBtn');
+        const autoBtn = document.getElementById('weatherAutoBtn');
+
+        let loading = false;
+
+        // ---------- 天气图标 ----------
+        const CLOUD_LIGHT = '#EFF6FD';
+        const CLOUD_MID = '#D8E6F2';
+        const CLOUD_DARK = '#C2D4E3';
+
+        const cloudShape = (fill) =>
+            `<g fill="${fill}"><circle cx="22" cy="34" r="11"/><circle cx="35" cy="27" r="13"/><circle cx="47" cy="35" r="9"/><rect x="20" y="33" width="27" height="12" rx="6"/></g>`;
+
+        const ICONS = {
+            sunny: `<svg viewBox="0 0 64 64" width="{S}" height="{S}"><g stroke="#FFB300" stroke-width="4" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="58"/><line x1="6" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="58" y2="32"/><line x1="13.6" y1="13.6" x2="19.3" y2="19.3"/><line x1="44.7" y1="44.7" x2="50.4" y2="50.4"/><line x1="13.6" y1="50.4" x2="19.3" y2="44.7"/><line x1="44.7" y1="19.3" x2="50.4" y2="13.6"/></g><circle cx="32" cy="32" r="13" fill="#FFCE45"/></svg>`,
+            moon: `<svg viewBox="0 0 24 24" width="{S}" height="{S}"><path d="M12.01 12c0-3.57 2.2-6.62 5.31-7.87.59-.23.48-.99-.15-1.05-4.49-.45-8.62 2.51-9.7 6.96-.96 4.02 1.04 8.25 4.8 9.94 3.98 1.79 8.51.36 10.65-3.16.34-.55-.19-1.2-.79-.94-2.87 1.19-6.12.47-8.12-1.88z" fill="#FFD966"/></svg>`,
+            partly: `<svg viewBox="0 0 64 64" width="{S}" height="{S}"><circle cx="24" cy="20" r="9" fill="#FFCE45"/><g stroke="#FFB300" stroke-width="3" stroke-linecap="round"><line x1="24" y1="4" x2="24" y2="9"/><line x1="8" y1="20" x2="13" y2="20"/><line x1="13.1" y1="9.1" x2="16.6" y2="12.6"/><line x1="34.9" y1="9.1" x2="31.4" y2="12.6"/></g><g fill="${CLOUD_LIGHT}"><circle cx="32" cy="42" r="11"/><circle cx="44" cy="36" r="12"/><circle cx="52" cy="44" r="8"/><rect x="30" y="41" width="24" height="11" rx="5.5"/></g></svg>`,
+            overcast: `<svg viewBox="0 0 64 64" width="{S}" height="{S}"><g fill="${CLOUD_MID}"><circle cx="20" cy="34" r="12"/><circle cx="34" cy="26" r="15"/><circle cx="48" cy="36" r="10"/><rect x="18" y="33" width="32" height="13" rx="6.5"/></g></svg>`,
+            fog: `<svg viewBox="0 0 64 64" width="{S}" height="{S}"><g fill="${CLOUD_LIGHT}" opacity="0.9"><circle cx="22" cy="26" r="11"/><circle cx="35" cy="19" r="13"/><circle cx="47" cy="27" r="9"/><rect x="20" y="25" width="27" height="12" rx="6"/></g><g stroke="#9FB6C9" stroke-width="3.5" stroke-linecap="round"><line x1="14" y1="46" x2="46" y2="46"/><line x1="20" y1="54" x2="52" y2="54"/></g></svg>`,
+            rain: `<svg viewBox="0 0 64 64" width="{S}" height="{S}">${cloudShape(CLOUD_MID)}<g stroke="#4A90D9" stroke-width="3.5" stroke-linecap="round"><line x1="24" y1="48" x2="21" y2="57"/><line x1="34" y1="48" x2="31" y2="57"/><line x1="44" y1="48" x2="41" y2="57"/></g></svg>`,
+            snow: `<svg viewBox="0 0 64 64" width="{S}" height="{S}">${cloudShape(CLOUD_LIGHT)}<g fill="#9CCBEF"><circle cx="24" cy="51" r="2.8"/><circle cx="34" cy="57" r="2.8"/><circle cx="44" cy="51" r="2.8"/></g></svg>`,
+            thunder: `<svg viewBox="0 0 64 64" width="{S}" height="{S}">${cloudShape(CLOUD_DARK)}<polygon points="33,42 26,54 31.5,54 28,63 41,49 34.5,49 38,42" fill="#FFC53D"/></svg>`
+        };
+
+        function iconSvg(name, size) {
+            return (ICONS[name] || ICONS.sunny).replace(/\{S\}/g, size);
+        }
+
+        // ---------- WMO 天气代码映射 ----------
+        const WMO = {
+            0: ['晴', 'sunny'], 1: ['晴', 'sunny'], 2: ['多云', 'partly'], 3: ['阴', 'overcast'],
+            45: ['雾', 'fog'], 48: ['雾凇', 'fog'],
+            51: ['小毛毛雨', 'rain'], 53: ['毛毛雨', 'rain'], 55: ['大毛毛雨', 'rain'],
+            56: ['冻毛毛雨', 'rain'], 57: ['冻毛毛雨', 'rain'],
+            61: ['小雨', 'rain'], 63: ['中雨', 'rain'], 65: ['大雨', 'rain'],
+            66: ['冻雨', 'rain'], 67: ['冻雨', 'rain'],
+            71: ['小雪', 'snow'], 73: ['中雪', 'snow'], 75: ['大雪', 'snow'], 77: ['雪粒', 'snow'],
+            80: ['阵雨', 'rain'], 81: ['阵雨', 'rain'], 82: ['强阵雨', 'rain'],
+            85: ['阵雪', 'snow'], 86: ['阵雪', 'snow'],
+            95: ['雷阵雨', 'thunder'], 96: ['雷雨伴冰雹', 'thunder'], 99: ['雷雨伴冰雹', 'thunder']
+        };
+
+        function wmoInfo(code, isDay) {
+            const m = WMO[code] || ['未知', 'overcast'];
+            let icon = m[1];
+            if ((code === 0 || code === 1) && !isDay) icon = 'moon';
+            return { text: m[0], icon };
+        }
+
+        // ---------- 工具函数 ----------
+        function fmtTemp(v) {
+            if (v == null || isNaN(v)) return '--°';
+            return Math.round(v) + '°';
+        }
+
+        function windDir(deg) {
+            if (deg == null || isNaN(deg)) return '-';
+            const dirs = ['北风', '东北风', '东风', '东南风', '南风', '西南风', '西风', '西北风'];
+            return dirs[Math.round(deg / 45) % 8];
+        }
+
+        function weekdayName(dateStr, idx) {
+            if (idx === 0) return '今天';
+            try {
+                const d = new Date(dateStr + 'T00:00:00');
+                return '周' + '日一二三四五六'[d.getDay()];
+            } catch (e) { return ''; }
+        }
+
+        function fetchJson(url, timeout) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeout || 8000);
+            return fetch(url, { signal: ctrl.signal })
+                .then(res => {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .finally(() => clearTimeout(timer));
+        }
+
+        function readCache() {
+            try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { return null; }
+        }
+
+        // ---------- 手动位置（城市搜索，open-meteo geocoding） ----------
+        const LOC_KEY = 'lingyunWeatherLocWin';
+        function getManualLoc() { try { return JSON.parse(localStorage.getItem(LOC_KEY)); } catch (e) { return null; } }
+        function setManualLoc(loc) { try { localStorage.setItem(LOC_KEY, JSON.stringify(loc)); } catch (e) {} }
+        function clearManualLoc() { try { localStorage.removeItem(LOC_KEY); } catch (e) {} }
+
+        function buildUrl(loc) {
+            return 'https://api.open-meteo.com/v1/forecast'
+                + '?latitude=' + loc.lat.toFixed(4) + '&longitude=' + loc.lon.toFixed(4)
+                + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m'
+                + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+                + '&timezone=auto&forecast_days=6';
+        }
+        async function fetchWeather(loc, retries) {
+            if (retries === undefined) retries = 2;
+            try {
+                return await fetchJson(buildUrl(loc), 10000);
+            } catch (e) {
+                // 单次超时/网络抖动直接报硬错误体验差，重试一次再放弃
+                if (retries > 0) {
+                    await new Promise(r => setTimeout(r, 1000));
+                    return fetchWeather(loc, retries - 1);
+                }
+                throw e;
+            }
+        }
+        async function geocode(name) {
+            const url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&language=zh&count=1';
+            const d = await fetchJson(url, 8000);
+            if (!d || !d.results || !d.results.length) return null;
+            const r = d.results[0];
+            const label = r.name + (r.admin1 && r.admin1 !== r.name ? ' · ' + r.admin1 : '');
+            return { lat: r.latitude, lon: r.longitude, city: label };
+        }
+        async function searchLocation() {
+            const name = inputEl ? inputEl.value.trim() : '';
+            if (!name || loading) return;
+            loading = true; refreshBtn.classList.add('loading');
+            renderLoading('正在查询「' + name + '」...');
+            try {
+                const loc = await geocode(name);
+                if (!loc) { renderError('未找到「' + name + '」，换个名称试试'); return; }
+                setManualLoc(loc);
+                const data = await fetchWeather(loc);
+                const payload = { ts: Date.now(), loc: loc, weather: data };
+                try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
+                render(payload);
+            } catch (err) {
+                renderError('城市查询失败，请检查网络');
+            } finally {
+                loading = false; refreshBtn.classList.remove('loading');
+            }
+        }
+
+        // ---------- 定位（GPS 优先，IP 兜底） ----------
+        function locateByIp() {
+            const providers = [
+                { url: 'https://ipwho.is/', parse: d => (d && d.success !== false && d.latitude != null) ? { lat: d.latitude, lon: d.longitude, city: d.city || d.region || '' } : null },
+                { url: 'http://ip-api.com/json/?lang=zh-CN', parse: d => (d && d.status === 'success') ? { lat: d.lat, lon: d.lon, city: d.city || d.regionName || '' } : null },
+                { url: 'https://ipapi.co/json/', parse: d => (d && d.latitude != null) ? { lat: d.latitude, lon: d.longitude, city: d.city || d.region || '' } : null }
+            ];
+            let p = providers.shift();
+            function tryNext() {
+                if (!p) return Promise.reject(new Error('LOCATE_FAIL'));
+                return fetchJson(p.url, 6000).then(d => {
+                    const r = p.parse(d);
+                    if (r) return r;
+                    p = providers.shift();
+                    return tryNext();
+                }).catch(() => {
+                    p = providers.shift();
+                    return tryNext();
+                });
+            }
+            return tryNext();
+        }
+
+        async function getLocation() {
+            try {
+                const pos = await new Promise((resolve, reject) => {
+                    if (!navigator.geolocation) return reject(new Error('无定位能力'));
+                    navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000, maximumAge: 600000 });
+                });
+                const lat = pos.coords.latitude, lon = pos.coords.longitude;
+                let city = '';
+                try {
+                    const g = await fetchJson('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=zh', 5000);
+                    city = g.city || g.locality || g.principalSubdivision || '';
+                } catch (e) { /* 逆地理编码失败时忽略 */ }
+                return { lat: lat, lon: lon, city: city || '当前位置' };
+            } catch (e) {
+                return locateByIp();
+            }
+        }
+
+        // ---------- 渲染 ----------
+        function renderLoading(msg) {
+            currentEl.classList.add('weather-center');
+            currentEl.innerHTML = '<div class="weather-loading"><div class="weather-spinner"></div><span>' + (msg || '正在定位并获取天气...') + '</span></div>';
+            detailsEl.innerHTML = '';
+            forecastEl.innerHTML = '';
+            locText.textContent = '天气';
+            updatedText.textContent = '';
+        }
+
+        function renderError(msg) {
+            currentEl.classList.add('weather-center');
+            currentEl.innerHTML = '<div class="weather-error"><span>' + msg + '</span><button class="weather-retry" id="weatherRetryBtn">重试</button></div>';
+            detailsEl.innerHTML = '';
+            forecastEl.innerHTML = '';
+            const retry = document.getElementById('weatherRetryBtn');
+            if (retry) retry.addEventListener('click', (e) => { e.stopPropagation(); loadWeather(true); });
+        }
+
+        function render(payload) {
+            const w = payload.weather;
+            if (!w || !w.current) { renderError('天气数据异常'); return; }
+            const cur = w.current;
+            const info = wmoInfo(cur.weather_code, cur.is_day);
+            const daily = w.daily || {};
+
+            currentEl.classList.remove('weather-center');
+            locText.textContent = (payload.loc && payload.loc.city) ? payload.loc.city : '未知位置';
+            updatedText.textContent = '更新于 ' + new Date(payload.ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+            const hl = (daily.temperature_2m_max && daily.temperature_2m_min)
+                ? '<span class="weather-hl">最高 ' + fmtTemp(daily.temperature_2m_max[0]) + ' · 最低 ' + fmtTemp(daily.temperature_2m_min[0]) + '</span>'
+                : '';
+            currentEl.innerHTML =
+                '<div class="weather-current-icon">' + iconSvg(info.icon, 72) + '</div>' +
+                '<div class="weather-current-main">' +
+                    '<div class="weather-temp">' + fmtTemp(cur.temperature_2m) + '</div>' +
+                    '<div class="weather-desc">' + info.text + '</div>' + hl +
+                '</div>';
+
+            const tiles = [
+                ['体感温度', fmtTemp(cur.apparent_temperature)],
+                ['相对湿度', cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) + '%' : '--'],
+                ['风速', cur.wind_speed_10m != null ? Math.round(cur.wind_speed_10m) + ' km/h' : '--'],
+                ['风向', windDir(cur.wind_direction_10m)]
+            ];
+            detailsEl.innerHTML = tiles.map(t =>
+                '<div class="weather-tile"><div class="weather-tile-label">' + t[0] + '</div><div class="weather-tile-value">' + t[1] + '</div></div>'
+            ).join('');
+
+            if (daily.time && daily.time.length) {
+                forecastEl.innerHTML = daily.time.slice(0, 5).map((t, i) => {
+                    const di = wmoInfo(daily.weather_code[i], 1);
+                    return '<div class="weather-day" title="' + di.text + '">' +
+                        '<span class="weather-day-name">' + weekdayName(t, i) + '</span>' +
+                        iconSvg(di.icon, 26) +
+                        '<span class="weather-day-high">' + fmtTemp(daily.temperature_2m_max[i]) + '</span>' +
+                        '<span class="weather-day-low">' + fmtTemp(daily.temperature_2m_min[i]) + '</span>' +
+                    '</div>';
+                }).join('');
+            } else {
+                forecastEl.innerHTML = '';
+            }
+
+            badge.textContent = fmtTemp(cur.temperature_2m);
+            badge.classList.add('show');
+            iconSlot.innerHTML = iconSvg(info.icon, TRAY_ICON_SIZE);
+            window.currentWeatherType = info.icon;   // 供桌宠天气联动读取
+        }
+
+        // ---------- 数据加载 ----------
+        async function loadWeather(force, useGeo) {
+            if (loading) return;
+            if (useGeo === undefined) useGeo = true;
+            const cached = readCache();
+            if (!force && cached && cached.weather && Date.now() - (cached.ts || 0) < MAX_AGE) {
+                render(cached);
+                return;
+            }
+            loading = true;
+            refreshBtn.classList.add('loading');
+            renderLoading(force ? '正在刷新天气...' : '正在获取天气...');
+            try {
+                const manual = getManualLoc();
+                const loc = (manual && manual.lat != null) ? manual : (useGeo ? await getLocation() : await locateByIp());
+                const data = await fetchWeather(loc);
+                const payload = { ts: Date.now(), loc: loc, weather: data };
+                try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (e) { /* 忽略缓存写入失败 */ }
+                render(payload);
+            } catch (err) {
+                if (cached && cached.weather) {
+                    render(cached);
+                    updatedText.textContent = '更新失败，当前为缓存数据';
+                } else {
+                    renderError(err && err.message === 'LOCATE_FAIL' ? '无法自动定位，请检查网络后重试' : '天气获取失败，请检查网络后重试');
+                }
+            } finally {
+                loading = false;
+                refreshBtn.classList.remove('loading');
+            }
+        }
+
+        // ---------- 事件绑定 ----------
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const active = widget.classList.toggle('active');
+            if (active) loadWeather(false);
+        });
+
+        refreshBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            loadWeather(true);
+        });
+        if (searchBtn) searchBtn.addEventListener('click', (e) => { e.stopPropagation(); searchLocation(); });
+        if (inputEl) inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); searchLocation(); } });
+        if (autoBtn) autoBtn.addEventListener('click', (e) => { e.stopPropagation(); clearManualLoc(); loadWeather(true); });
+
+        document.addEventListener('click', (e) => {
+            if (widget.classList.contains('active') && !widget.contains(e.target) && !btn.contains(e.target)) {
+                widget.classList.remove('active');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && widget.classList.contains('active')) {
+                widget.classList.remove('active');
+            }
+        });
+
+        // 页面加载后自动静默获取（仅IP定位，不弹权限提示）
+        window.addEventListener('load', () => {
+            setTimeout(() => loadWeather(false, false), 2500);
+        });
+
+        // 打开状态下每5分钟检查一次是否需要刷新
+        setInterval(() => {
+            if (widget.classList.contains('active')) {
+                const cached = readCache();
+                if (!cached || Date.now() - (cached.ts || 0) >= MAX_AGE) loadWeather(false, false);
+            }
+        }, 5 * 60 * 1000);
+    })();
+    </script>
+
+    <!-- 开机动画与锁屏脚本 -->
+    <script>
+    (function() {
+        'use strict';
+
+        const POWER_KEY = 'lingyunPowerStateWin';
+        const bootScreen = document.getElementById('bootScreen');
+        const shutdownScreen = document.getElementById('shutdownScreen');
+        if (!bootScreen) return;
+
+        const progressBar = document.getElementById('bootProgressBar');
+        const bootStatus = document.getElementById('bootStatus');
+
+        const BOOT_MSGS = ['正在启动灵云系统...', '正在加载桌面环境...', '正在连接网络服务...', '正在初始化组件...', '即将完成...'];
+        let bootDone = false, progress = 0;
+
+        function finishBoot() {
+            if (bootDone) return;
+            bootDone = true;
+            bootScreen.classList.add('done');
+            setTimeout(() => { bootScreen.style.display = 'none'; }, 600);
+            // 标记为已开机，刷新时不再播放开机动画
+            localStorage.setItem(POWER_KEY, 'on');
+        }
+
+        // ---------- 关机 ----------
+        function shutdown() {
+            if (shutdownScreen) {
+                shutdownScreen.classList.add('active');
+            }
+            // 标记为关机状态
+            localStorage.setItem(POWER_KEY, 'off');
+            // 2秒后尝试关闭浏览器标签页
+            setTimeout(() => {
+                // 先尝试关闭窗口
+                window.open('', '_self', '');
+                window.close();
+                // 如果浏览器不允许关闭（用户手动打开的标签），显示已关机画面
+                if (shutdownScreen) {
+                    const inner = document.getElementById('shutdownInner');
+                    if (inner) {
+                        inner.innerHTML = '<div class="shutdown-off-text">已关机</div><button class="shutdown-power-on" id="shutdownPowerOn">开机</button>';
+                        const onBtn = document.getElementById('shutdownPowerOn');
+                        if (onBtn) onBtn.addEventListener('click', () => { location.reload(); });
+                    }
+                }
+            }, 2000);
+        }
+
+        const powerBtn = document.getElementById('startPowerBtn');
+        if (powerBtn) {
+            powerBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                // 关闭开始菜单
+                const sm = document.getElementById('startMenu');
+                if (sm) sm.classList.remove('active');
+                shutdown();
+            });
+        }
+
+        // ---------- 核心逻辑：根据电源状态决定是否播放开机动画 ----------
+        const powerState = localStorage.getItem(POWER_KEY);
+        if (powerState === 'on') {
+            // 之前已开机，普通刷新 → 跳过开机动画，直接进桌面
+            bootScreen.style.display = 'none';
+            return;
+        }
+
+        // powerState === 'off' 或 null（首次/清缓存后）→ 播放开机动画
+        // 模拟启动进度
+        const timer = setInterval(() => {
+            progress += Math.random() * 12 + 4;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(timer);
+                setTimeout(finishBoot, 500);
+            }
+            progressBar.style.width = progress + '%';
+            bootStatus.textContent = BOOT_MSGS[Math.min(BOOT_MSGS.length - 1, Math.floor(progress / (100 / BOOT_MSGS.length)))];
+        }, 260);
+
+        bootScreen.addEventListener('click', () => { clearInterval(timer); finishBoot(); });
+        document.addEventListener('keydown', function skipBootKey(e) {
+            if (!bootDone) { clearInterval(timer); finishBoot(); }
+            document.removeEventListener('keydown', skipBootKey);
+        });
+    })();
+    </script>
+
+    <script src="music-player.js"></script>
+
+    <!-- 桌面宠物脚本 -->
+    <script src="xiaozhi-voice.js?v=20261114e"></script>
+    <script src="pet.js?v=20261114e"></script>
+
+    <div class="confirm-dialog-overlay" id="confirmDialogOverlay" data-page-node-id="oyzrDbSkptKYgtd9NU3Fxn">
+        <div class="confirm-dialog" data-page-node-id="Q4uV7ADo3Rr5qBbfCh0Eps">
+            <div class="confirm-dialog-icon" data-page-node-id="8jy8RNgjrkAxY2dtFSSRkK">
+                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#e81123" stroke-width="2" data-page-node-id="HbGlupDnDuZIU5c0cNLXNB"><circle cx="12" cy="12" r="10" data-page-node-id="KwQxi11JbaG96HccV0GJ2E"/><line x1="12" y1="8" x2="12" y2="12" data-page-node-id="5O7DiN9I528AOvy2Mq2yj7"/><line x1="12" y1="16" x2="12.01" y2="16" data-page-node-id="AMbIcLThbHlZTiTijsNS92"/></svg>
+            </div>
+            <div class="confirm-dialog-title" data-page-node-id="8OWvVCalV2z5JJIC0S77GA">确认清除缓存</div>
+            <div class="confirm-dialog-message" data-page-node-id="VZ81v7VTh1rQTAq6x01HRQ">确定要清除所有缓存并重新加载页面吗？<br data-page-node-id="aP7O4wU5qzEi1kWdRAItxd"><br data-page-node-id="VxUoqrU2GhaGCspdbK5SwC">这将清除：<br data-page-node-id="RxLgg9sA33dftFuX0eh5ja">• AI对话记录<br data-page-node-id="SOtX2pAWM4t0U9GZ8wxRVr">• 搜索历史<br data-page-node-id="e0mFR3HBiNOsCDepcbk6ZS">• 浏览历史<br data-page-node-id="TSuSUUKio276ei1DAPoRbw">• 壁纸设置<br data-page-node-id="QfZC1E7Ct8GMkiu1Sfm766">• 主题模式<br data-page-node-id="fjQ0ogzVqUFXFuoath4Cqt">• 固定应用</div>
+            <div class="confirm-dialog-buttons" data-page-node-id="z8Irr5SGK0jsYYkmQ1ZeLM">
+                <button class="confirm-dialog-btn confirm-dialog-btn-cancel" id="confirmDialogCancel" data-page-node-id="rcoQGvA4RWwIhxIMGPAsYz">取消</button>
+                <button class="confirm-dialog-btn confirm-dialog-btn-confirm" id="confirmDialogConfirm" data-page-node-id="X7PfklZOysmndbs0mOOFyO">确认清除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 光标群重建特效 (swarm-cursors)：默认不自动播放，仅由顶部栏图标点击触发 -->
+    <script>window.__SWARM_MANUAL = true;</script>
+    <script src="swarm.js?v=20261108"></script>
+    <style>
+      .swarm-trigger { color:#1ABCFE; animation:swarmPulse 2.4s ease-in-out infinite; }
+      .swarm-trigger:hover { color:#fff; }
+      @keyframes swarmPulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+    </style>
+    <script>
+      (function () {
+        function triggerSwarm() {
+          var S = window.__swarmRebuild;
+          if (!S) { var s = document.createElement('script'); s.src = 'swarm.js?v=20261108'; document.body.appendChild(s); return; }
+          if (S.app) S.stop(false);
+          requestAnimationFrame(function () { S.start(); });
+        }
+        var el = document.getElementById('swarmTrigger');
+        if (el) el.addEventListener('click', triggerSwarm);
+      })();
+    </script>
+</body>
+</html>

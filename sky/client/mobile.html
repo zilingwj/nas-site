@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sky Voice · 移动通话</title>
+  <style>
+    /* ==================== Reset & Base ==================== */
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    :root {
+      --bg-1: #0b0f1a;
+      --bg-2: #141b2d;
+      --accent: #7c4dff;
+      --accent2: #00e5ff;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #f0f3f8;
+      --text2: #8e9eae;
+      --text3: #64748b;
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 28px;
+      --radius-xl: 40px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --chat-max-h: 55vh;
+    }
+    html, body {
+      height: 100%; overflow:hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { background: var(--bg-1); color: var(--text); }
+    .hidden { display: none !important; }
+
+    /* ==================== Animated Background ==================== */
+    .bg-canvas { position:fixed; inset:0; z-index:0; overflow:hidden; }
+    .bg-canvas::before {
+      content:''; position:absolute; inset:0;
+      background:
+        radial-gradient(ellipse 70% 50% at 20% 10%, rgba(124,77,255,0.15) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,229,255,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 60% at 50% 50%, rgba(124,77,255,0.05) 0%, transparent 60%);
+      animation: bgShift 8s ease-in-out infinite alternate;
+    }
+    .bg-canvas .orb {
+      position:absolute; border-radius:50%; filter:blur(60px); opacity:0.2;
+      animation: orbFloat 12s ease-in-out infinite alternate;
+    }
+    .bg-canvas .orb:nth-child(1) { width:300px; height:300px; background:var(--accent); top:-5%; left:-5%; }
+    .bg-canvas .orb:nth-child(2) { width:250px; height:250px; background:var(--accent2); bottom:-8%; right:-5%; animation-delay:-4s; }
+    .bg-canvas .orb:nth-child(3) { width:180px; height:180px; background:#ff6b9d; top:40%; left:60%; animation-delay:-8s; opacity:0.1; }
+    @keyframes bgShift { 0%{opacity:0.8} 100%{opacity:1} }
+    @keyframes orbFloat { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(40px,-30px) scale(1.15)} }
+
+    /* ==================== Call Screen ==================== */
+    #callScreen {
+      position:fixed; inset:0; z-index:10;
+      display:flex; flex-direction:column;
+      animation: fadeIn .35s ease-out;
+    }
+    @keyframes fadeIn { 0%{opacity:0;transform:translateY(12px)} 100%{opacity:1;transform:translateY(0)} }
+
+    /* --- Header --- */
+    .call-header {
+      padding: 12px 16px calc(6px + var(--safe-b));
+      text-align:center; position:relative; z-index:20;
+      background: linear-gradient(180deg, rgba(11,15,26,0.95) 0%, transparent 100%);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      flex-shrink:0;
+    }
+    .room-name {
+      font-size:16px; font-weight:600; color:#c8d8ff;
+      background: rgba(124,77,255,0.15);
+      border:1px solid rgba(124,77,255,0.25);
+      display:inline-flex; align-items:center; gap:5px;
+      padding:5px 14px; border-radius:var(--radius-xl);
+    }
+    .room-name svg { width:16px; height:16px; flex-shrink:0; }
+    .call-meta {
+      display:flex; align-items:center; justify-content:center; gap:14px;
+      margin-top:6px; font-size:12px; color:var(--text2);
+    }
+    .call-meta .dot {
+      display:inline-block; width:5px; height:5px; border-radius:50%;
+      background:var(--green); margin-right:3px; vertical-align:middle;
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+    @keyframes pulseDot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* --- 语音连接方式徽标（P2P / SFU） --- */
+    .voice-mode-badge {
+      display:inline-flex; align-items:center; gap:5px;
+      font-size:11px; padding:3px 10px; border-radius:999px;
+      color:var(--text2);
+      background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.1);
+      transition:all .3s;
+    }
+    .voice-mode-badge .vm-dot { width:6px; height:6px; border-radius:50%; background:var(--green); flex-shrink:0; }
+    .voice-mode-badge.is-p2p { color:#9fe8b8; }
+    .voice-mode-badge.is-sfu { color:var(--accent2); border-color:rgba(0,229,255,0.35); background:rgba(0,229,255,0.08); }
+    .voice-mode-badge.is-sfu .vm-dot { background:var(--accent2); box-shadow:0 0 8px var(--accent2); animation:pulseDot 2s ease-in-out infinite; }
+    .voice-mode-badge.is-connecting { color:#fbbf24; border-color:rgba(251,191,36,0.35); background:rgba(251,191,36,0.08); }
+    .voice-mode-badge.is-connecting .vm-dot { background:#fbbf24; animation:pulseDot 1.2s ease-in-out infinite; }
+    .voice-mode-badge.is-reconnecting { color:#fb923c; border-color:rgba(251,146,60,0.35); background:rgba(251,146,60,0.08); }
+    .voice-mode-badge.is-reconnecting .vm-dot { background:#fb923c; animation:pulseDot 0.8s ease-in-out infinite; }
+    .voice-mode-badge.is-error { color:var(--red); border-color:rgba(239,68,68,0.4); background:rgba(239,68,68,0.1); }
+    .voice-mode-badge.is-error .vm-dot { background:var(--red); }
+
+    /* --- Participants Area --- */
+    .participants-area {
+      flex:1; overflow-y:auto; overflow-x:hidden;
+      padding:8px 12px calc(100px + var(--safe-b));
+      -webkit-overflow-scrolling:touch;
+    }
+    .participants-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(145px,1fr)); gap:12px; justify-items:center; }
+
+    /* --- Participant Card --- */
+    .peer-card {
+      position:relative; display:flex; flex-direction:column; align-items:center; width:100%; max-width:220px;
+      background:rgba(255,255,255,0.06); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+      border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius-md);
+      padding:18px 10px 12px; transition:transform 0.2s, box-shadow 0.2s;
+      animation:cardIn 0.4s cubic-bezier(0.16,1,0.3,1) both; overflow:hidden;
+    }
+    .peer-card::before {
+      content:''; position:absolute; inset:0; border-radius:inherit;
+      background:radial-gradient(circle at 50% 20%, rgba(255,255,255,0.04) 0%, transparent 70%);
+      pointer-events:none;
+    }
+    .peer-card:active { transform:scale(0.97); }
+    .peer-card.speaking {
+      border-color:rgba(34,197,94,0.5);
+      box-shadow:0 0 24px rgba(34,197,94,0.15), inset 0 0 20px rgba(34,197,94,0.05);
+    }
+    .peer-card.speaking::after {
+      content:''; position:absolute; inset:-2px; border-radius:inherit;
+      border:2px solid transparent;
+      background:linear-gradient(135deg, rgba(34,197,94,0.3), transparent 40%, transparent 60%, rgba(34,197,94,0.15)) border-box;
+      -webkit-mask:linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none;
+    }
+    @keyframes cardIn { 0%{opacity:0;transform:scale(0.88) translateY(12px)} 100%{opacity:1;transform:scale(1) translateY(0)} }
+    .peer-card.leaving { animation:cardOut 0.25s ease-in both; pointer-events:none; }
+    @keyframes cardOut { 0%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(0.85) translateY(-10px)} }
+
+    .peer-avatar-wrap { position:relative; margin-bottom:8px; }
+    .color-avatar {
+      position:relative; width:72px; height:72px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:28px; font-weight:600;
+      box-shadow:0 4px 16px rgba(0,0,0,0.4); transition:box-shadow 0.3s;
+    }
+    .peer-card.speaking .color-avatar { box-shadow:0 0 0 3px rgba(34,197,94,0.4), 0 4px 20px rgba(34,197,94,0.2); }
+
+    /* VIP badge on avatar */
+    .vip-badge-avatar {
+      position:absolute; bottom:0; right:-4px; z-index:2;
+      font-size:10px; font-weight:700; padding:1px 8px; border-radius:20px;
+      border:2px solid var(--bg-1); line-height:16px; color:#fff;
+      max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+
+    .audio-ring {
+      position:absolute; inset:-6px; border-radius:50%;
+      border:2.5px solid transparent; opacity:0; transition:opacity 0.2s;
+    }
+    .peer-card.speaking .audio-ring { opacity:1; border-color:rgba(34,197,94,0.5); animation:ringPulse 1.2s ease-out infinite; }
+    @keyframes ringPulse { 0%{transform:scale(1);opacity:0.6} 100%{transform:scale(1.25);opacity:0} }
+
+    .peer-info { text-align:center; width:100%; }
+    .peer-name { font-size:13px; font-weight:600; color:var(--text); word-break:break-all; line-height:1.3; }
+    .peer-name .self-tag { font-size:10px; font-weight:400; color:var(--text2); margin-left:3px; }
+    .peer-badges {
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+      gap:3px; margin-top:4px; min-height:18px;
+    }
+    .mute-badge {
+      display:inline-flex; align-items:center; gap:2px;
+      background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.3);
+      color:#f87171; padding:1px 8px; border-radius:20px; font-size:10px; font-weight:500;
+    }
+    .mute-badge svg { width:10px; height:10px; }
+    .vip-badge-card {
+      font-size:9px; font-weight:600; padding:1px 8px; border-radius:20px; color:#fff; line-height:16px;
+    }
+
+    .waveform-wrap {
+      display:flex; align-items:center; justify-content:center;
+      gap:2.5px; height:18px; margin-top:6px;
+    }
+    .wave-bar { width:3px; height:3px; border-radius:2px; background:linear-gradient(180deg,#6366f1,#8b5cf6); transition:height 0.06s ease; will-change:height; }
+    .waveform-wrap.muted .wave-bar { background:#4b5563; opacity:0.3; }
+    .waveform-wrap.speaking .wave-bar { background:linear-gradient(180deg,#22c55e,#16a34a); box-shadow:0 0 4px rgba(34,197,94,0.5); }
+
+    .empty-state { text-align:center; padding:40px 20px; color:var(--text2); font-size:14px; }
+    .empty-state svg { width:44px; height:44px; opacity:0.3; margin-bottom:10px; }
+
+    /* ==================== Bottom Controls ==================== */
+    .call-controls {
+      position:fixed; bottom:0; left:0; right:0; z-index:50;
+      padding:12px 16px calc(16px + var(--safe-b));
+      background:linear-gradient(0deg, rgba(11,15,26,0.95) 60%, transparent 100%);
+      pointer-events:none;
+    }
+    .controls-inner {
+      display:flex; align-items:center; justify-content:center;
+      gap:20px;
+      background:rgba(255,255,255,0.07); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+      border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius-xl);
+      padding:10px 18px; pointer-events:auto;
+      box-shadow:0 4px 32px rgba(0,0,0,0.4);
+      max-width:340px; margin:0 auto;
+    }
+    .ctrl-btn {
+      position:relative;
+      background:rgba(255,255,255,0.08); border:none;
+      width:46px; height:46px; border-radius:50%;
+      cursor:pointer; color:white;
+      display:flex; align-items:center; justify-content:center;
+      transition:background 0.15s, transform 0.12s; flex-shrink:0;
+    }
+    .ctrl-btn:active { transform:scale(0.9); background:rgba(255,255,255,0.15); }
+    .ctrl-btn svg { width:22px; height:22px; }
+    .ctrl-btn .ctrl-label {
+      position:absolute; bottom:-16px; left:50%; transform:translateX(-50%);
+      font-size:9px; color:var(--text3); white-space:nowrap;
+    }
+    .hangup-btn {
+      width:50px; height:50px;
+      background:linear-gradient(135deg,#ef4444,#dc2626);
+      box-shadow:0 4px 16px rgba(239,68,68,0.35);
+    }
+    .hangup-btn:active { background:linear-gradient(135deg,#dc2626,#b91c1c); }
+    .ctrl-btn.mic-off { background:rgba(239,68,68,0.2); }
+    .ctrl-btn.mic-off svg { color:#f87171; }
+    .ctrl-btn .ripple {
+      position:absolute; inset:0; border-radius:50%;
+      border:2px solid rgba(255,255,255,0.15);
+      animation:rippleOut 0.5s ease-out forwards;
+    }
+    @keyframes rippleOut { 0%{transform:scale(0.8);opacity:0.6} 100%{transform:scale(1.6);opacity:0} }
+
+    /* ==================== Audio Control Popup ==================== */
+    .audio-popup-overlay {
+      position:fixed; inset:0; z-index:60;
+      background:rgba(0,0,0,0.4);
+      display:none; align-items:flex-end; justify-content:center;
+    }
+    .audio-popup-overlay.active { display:flex; }
+    .audio-popup {
+      position:relative;
+      width:100%; max-width:400px;
+      background:rgba(20,27,45,0.96); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+      border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+      border:1px solid rgba(255,255,255,0.08);
+      border-bottom:none;
+      padding:20px 20px calc(20px + var(--safe-b));
+      animation:slideUp 0.3s ease-out;
+      max-height:70vh; overflow-y:auto;
+    }
+    @keyframes slideUp { 0%{transform:translateY(100%)} 100%{transform:translateY(0)} }
+    .audio-popup .popup-handle {
+      width:36px; height:4px; border-radius:2px; background:rgba(255,255,255,0.15);
+      margin:0 auto 16px;
+    }
+    .audio-popup .popup-title { font-size:15px; font-weight:600; margin-bottom:14px; color:var(--text); }
+    .audio-popup .popup-close {
+      position:absolute; top:14px; right:14px;
+      width:30px; height:30px; border:none; border-radius:50%;
+      background:rgba(255,255,255,0.1); color:var(--text);
+      font-size:14px; line-height:1; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .audio-popup .popup-close:active { background:rgba(255,255,255,0.22); }
+    .audio-popup .popup-section { margin-bottom:16px; }
+    .audio-popup .popup-section-title { font-size:12px; color:var(--text3); margin-bottom:8px; font-weight:500; }
+    .audio-popup .popup-item {
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; border-radius:var(--radius-sm);
+      cursor:pointer; transition:background 0.15s;
+      font-size:13px; color:var(--text);
+    }
+    .audio-popup .popup-item:active { background:rgba(255,255,255,0.06); }
+    .audio-popup .popup-item.active { background:rgba(124,77,255,0.15); color:var(--accent2); }
+    .audio-popup .popup-item svg { width:18px; height:18px; flex-shrink:0; }
+    .audio-popup .popup-item .popup-check { margin-left:auto; color:var(--accent2); font-size:14px; }
+    .audio-popup .popup-divider { height:1px; background:rgba(255,255,255,0.06); margin:8px 0; }
+
+    /* ==================== Chat Overlay ==================== */
+    .chat-overlay {
+      position:fixed; inset:0; z-index:40;
+      display:none; flex-direction:column;
+      background:rgba(0,0,0,0.35);
+    }
+    .chat-overlay.active { display:flex; }
+    .chat-backdrop { flex:1; }
+    .chat-sheet {
+      background:rgba(15,20,35,0.97); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+      border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+      border:1px solid rgba(255,255,255,0.06);
+      border-bottom:none;
+      max-height:var(--chat-max-h); min-height:200px;
+      display:flex; flex-direction:column;
+      animation:slideUp 0.3s ease-out;
+    }
+    .chat-sheet .chat-handle {
+      width:36px; height:4px; border-radius:2px; background:rgba(255,255,255,0.15);
+      margin:10px auto 4px;
+    }
+    .chat-sheet .chat-header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:4px 16px 8px; flex-shrink:0;
+    }
+    .chat-sheet .chat-header-title { font-size:15px; font-weight:600; color:var(--text); }
+    .chat-sheet .chat-header-close {
+      background:none; border:none; color:var(--text3); font-size:20px; cursor:pointer; padding:4px;
+    }
+    .chat-messages-wrap {
+      flex:1; overflow-y:auto; padding:4px 14px; min-height:0;
+      -webkit-overflow-scrolling:touch;
+    }
+    .chat-message {
+      padding:6px 0; line-height:1.5; font-size:13px; animation:fadeIn .15s ease-out;
+    }
+    .chat-message.system-msg .msg-text { color:var(--text3); font-style:italic; }
+    .chat-message .msg-nickname {
+      display:inline-flex; align-items:center; gap:4px;
+      font-size:12px; color:var(--text2); margin-right:6px;
+    }
+    .chat-message .msg-nickname .badge {
+      display:inline-block; font-size:9px; font-weight:600; padding:0 6px;
+      border-radius:10px; line-height:16px; color:#fff;
+    }
+    .chat-message .msg-nickname .badge.level { background:rgba(255,255,255,0.12); color:var(--text2); }
+    .chat-message .msg-nickname .badge.owner { background:rgba(251,191,36,0.2); color:#fbbf24; }
+    .chat-message .msg-nickname .badge.admin { background:rgba(96,165,250,0.2); color:#60a5fa; }
+    .chat-message .msg-nickname .badge.vip { color:#fff; }
+    .chat-message .msg-text { color:var(--text); word-break:break-word; display:inline; }
+    .chat-message .msg-text img.emoji { width:20px; height:20px; vertical-align:middle; margin:0 1px; }
+    .chat-message.me .msg-text { color:#a5b4fc; }
+    .chat-message.private-msg .msg-text { color:#fbbf24; }
+
+    .chat-input-row {
+      display:flex; align-items:center; gap:8px;
+      padding:8px 12px 12px; border-top:1px solid rgba(255,255,255,0.06); flex-shrink:0;
+    }
+    .chat-emoji-btn {
+      width:36px; height:36px; border-radius:50%;
+      background:rgba(255,255,255,0.06); border:none; color:var(--text2);
+      display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px; flex-shrink:0;
+    }
+    .chat-emoji-btn:active { background:rgba(255,255,255,0.12); }
+    .chat-input {
+      flex:1; padding:10px 14px; font-size:14px;
+      background:rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.1); border-radius:var(--radius-xl);
+      color:white; outline:none; min-width:0;
+    }
+    .chat-input:focus { border-color:var(--accent); }
+    .chat-input::placeholder { color:var(--text3); }
+    .chat-send-btn {
+      padding:10px 18px; font-size:13px; font-weight:600;
+      background:linear-gradient(135deg,var(--accent),#6a3de8);
+      border:none; border-radius:var(--radius-xl); color:white; cursor:pointer;
+      flex-shrink:0; transition:opacity 0.15s;
+    }
+    .chat-send-btn:active { opacity:0.8; }
+
+    /* Emoji picker inline */
+    .chat-emoji-grid {
+      display:none; padding:8px 10px; border-top:1px solid rgba(255,255,255,0.06);
+      background:rgba(0,0,0,0.2); overflow-y:auto; max-height:160px;
+    }
+    .chat-emoji-grid.active { display:block; }
+    .chat-emoji-grid .emoji-tabs { display:flex; gap:4px; margin-bottom:6px; }
+    .chat-emoji-grid .emoji-tab {
+      font-size:11px; padding:4px 10px; border-radius:20px;
+      background:rgba(255,255,255,0.05); border:none; color:var(--text3); cursor:pointer;
+    }
+    .chat-emoji-grid .emoji-tab.active { background:rgba(124,77,255,0.2); color:var(--accent2); }
+    .chat-emoji-grid .emoji-items { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; }
+    .chat-emoji-grid .emoji-items img {
+      width:28px; height:28px; cursor:pointer; border-radius:4px;
+      transition:transform 0.1s; image-rendering:pixelated;
+    }
+    .chat-emoji-grid .emoji-items img:active { transform:scale(1.2); }
+
+    /* ==================== Join Screen ==================== */
+    #joinScreen {
+      position:fixed; inset:0; z-index:5;
+      display:flex; align-items:center; justify-content:center;
+      padding:24px; background:var(--bg-1);
+    }
+    .join-panel { position:relative; z-index:1; text-align:center; width:100%; max-width:340px; }
+    .join-logo {
+      width:80px; height:80px; margin:0 auto 20px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      border-radius:24px; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 8px 32px rgba(124,77,255,0.3);
+    }
+    .join-logo svg { width:44px; height:44px; color:white; }
+    .join-title { font-size:24px; font-weight:700; color:#fff; margin-bottom:6px; letter-spacing:-0.5px; }
+    .join-sub { font-size:14px; color:var(--text2); margin-bottom:32px; }
+    .room-input {
+      width:100%; padding:14px 20px; font-size:17px;
+      background:rgba(255,255,255,0.07); backdrop-filter:blur(8px);
+      border:1px solid rgba(255,255,255,0.15); border-radius:var(--radius-xl);
+      color:white; text-align:center; outline:none; transition:border-color 0.2s;
+    }
+    .room-input:focus { border-color:var(--accent); }
+    .room-input::placeholder { color:#5a6a7e; }
+    .join-btn {
+      width:100%; margin-top:16px;
+      background:linear-gradient(135deg,var(--accent),#6a3de8);
+      padding:14px; border:none; border-radius:var(--radius-xl);
+      font-size:17px; font-weight:600; color:white; cursor:pointer;
+      transition:transform 0.12s, box-shadow 0.2s;
+      box-shadow:0 4px 20px rgba(124,77,255,0.3);
+    }
+    .join-btn:active { transform:scale(0.97); }
+    .join-btn:disabled { opacity:0.5; transform:none; box-shadow:none; }
+    .error-msg { color:#f87171; margin-top:16px; font-size:14px; min-height:20px; }
+
+    /* 仅邀请链接进入：无 ?room= 时隐藏自由输入框 */
+    #joinScreen.invite-only .room-input,
+    #joinScreen.invite-only .join-btn,
+    #joinScreen.invite-only .join-sub,
+    #joinScreen.invite-only .error-msg { display:none !important; }
+    .join-notice { display:none; margin-top:24px; }
+    #joinScreen.invite-only .join-notice { display:block; }
+    .join-notice p { color:var(--text2); font-size:14px; line-height:1.7; }
+    .lobby-link {
+      display:inline-block; margin-top:18px; color:var(--accent2); font-size:14px;
+      text-decoration:none; padding:10px 22px;
+      border:1px solid rgba(0,229,255,0.3); border-radius:var(--radius-xl);
+      transition:background 0.15s;
+    }
+    .lobby-link:active { background:rgba(0,229,255,0.1); }
+
+    /* Toast */
+    .toast {
+      position:fixed; bottom:calc(90px + var(--safe-b)); left:20px; right:20px;
+      background:rgba(0,0,0,0.85); backdrop-filter:blur(12px);
+      color:white; padding:10px 14px; border-radius:var(--radius-sm);
+      text-align:center; z-index:1000; font-size:13px;
+      animation:toastIn 0.25s ease-out;
+    }
+    @keyframes toastIn { 0%{opacity:0;transform:translateY(20px)} 100%{opacity:1;transform:translateY(0)} }
+
+    /* Scrollbar */
+    .participants-area::-webkit-scrollbar,
+    .chat-messages-wrap::-webkit-scrollbar,
+    .audio-popup::-webkit-scrollbar { width:3px; }
+    .participants-area::-webkit-scrollbar-track,
+    .chat-messages-wrap::-webkit-scrollbar-track,
+    .audio-popup::-webkit-scrollbar-track { background:transparent; }
+    .participants-area::-webkit-scrollbar-thumb,
+    .chat-messages-wrap::-webkit-scrollbar-thumb,
+    .audio-popup::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.15); border-radius:3px; }
+
+    /* ==================== 屏幕共享横屏观看 ==================== */
+    /* 提示横幅：有人共享屏幕时出现，点击横屏观看 */
+    #screenShareBanner {
+      position:fixed; top:calc(env(safe-area-inset-top,0px) + 76px); left:50%;
+      transform:translateX(-50%); z-index:70;
+      display:flex; align-items:center; gap:10px;
+      background:linear-gradient(135deg, rgba(124,77,255,0.95), rgba(0,229,255,0.85));
+      padding:8px 10px 8px 14px; border-radius:30px;
+      box-shadow:0 6px 24px rgba(124,77,255,0.4);
+      max-width:92vw; animation:bannerIn .3s ease-out;
+    }
+    #screenShareBanner.hidden { display:none !important; }
+    @keyframes bannerIn { 0%{opacity:0;transform:translate(-50%,-12px)} 100%{opacity:1;transform:translate(-50%,0)} }
+    .ss-banner-icon { font-size:18px; flex-shrink:0; }
+    .ss-banner-text { font-size:13px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ss-watch-btn {
+      background:#fff; color:#5b21b6; border:none; font-size:13px; font-weight:600;
+      padding:8px 16px; border-radius:20px; cursor:pointer; flex-shrink:0;
+      transition:transform 0.12s;
+    }
+    .ss-watch-btn:active { transform:scale(0.94); }
+
+    /* 横屏观看全屏层 */
+    #screenShareViewer {
+      position:fixed; inset:0; background:#000; z-index:9000;
+      display:flex; align-items:center; justify-content:center;
+    }
+    #screenShareViewer.hidden { display:none !important; }
+    #screenShareViewer .viewer-rotate {
+      width:100%; height:100%;
+      display:flex; align-items:center; justify-content:center;
+      transform:none;
+    }
+    /* 竖屏持机时，强制把内容旋转为横屏填充屏幕 */
+    #screenShareViewer.force-rotate .viewer-rotate {
+      width:100vh; height:100vw;
+      transform:rotate(90deg); transform-origin:center center;
+    }
+    #screenShareVideo {
+      width:100%; height:100%; object-fit:cover; background:#000;
+    }
+    .viewer-controls {
+      position:absolute; top:calc(env(safe-area-inset-top,0px) + 12px); left:50%;
+      transform:translateX(-50%); z-index:9001;
+      display:flex; align-items:center; gap:12px;
+      background:rgba(0,0,0,0.5); padding:8px 14px; border-radius:30px;
+      backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+      max-width:92vw;
+    }
+    .viewer-title { font-size:13px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ss-exit-btn {
+      background:rgba(239,68,68,0.9); border:none; color:#fff;
+      font-size:13px; padding:8px 14px; border-radius:20px; cursor:pointer; flex-shrink:0;
+    }
+    .ss-exit-btn:active { transform:scale(0.94); }
+    .ss-fit-btn {
+      background:rgba(124,77,255,0.9); border:none; color:#fff;
+      font-size:13px; padding:8px 14px; border-radius:20px; cursor:pointer; flex-shrink:0;
+    }
+    .ss-fit-btn:active { transform:scale(0.94); }
+
+  </style>
+</head>
+<body>
+  <!-- Background -->
+  <div class="bg-canvas" aria-hidden="true">
+    <div class="orb"></div><div class="orb"></div><div class="orb"></div>
+  </div>
+
+  <!-- ==================== Join Screen ==================== -->
+  <div id="joinScreen">
+    <div class="join-panel">
+      <div class="join-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+      </div>
+      <div class="join-title">Sky Voice</div>
+      <div class="join-sub">输入房间号，开始畅聊</div>
+      <input type="text" id="roomIdInput" class="room-input" placeholder="输入房间号" maxlength="20" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
+      <button id="joinBtn" class="join-btn">加入通话</button>
+      <div id="joinError" class="error-msg"></div>
+      <div id="joinNotice" class="join-notice">
+        <p>请通过邀请链接加入房间<br>直接访问无法创建或进入房间</p>
+        <a href="#" id="lobbyLink" class="lobby-link">返回大厅</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Call Screen ==================== -->
+  <div id="callScreen" class="hidden">
+    <div class="call-header">
+      <div class="room-name">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+        <span id="callRoomName">--</span>
+      </div>
+      <div class="call-meta">
+        <span><span class="dot"></span>已连接</span>
+        <span id="peerCountDisplay">0 人在线</span>
+        <span id="voiceModeBadge" class="voice-mode-badge is-p2p" title="当前语音通道：P2P 设备直连"><span class="vm-dot"></span><span id="voiceModeText">P2P 直连</span></span>
+      </div>
+    </div>
+
+    <div class="participants-area" id="participantsArea">
+      <div class="participants-grid" id="participantsList"></div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="call-controls">
+      <div class="controls-inner">
+        <button id="chatToggleBtn" class="ctrl-btn" onclick="toggleChat()" aria-label="聊天">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="ctrl-label">聊天</span>
+        </button>
+        <button id="audioCtrlBtn" class="ctrl-btn" onclick="toggleAudioPopup()" aria-label="声音控制">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <span class="ctrl-label">声音</span>
+        </button>
+        <button id="muteBtn" class="ctrl-btn" aria-label="麦克风">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+          <span class="ctrl-label">麦克风</span>
+        </button>
+        <button id="hangupBtn" class="ctrl-btn hangup-btn" aria-label="挂断">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <span class="ctrl-label">挂断</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 屏幕共享横屏观看 ==================== -->
+  <!-- 提示横幅：有人共享屏幕时出现，点击可横屏观看 -->
+  <div id="screenShareBanner" class="hidden">
+    <div class="ss-banner-icon">🖥️</div>
+    <div class="ss-banner-text"><span id="ssSharerName">有人</span> 正在共享屏幕</div>
+    <button id="ssWatchBtn" class="ss-watch-btn">横屏观看</button>
+  </div>
+
+  <!-- 横屏观看全屏层 -->
+  <div id="screenShareViewer" class="hidden">
+    <div class="viewer-rotate">
+      <video id="screenShareVideo" autoplay muted playsinline webkit-playsinline></video>
+    </div>
+    <div class="viewer-controls">
+      <div class="viewer-title">🖥️ <span id="viewerSharerName">有人</span> 的屏幕</div>
+      <button id="ssFitBtn" class="ss-fit-btn">填充</button>
+      <button id="ssExitBtn" class="ss-exit-btn">✕ 退出横屏</button>
+    </div>
+  </div>
+
+  <!-- ==================== Chat Overlay ==================== -->
+  <div class="chat-overlay" id="chatOverlay">
+    <div class="chat-backdrop" onclick="toggleChat()"></div>
+    <div class="chat-sheet">
+      <div class="chat-handle"></div>
+      <div class="chat-header">
+        <span class="chat-header-title">聊天</span>
+        <button class="chat-header-close" onclick="toggleChat()">✕</button>
+      </div>
+      <div class="chat-messages-wrap" id="chatMessagesWrap">
+        <div id="chatMessages"></div>
+      </div>
+      <!-- Emoji grid -->
+      <div class="chat-emoji-grid" id="emojiGrid"></div>
+      <div class="chat-input-row">
+        <button class="chat-emoji-btn" id="emojiToggleBtn" onclick="toggleChatEmoji()">😀</button>
+        <button type="button" class="chat-image-btn" onclick="openChatImagePicker()" title="发送图片" aria-label="发送图片"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+        <input type="text" class="chat-input" id="chatInput" placeholder="发送消息..." maxlength="200" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
+        <button class="chat-send-btn" onclick="sendChat()">发送</button>
+        <input type="file" id="chatImageInput" accept="image/*" style="display:none" onchange="handleChatImageSelect(event)">
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Audio Control Popup ==================== -->
+  <div class="audio-popup-overlay" id="audioPopupOverlay">
+    <div class="audio-popup" onclick="event.stopPropagation()">
+      <div class="popup-handle"></div>
+      <div class="popup-title">声音控制
+        <button class="popup-close" onclick="toggleAudioPopup()">✕</button>
+      </div>
+
+      <!-- Mute toggle -->
+      <div class="popup-section">
+        <div class="popup-item" id="popupMuteItem" onclick="toggleMute(); renderAudioPopup();">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <span id="popupMuteLabel">静音</span>
+        </div>
+      </div>
+
+      <div class="popup-divider"></div>
+
+      <!-- Microphone selection -->
+      <div class="popup-section">
+        <div class="popup-section-title">选择麦克风</div>
+        <div id="popupMicList"></div>
+      </div>
+
+      <div class="popup-divider"></div>
+
+      <!-- Voice effects -->
+      <div class="popup-section">
+        <div class="popup-section-title">语音变声</div>
+        <div id="popupEffectsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/sky/js/vendor/livekit-client.umd.js?v=2.22.3"></script>
+  <script src="/sky/js/voice-sfu.js?v=20260915g"></script>
+  <script src="/sky/js/sky-dialog.js"></script>
+  <script src="/sky/js/effects-player.js"></script>
+  <script src="/sky/js/voice-effects.js?v=20260915c"></script>
+  <script>
+    // ==================== 跳转到大厅 ====================
+    const LOBBY_URL = 'https://lydn.qzz.io:72/sky/';
+    function redirectToLobby() { window.location.href = LOBBY_URL; }
+
+    // ==================== 彩色头像配置 ====================
+    const AVATAR_COLORS = [
+      '#FF6B6B','#4ECDC4','#FFE66D','#A8E6CF','#FF8C94',
+      '#C7CEE6','#B5EAD7','#FFDAC1','#E2F0CB','#FFB7B2',
+      '#B5F2E8','#FFC3A0','#D4A5A5','#9ED9CC','#FFABAB',
+      '#A0E7E5','#FFA07A','#98D8C8','#F7C5A8','#C5E0D4'
+    ];
+    function getColorIndex(str) {
+      let h=0; for(let i=0;i<str.length;i++){h=((h<<5)-h)+str.charCodeAt(i);h|=0}
+      return Math.abs(h)%AVATAR_COLORS.length;
+    }
+    function getAvatarText(n) { if(!n) return '?'; let t=n.slice(0,2); return /^[A-Za-z]+$/.test(t)&&t.length>=2?t[0].toUpperCase():t.toUpperCase(); }
+
+    // ==================== TURN/STUN 服务器配置 ====================
+    const ICE_SERVERS = [
+      { urls: 'stun:lydn.qzz.io:3478' },
+      { urls: 'turn:lydn.qzz.io:3478', username:'1111', credential:'1111' },
+      { urls: 'turn:lydn.qzz.io:3478?transport=tcp', username:'1111', credential:'1111' }
+    ];
+    const WS_URL = (()=>{const p=location.protocol==='https:'?'wss:':'ws:';return p+'//'+location.host+'/ws/'})();
+
+    // ==================== 游客登录 ====================
+    async function guestLogin() {
+      var token = localStorage.getItem('skyToken');
+      if (token) {
+        try {
+          var checkRes = await fetch((window.API_BASE || '/sky/api') + '/vip/me', {
+            headers: { 'Authorization': 'Bearer ' + token }
+          });
+          var checkJson = await checkRes.json();
+          if (checkJson.code === 200) return;
+        } catch(e) { /* ignore */ }
+        localStorage.removeItem('skyToken');
+        token = null;
+      }
+      if (!token) {
+        try {
+          var response = await fetch((window.API_BASE || '/sky/api') + '/auth/guest-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nickname: nickname })
+          });
+          var res = await response.json();
+          if (res.code === 200 && res.data && res.data.token) {
+            localStorage.setItem('skyToken', res.data.token);
+            console.log('Guest login success');
+          }
+        } catch(e) {
+          console.error('Guest login failed:', e);
+        }
+      }
+    }
+
+    // ==================== 全局变量 ====================
+    let ws=null, myId=null, roomId=null, isMuted=false, localStream=null;
+    // 语音连接方式：'p2p' 原有 P2P 直连（默认，逻辑不变）/ 'sfu' LiveKit 服务器转发（见 voice-sfu.js）
+    // 由服务端 joined.roomInfo.mediaMode 决定，管理员可经 media_mode_changed 消息运行时切换
+    let mediaMode='p2p', sfuState='disconnected';
+    let nickname=localStorage.getItem('skyNickname')||"旅人"+Math.floor(Math.random()*1000);
+    let pcs=new Map(), peersData=new Map(), heartbeatInterval=null, reconnectingPeer=new Set();
+    const volumeAnalysers=new Map();
+    let chatMessages=[], chatOpen=false, hasUnreadChat=false;
+    // VIP levels
+    let vipLevelColorMap={}, vipLevelNameMap={};
+    // 屏幕共享（观看端）
+    let screenShareActive=false, currentScreenSharerId=null, screenViewOpen=false;
+    let screenFitMode='cover'; // 'cover'=填充屏幕(自适应大小，无黑边) | 'contain'=完整显示(可能留黑边)
+    const screenPCs=new Map();
+    const remoteScreenStreams=new Map();
+
+    // DOM
+    const joinScreen=document.getElementById('joinScreen');
+    const callScreen=document.getElementById('callScreen');
+    const roomIdInput=document.getElementById('roomIdInput');
+    const joinBtn=document.getElementById('joinBtn');
+    const joinError=document.getElementById('joinError');
+    const callRoomNameSpan=document.getElementById('callRoomName');
+    const peerCountSpan=document.getElementById('peerCountDisplay');
+    const participantsDiv=document.getElementById('participantsList');
+    const muteBtn=document.getElementById('muteBtn');
+    const hangupBtn=document.getElementById('hangupBtn');
+    const chatOverlay=document.getElementById('chatOverlay');
+    const chatMessagesDiv=document.getElementById('chatMessages');
+    const chatInput=document.getElementById('chatInput');
+    const audioPopupOverlay=document.getElementById('audioPopupOverlay');
+
+    // ==================== 头像系统（与桌面端一致） ====================
+    var avatarLevelMap = {};
+    var avatarLevels = {};
+    var avatarConfigLoaded = false;
+
+    function loadAvatarConfig() {
+      var token = localStorage.getItem('skyToken');
+      console.log('loadAvatarConfig: token exists:', !!token);
+      fetch((window.API_BASE || '/sky/api') + '/avatars/config', {
+        headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        console.log('avatar config result:', res);
+        if (res.code === 200 && res.data && res.data.avatarLevels) {
+          avatarLevels = res.data.avatarLevels;
+          avatarLevelMap = res.data.avatarLevelMap || {};
+          console.log('avatarLevelMap loaded, keys:', Object.keys(avatarLevelMap).length);
+        }
+      })
+      .catch(function(err) {
+        console.error('avatar config error:', err);
+      })
+      .finally(function() {
+        avatarConfigLoaded = true;
+        console.log('avatarConfigLoaded:', avatarConfigLoaded);
+        if (typeof renderParticipants === 'function') {
+          renderParticipants();
+        }
+      });
+    }
+    loadAvatarConfig();
+
+    window.getAvatarUrl = function(avatarId) {
+      if (!avatarId) return '';
+      var level = avatarLevelMap[avatarId];
+      if (level === undefined || level === null) level = 1;
+      var url = '/sky/server/face/' + level + '/' + avatarId + '.bmp';
+      console.log('getAvatarUrl:', avatarId, '->', url, 'levelMap:', avatarLevelMap[avatarId]);
+      return url;
+    };
+
+    const fallbackIconNames = ['candle', 'star', 'butterfly', 'sparkle'];
+    function handleAvatarError(imgEl, iconName, size) {
+      if (!imgEl) return;
+      var avatarId = imgEl.getAttribute('data-avatar-id');
+      if (avatarId) {
+        var levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        var currentLevel = parseInt(imgEl.getAttribute('data-avatar-level') || '1');
+        var currentIndex = levels.indexOf(currentLevel);
+        var nextIndex = (currentIndex + 1) % levels.length;
+        var nextLevel = levels[nextIndex];
+        if (nextLevel !== currentLevel) {
+          var newUrl = '/sky/server/face/' + nextLevel + '/' + avatarId + '.bmp';
+          console.log('Avatar error, retrying:', avatarId, 'level:', nextLevel, 'url:', newUrl);
+          imgEl.setAttribute('data-avatar-level', nextLevel);
+          imgEl.src = newUrl;
+          return;
+        }
+      }
+      var iconSize = size || 22;
+      var iconSvg = getFallbackIcon(iconName, iconSize);
+      var parent = imgEl.parentNode;
+      if (parent) {
+        parent.innerHTML = iconSvg;
+      }
+    }
+
+    function getFallbackIcon(name, size) {
+      var icons = {
+        candle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:'+size+'px;height:'+size+'px;color:rgba(255,255,255,0.6);"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 5-4 6.5S5 13 5 15a7 7 0 0 0 7 7z"/><path d="M12 2v5"/></svg>',
+        star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:'+size+'px;height:'+size+'px;color:rgba(255,255,255,0.6);"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        butterfly: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:'+size+'px;height:'+size+'px;color:rgba(255,255,255,0.6);"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M12 22a3 3 0 0 1-3-3v-7a3 3 0 0 1 6 0v7a3 3 0 0 1-3 3z"/><line x1="12" y1="5" x2="12" y2="19"/></svg>',
+        sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:'+size+'px;height:'+size+'px;color:rgba(255,255,255,0.6);"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>'
+      };
+      return icons[name] || icons.star;
+    }
+
+    // ==================== VIP等级配置加载 ====================
+    function loadVipLevelConfigs() {
+      var h={}; var t=localStorage.getItem('skyToken');
+      if(t) h['Authorization']='Bearer '+t;
+      fetch((window.API_BASE||'/sky/api')+'/vip/levels',{headers:h})
+        .then(function(r){return r.json()})
+        .then(function(res){
+          if(res.code===200&&Array.isArray(res.data)){
+            res.data.forEach(function(lv){
+              if(lv.is_active!==false){ vipLevelColorMap[lv.level]=lv.color||'#94a3b8'; vipLevelNameMap[lv.level]=lv.name||'普通玩家'; }
+            });
+          }
+        }).catch(function(){});
+    }
+
+    // ==================== 获取用户VIP信息 ====================
+    function loadMyVipInfo() {
+      return new Promise(function(resolve) {
+        var token = localStorage.getItem('skyToken');
+        if (!token) { resolve(); return; }
+        fetch((window.API_BASE || '/sky/api') + '/vip/me', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res.code === 200 && res.data) {
+            window._myVipLevel = res.data.level || res.data.vipLevel || res.data.vip_level || 0;
+            window._myVipTitle = res.data.levelInfo ? (res.data.levelInfo.name || '') : (res.data.vipTitle || '');
+            if (typeof renderParticipants === 'function') renderParticipants();
+          }
+          resolve();
+        })
+        .catch(function() { resolve(); });
+      });
+    }
+
+    // ==================== 辅助函数 ====================
+    function showError(m){ joinError.innerText=m; setTimeout(()=>{if(joinError)joinError.innerText='';},3000); }
+    function showToast(msg,duration=2000){
+      const e=document.querySelector('.toast'); if(e) e.remove();
+      const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+      document.body.appendChild(t); setTimeout(()=>{if(t.parentNode)t.remove();},duration);
+    }
+    function generateId(){ return Date.now()+'-'+Math.random().toString(36).substr(2,8); }
+    function escapeHtml(s){ if(!s)return ''; return s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]))||''; }
+    function send(msg){ if(ws&&ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify(msg)); }
+
+    // ==================== Emoji渲染 ====================
+    function renderEmoticons(text) {
+      // Convert /CODE pattern to emoji images
+      var EMOTIONS = window._EMOTIONS || [];
+      return text.replace(/\/[A-Za-z0-9:;!@#$%^&*()_+=\-\\|'"?.,<>~`]{1,6}/g, function(code) {
+        var em = EMOTIONS.find(function(e){ return e.c === code; });
+        if (em) return '<img class="emoji" src="/sky/Emotions/'+em.f+'" alt="'+em.n+'">';
+        return code;
+      });
+    }
+
+    // ==================== 音频设备 & 变声 ====================
+    window.audioDevices = [];
+    window.selectedAudioDeviceId = '';
+
+    async function enumerateAudioDevices() {
+      try {
+        await navigator.mediaDevices.getUserMedia({audio:true});
+        var devices = await navigator.mediaDevices.enumerateDevices();
+        window.audioDevices = devices.filter(function(d){ return d.kind==='audioinput'; });
+        if (!window.selectedAudioDeviceId && window.audioDevices.length>0) {
+          window.selectedAudioDeviceId = window.audioDevices[0].deviceId;
+        }
+        if (typeof renderAudioPopup === 'function') renderAudioPopup();
+      } catch(e){ window.audioDevices=[]; }
+    }
+
+    async function switchAudioDevice(deviceId) {
+      window.selectedAudioDeviceId = deviceId;
+      try {
+        var newStream = await navigator.mediaDevices.getUserMedia({
+          audio: { deviceId:{exact:deviceId}, echoCancellation:true, noiseSuppression:true, sampleRate:48000 },
+          video: false
+        });
+        var newTrack = newStream.getAudioTracks()[0];
+        if (!newTrack) throw new Error('no track');
+        if (localStream) {
+          var oldTrack = localStream.getAudioTracks()[0];
+          if (oldTrack) { oldTrack.stop(); localStream.removeTrack(oldTrack); }
+          localStream.addTrack(newTrack);
+        } else { localStream = newStream; }
+        if (isMuted) newTrack.enabled = false;
+        // SFU 模式：把新麦克风轨道替换发布到 LiveKit
+        if (mediaMode==='sfu' && window.SkySfu) { try{ SkySfu.replaceAudioTrack(newTrack); SkySfu.setMuted(isMuted); }catch(e){} }
+        // Update peer connections
+        if (pcs && pcs.forEach) {
+          for (let [pid, pc] of pcs.entries()) {
+            var sender = pc.getSenders().find(function(s){ return s.track && s.track.kind==='audio'; });
+            if (sender) { try{ await sender.replaceTrack(newTrack); }catch(e){} }
+            else { pc.addTrack(newTrack, localStream); }
+          }
+        }
+        renderAudioPopup();
+      } catch(e){ showToast('切换麦克风失败'); }
+    }
+
+    // Voice effects (global from voice-effects.js)
+    window.applyVoiceEffect = function(effectId) {
+      if (window.voiceEffects) {
+        if (localStream && localStream.getAudioTracks().length > 0) {
+          voiceEffects.processStream(localStream).then(function(processed) {
+            if (processed) {
+              voiceEffects.applyEffect(effectId);
+              // Replace audio tracks in peer connections
+              var newTrack = processed.getAudioTracks()[0];
+              if (newTrack && pcs) {
+                for (let [pid, pc] of pcs.entries()) {
+                  var sender = pc.getSenders().find(function(s){ return s.track && s.track.kind==='audio'; });
+                  if (sender) { sender.replaceTrack(newTrack).catch(function(){}); }
+                }
+                // SFU 模式：把变声后的轨道替换发布到 LiveKit
+                if (mediaMode==='sfu' && window.SkySfu) { try{ SkySfu.replaceAudioTrack(newTrack); SkySfu.setMuted(isMuted); }catch(e){} }
+              }
+            }
+            // 在 effect 更新后再刷新菜单，否则对号不会跟随切换
+            renderAudioPopup();
+          });
+        } else {
+          voiceEffects.applyEffect(effectId);
+          renderAudioPopup();
+        }
+      } else {
+        renderAudioPopup();
+      }
+    };
+
+    // ==================== 音量波形检测 ====================
+    function updateWaveBars(waveId, volume) {
+      var container = document.getElementById(waveId);
+      if (!container) return;
+      var minH=3, maxH=20;
+      var norm=Math.min(1,Math.max(0,volume/80));
+      var target=minH+norm*(maxH-minH);
+      var bars=container.querySelectorAll('.wave-bar');
+      bars.forEach(function(bar){
+        var h=volume>8?target*(0.6+Math.random()*0.5):minH;
+        bar.style.height=Math.max(minH,Math.min(maxH,h))+'px';
+      });
+      var card=container.closest('.peer-card');
+      if(volume>12){ container.classList.add('speaking'); if(card&&!card.classList.contains('speaking'))card.classList.add('speaking'); }
+      else{ container.classList.remove('speaking'); if(card)card.classList.remove('speaking'); }
+    }
+
+    function attachVolumeDetector(stream, peerId){
+      try{
+        var ctx=new(window.AudioContext||window.webkitAudioContext)();
+        var src=ctx.createMediaStreamSource(stream);
+        var ana=ctx.createAnalyser(); ana.fftSize=256; src.connect(ana);
+        var arr=new Uint8Array(ana.frequencyBinCount);
+        volumeAnalysers.set(peerId,{analyser:ana,dataArray:arr,audioContext:ctx});
+        function detect(){
+          var d=volumeAnalysers.get(peerId); if(!d||!d.analyser)return;
+          d.analyser.getByteFrequencyData(d.dataArray); var s=0;
+          for(var i=0;i<d.dataArray.length;i++)s+=d.dataArray[i];
+          updateWaveBars('wave-'+peerId,s/d.dataArray.length);
+          requestAnimationFrame(detect);
+        }
+        detect();
+      }catch(e){}
+    }
+
+    function attachLocalVolumeDetector(stream){
+      if(!stream)return;
+      try{
+        var ctx=new(window.AudioContext||window.webkitAudioContext)();
+        var src=ctx.createMediaStreamSource(stream);
+        var ana=ctx.createAnalyser(); ana.fftSize=256; src.connect(ana);
+        var arr=new Uint8Array(ana.frequencyBinCount);
+        function detect(){
+          if(!ana)return; ana.getByteFrequencyData(arr); var s=0;
+          for(var i=0;i<arr.length;i++)s+=arr[i];
+          updateWaveBars('wave-me',s/arr.length);
+          requestAnimationFrame(detect);
+        }
+        detect();
+      }catch(e){}
+    }
+
+    // ==================== 高音质编码 ====================
+    async function setAudioEncodingParams(pc){
+      var s=pc.getSenders().find(s=>s.track?.kind==='audio');
+      if(s){ try{ var p=s.getParameters(); if(!p.encodings)p.encodings=[{}]; p.encodings[0].maxBitrate=128000; p.encodings[0].priority='high'; await s.setParameters(p); }catch(e){} }
+    }
+
+    function optimizeOpusSdp(sdp){
+      return sdp.replace(/a=rtpmap:(\d+) opus\/48000\/2/g,function(m,p){return 'a=rtpmap:'+p+' opus/48000/2\r\na=fmtp:'+p+' stereo=0; sprop-stereo=0; useinbandfec=1; maxplaybackrate=48000; maxaveragebitrate=128000';});
+    }
+
+    // ==================== 渲染参与者列表 ====================
+    function getVipBadgeHTML(level, title) {
+      if (level > 1 && title) {
+        var color = vipLevelColorMap[level] || null;
+        if (color) return '<span class="vip-badge-card" style="background:'+color+'">'+escapeHtml(title)+'</span>';
+        return '<span class="vip-badge-card" style="background:#8b5cf6">'+escapeHtml(title)+'</span>';
+      }
+      return '';
+    }
+
+    function getVipAvatarBadgeHTML(level, title) {
+      if (level > 1 && title) {
+        var color = vipLevelColorMap[level] || '#8b5cf6';
+        return '<span class="vip-badge-avatar" style="background:'+color+'">'+escapeHtml(title)+'</span>';
+      }
+      return '';
+    }
+
+    function renderParticipants() {
+      if (!participantsDiv) return;
+      var myAvatar = localStorage.getItem('skyAvatar') || '';
+      var peers = [{id:myId,nickname:nickname,muted:isMuted,isSelf:true,avatar:myAvatar,
+        vipLevel:window._myVipLevel||0, vipTitle:window._myVipTitle||''}];
+      for (let [pid,data] of peersData.entries()) {
+        if (pid !== myId) peers.push({id:pid, nickname:data.nickname, muted:data.muted, isSelf:false,
+          avatar:data.avatar||'', vipLevel:data.vipLevel||0, vipTitle:data.vipTitle||''});
+      }
+      var html = '';
+      for (var p of peers) {
+        var avatarUrl = p.avatar ? (window.getAvatarUrl ? window.getAvatarUrl(p.avatar) : '/sky/face/' + p.avatar + '.bmp') : '';
+        var avatarLevel = p.avatar ? (avatarLevelMap[p.avatar] || 1) : 1;
+        var index = peers.indexOf(p);
+        var fallbackIconName = fallbackIconNames[index % fallbackIconNames.length];
+        var avatarHtml;
+        if (avatarUrl) {
+          avatarHtml = '<div class="color-avatar" style="width:72px;height:72px;font-size:28px;overflow:hidden;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;">'
+            + '<img src="'+avatarUrl+'" data-avatar-id="'+p.avatar+'" data-avatar-level="'+avatarLevel+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="handleAvatarError(this,\''+fallbackIconName+'\',36)">'
+            + '</div>';
+        } else {
+          avatarHtml = '<div class="color-avatar" style="width:72px;height:72px;font-size:28px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;">'
+            + getFallbackIcon(fallbackIconName, 36)
+            + '</div>';
+        }
+        var waveId = 'wave-'+(p.isSelf?'me':(p.id||'me'));
+        var mutedClass = p.muted ? 'muted' : '';
+        var selfTag = p.isSelf ? '<span class="self-tag">(我)</span>' : '';
+        var muteBadge = p.muted
+          ? '<span class="mute-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></span>'
+          : '';
+        var vipCardBadge = getVipBadgeHTML(p.vipLevel, p.vipTitle);
+        html += '<div class="peer-card" data-peer-id="'+(p.id||'me')+'">'
+          + '<div class="peer-avatar-wrap">'+avatarHtml+'<div class="audio-ring"></div></div>'
+          + '<div class="peer-info">'
+          + '<div class="peer-name">'+escapeHtml(p.nickname)+selfTag+'</div>'
+          + '<div class="peer-badges">'+muteBadge+vipCardBadge+'</div>'
+          + '<div class="waveform-wrap '+mutedClass+'" id="'+waveId+'">'
+          + '<div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>'
+          + '</div></div></div>';
+      }
+      participantsDiv.innerHTML = html || '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><div>暂无其他成员</div></div>';
+      peerCountSpan.innerText = peers.length+' 人在线';
+    }
+
+    // ==================== 聊天系统 ====================
+    window._EMOTIONS = window._EMOTIONS || [];
+
+    // Load emoji definition list (simplified)
+    (function loadEmojiDefs() {
+      var EMOTIONS = [];
+      // Default 100 emoji shortcuts
+      var defs = [
+        '/:D','大笑','/CY','呲牙','/:)','微笑','/;I','窃笑','/:*','亲亲','/:8','抱抱','/LOVE','好好爱你',
+        '/:$','好害羞','/$P','可爱','/D~','好羡慕','/;)','眨眼','/;P','做鬼脸','/$D','见钱眼开','/COOL','我酷吧',
+        '/GB','干杯','/ZC','嘴馋','/:!','小声点','/SK','思考','/-O','好困呀','/:Z','睡觉了','/88','再见了',
+        '/:0','吃惊','/YD','晕倒了','/:S','困惑','/:?','不明白','/-(','好失望','/SX','伤心死了','/:\\','翻白眼',
+        '/%S','转向','/ZK','抓狂','/LH','流汗','/ZG','整蛊','/0(','生病','/FD','非典','/:(','悲伤','/TY','你好讨厌',
+        '/OT','吐你一身','/NM','怒骂','/:X','闭嘴','/DR','打你','/ST','变态','/KW','可恶','/WS','猥琐','/GJ','搞什么飞机',
+        '/YL','无聊死了','/FN','愤怒','/BT','吐血','/HL','汗啦','/SE','阴险','/:O','呕吐','/FN2','发怒','/KZ','快抓狂了',
+        '/BD','笨蛋','/SB','傻逼','/XJ','色急','/YJ','淫贱','/MM','迷茫','/KS','口水','/GG','广告','/ZP','招聘',
+        '/HX','核心','/JH','精华','/YD2','原创','/ZT','转帖','/TC','推荐','/SQ','申请','/JP','精品','/FL','分类',
+        '/QT','其他','/BY','备用','/TX','头像','/QZ','群组','/HY','好友','/ZX','在线','/LX','离线','/QT2','其他'
+      ];
+      for (var i=0; i<defs.length; i+=2) {
+        var idx = Math.min(Math.floor(i/2) % 100, 99);
+        EMOTIONS.push({c:defs[i], f:'Default/'+(idx+1)+'.gif', n:defs[i+1]});
+      }
+      window._EMOTIONS = EMOTIONS;
+    })();
+
+    function buildChatBadges(senderData) {
+      if (!senderData) return '';
+      var parts = [];
+      if (senderData.level) parts.push('<span class="badge level">LV'+senderData.level+'</span>');
+      if (senderData.isOwner) parts.push('<span class="badge owner">房主</span>');
+      else if (senderData.isAdmin) parts.push('<span class="badge admin">管理</span>');
+      if (senderData.vipLevel>1 && senderData.vipTitle) {
+        var c = vipLevelColorMap[senderData.vipLevel] || '#8b5cf6';
+        parts.push('<span class="badge vip" style="background:'+c+'">'+escapeHtml(senderData.vipTitle)+'</span>');
+      }
+      return parts.join('');
+    }
+
+    function appendChat(nick, msg, isMe, isSystem, senderData, isImage, imageUrl) {
+      var container = document.getElementById('chatMessages');
+      if (!container) return;
+      var isImageMsg = isImage === true && !!imageUrl;
+      var imgHtml = isImageMsg ? '<img class="chat-image" src="'+imageUrl+'" alt="图片">' : '';
+      var textHtml = isImageMsg ? imgHtml : renderEmoticons(escapeHtml(msg));
+      bindChatImageLightbox(container);
+      var div = document.createElement('div');
+      div.className = 'chat-message';
+      if (isSystem) { div.classList.add('system-msg'); div.innerHTML = '<div class="msg-text">'+(isImageMsg ? imgHtml : escapeHtml(msg))+'</div>'; }
+      else if (isMe) { div.classList.add('me'); div.innerHTML = '<span class="msg-nickname">'+buildChatBadges(senderData)+escapeHtml(nick)+'：</span><span class="msg-text">'+textHtml+'</span>'; }
+      else { div.innerHTML = '<span class="msg-nickname">'+buildChatBadges(senderData)+escapeHtml(nick)+'：</span><span class="msg-text">'+textHtml+'</span>'; }
+      container.appendChild(div);
+      var wrap = document.getElementById('chatMessagesWrap');
+      if (wrap) requestAnimationFrame(function(){ wrap.scrollTop = wrap.scrollHeight; });
+      if (!isMe && !isSystem && !chatOpen) { hasUnreadChat = true; }
+    }
+
+    function sendChat() {
+      if (!chatInput) return;
+      var text = chatInput.value.trim();
+      if (!text) return;
+      send({type:'chat', message:text});
+      chatInput.value = '';
+      // Close emoji grid
+      var grid = document.getElementById('emojiGrid');
+      if (grid) grid.classList.remove('active');
+    }
+
+    // ==================== 图片发送功能 ====================
+    function ensureChatImageStyles() {
+      if (document.getElementById('chatImageStyles')) return;
+      var style = document.createElement('style');
+      style.id = 'chatImageStyles';
+      style.textContent = ''
+        + '.chat-image-btn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:8px;cursor:pointer;font-size:18px;padding:0 10px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0;}'
+        + '.chat-image-btn:active{background:rgba(255,255,255,0.22);}'
+        + '.chat-image-btn svg{display:block;width:20px;height:20px;}'
+        + '.chat-message .msg-text .chat-image{display:block;max-width:min(220px,55vw);max-height:260px;width:auto;height:auto;border-radius:8px;margin:2px 0 0;cursor:zoom-in;border:1px solid rgba(255,255,255,0.2);object-fit:cover;}'
+        + '.chat-image-lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.88);display:none;align-items:center;justify-content:center;z-index:99999;padding:20px;}'
+        + '.chat-image-lightbox.open{display:flex;}'
+        + '.chat-image-lightbox img{max-width:92vw;max-height:92vh;border-radius:10px;box-shadow:0 10px 50px rgba(0,0,0,0.7);cursor:default;}'
+        + '.chat-image-lightbox .lb-close{position:absolute;top:18px;right:22px;width:36px;height:36px;border:none;border-radius:50%;background:rgba(255,255,255,0.15);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}'
+        + '.chat-image-lightbox .lb-close:hover{background:rgba(255,255,255,0.3);}'
+        + '.chat-history-image{max-width:140px;max-height:140px;border-radius:8px;margin-top:6px;display:block;border:1px solid rgba(255,255,255,0.15);cursor:zoom-in;}';
+      document.head.appendChild(style);
+    }
+
+    function fileToCompressedDataURL(file, maxDim, quality) {
+      maxDim = maxDim || 1024;
+      quality = (typeof quality === 'number') ? quality : 0.82;
+      return new Promise(function(resolve, reject) {
+        var reader = new FileReader();
+        reader.onerror = function(){ reject(new Error('读取文件失败')); };
+        reader.onload = function() {
+          var img = new Image();
+          img.onerror = function(){ reject(new Error('图片解析失败')); };
+          img.onload = function() {
+            var w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              var scale = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * scale); h = Math.round(h * scale);
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            var dataUrl;
+            try { dataUrl = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', quality); }
+            catch (e) { dataUrl = canvas.toDataURL('image/jpeg', quality); }
+            resolve(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function chatImageError(msgText) {
+      if (window.SkyAlert && typeof SkyAlert.show === 'function') SkyAlert.show(msgText, '提示');
+      else alert(msgText);
+    }
+
+    async function sendChatImage(file) {
+      ensureChatImageStyles();
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) { chatImageError('只能发送图片文件'); return; }
+      if (file.size > 10 * 1024 * 1024) { chatImageError('图片太大，请选择 10MB 以内的图片'); return; }
+      var dataUrl;
+      try { dataUrl = await fileToCompressedDataURL(file); }
+      catch (e) { chatImageError('图片处理失败：' + e.message); return; }
+      if (!dataUrl || dataUrl.length > 2500000) { chatImageError('图片压缩后仍然过大，请换一张较小的图片'); return; }
+      send({type:'chat', isImage:true, image:dataUrl, message:''});
+    }
+
+    function openChatImagePicker() {
+      ensureChatImageStyles();
+      var input = document.getElementById('chatImageInput');
+      if (input) input.click();
+    }
+
+    function handleChatImageSelect(event) {
+      var input = event.target;
+      if (input.files && input.files[0]) sendChatImage(input.files[0]);
+      input.value = '';
+    }
+
+    var _mChatImageLightbox = null;
+    var _mChatImageLightboxBound = false;
+    function bindChatImageLightbox(container) {
+      if (_mChatImageLightboxBound || !container) return;
+      _mChatImageLightboxBound = true;
+      container.addEventListener('click', function(e) {
+        var t = e.target;
+        if (t && t.classList && t.classList.contains('chat-image')) openChatImageLightbox(t.getAttribute('src'));
+      });
+    }
+    function openChatImageLightbox(src) {
+      ensureChatImageStyles();
+      if (!_mChatImageLightbox) {
+        _mChatImageLightbox = document.createElement('div');
+        _mChatImageLightbox.id = 'chatImageLightbox';
+        _mChatImageLightbox.className = 'chat-image-lightbox';
+        _mChatImageLightbox.innerHTML = '<button class="lb-close" title="关闭">✕</button><img alt="图片预览">';
+        // 灯箱仅通过右上角 ✕ 按钮关闭，不再支持点击任意处关闭
+        _mChatImageLightbox.querySelector('.lb-close').addEventListener('click', function(){ _mChatImageLightbox.classList.remove('open'); });
+        document.body.appendChild(_mChatImageLightbox);
+      }
+      var img = _mChatImageLightbox.querySelector('img');
+      if (img) img.src = src || '';
+      _mChatImageLightbox.classList.add('open');
+    }
+
+    // ==================== Chat Overlay ====================
+    function toggleChat() {
+      chatOpen = !chatOpen;
+      chatOverlay.classList.toggle('active', chatOpen);
+      if (chatOpen) {
+        hasUnreadChat = false;
+        var wrap = document.getElementById('chatMessagesWrap');
+        if (wrap) setTimeout(function(){ wrap.scrollTop = wrap.scrollHeight; }, 100);
+        if (chatInput) setTimeout(function(){ chatInput.focus(); }, 300);
+      }
+    }
+
+    // ==================== Chat Emoji Grid ====================
+    var _emojiGridInit = false;
+    function toggleChatEmoji() {
+      var grid = document.getElementById('emojiGrid');
+      if (!grid) return;
+      if (!_emojiGridInit) initChatEmojiGrid();
+      grid.classList.toggle('active');
+    }
+    function initChatEmojiGrid() {
+      var grid = document.getElementById('emojiGrid');
+      if (!grid || _emojiGridInit) return;
+      _emojiGridInit = true;
+
+      var tabsHtml = '<div class="emoji-tabs"><button class="emoji-tab active" data-tab="default">默认</button></div>';
+      var itemsHtml = '<div class="emoji-items" id="emojiItems">';
+      var EMOTIONS = window._EMOTIONS || [];
+      for (var i=0; i<EMOTIONS.length; i++) {
+        itemsHtml += '<img src="/sky/Emotions/'+EMOTIONS[i].f+'" alt="'+EMOTIONS[i].c+'" title="'+EMOTIONS[i].n+'" onclick="insertChatEmoji(\''+EMOTIONS[i].c+'\')">';
+      }
+      itemsHtml += '</div>';
+      grid.innerHTML = tabsHtml + itemsHtml;
+      grid.addEventListener('click', function(e){ e.stopPropagation(); });
+    }
+    function insertChatEmoji(code) {
+      if (chatInput) { chatInput.value += code; chatInput.focus(); }
+    }
+
+    // ==================== Audio Popup ====================
+    function toggleAudioPopup() {
+      var isActive = audioPopupOverlay.classList.contains('active');
+      audioPopupOverlay.classList.toggle('active');
+      if (!isActive) {
+        renderAudioPopup();
+        // 弹窗仅通过右上角 ✕ 按钮关闭，不再支持点击遮罩关闭
+      }
+    }
+
+    function renderAudioPopup() {
+      // Mute label
+      var muteLabel = document.getElementById('popupMuteLabel');
+      if (muteLabel) muteLabel.textContent = isMuted ? '取消静音' : '静音';
+
+      // Mic list
+      var micList = document.getElementById('popupMicList');
+      if (micList) {
+        var devices = window.audioDevices || [];
+        var h = '';
+        if (devices.length === 0) {
+          h = '<div class="popup-item" style="opacity:0.5;">正在检测麦克风...</div>';
+        } else {
+          devices.forEach(function(d){
+            var name = d.label || '麦克风 '+(devices.indexOf(d)+1);
+            var sel = d.deviceId === window.selectedAudioDeviceId;
+            h += '<div class="popup-item '+(sel?'active':'')+'" onclick="switchAudioDevice(\''+d.deviceId+'\')">'
+              + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>'
+              + '<span>'+escapeHtml(name)+'</span>'
+              + (sel?'<span class="popup-check">✓</span>':'')
+              + '</div>';
+          });
+        }
+        micList.innerHTML = h;
+      }
+
+      // Effects list
+      var fxList = document.getElementById('popupEffectsList');
+      if (fxList) {
+        var effects = window.VOICE_EFFECTS_LIST || [];
+        var h2 = '';
+        if (effects.length === 0) {
+          h2 = '<div class="popup-item" style="opacity:0.5;">变声功能不可用</div>';
+        } else {
+          effects.forEach(function(e){
+            var cur = window.voiceEffects ? voiceEffects.currentEffect : 'normal';
+            var sel = cur === e.id;
+            h2 += '<div class="popup-item '+(sel?'active':'')+'" onclick="window.applyVoiceEffect(\''+e.id+'\')">'
+              + e.icon
+              + '<span>'+e.name+'</span>'
+              + (sel?'<span class="popup-check">✓</span>':'')
+              + '</div>';
+          });
+        }
+        fxList.innerHTML = h2;
+      }
+    }
+
+
+    // ==================== 清理连接 ====================
+    async function forceCleanupPeer(peerId){
+      var pc=pcs.get(peerId); if(pc){pc.close();pcs.delete(peerId);}
+      var audio=window._remoteAudios?.get(peerId); if(audio){audio.pause();audio.remove();window._remoteAudios.delete(peerId);}
+      var ad=volumeAnalysers.get(peerId); if(ad&&ad.audioContext){try{ad.audioContext.close()}catch(e){}volumeAnalysers.delete(peerId);}
+      reconnectingPeer.delete(peerId);
+    }
+
+    // ==================== 语音连接方式（P2P / LiveKit SFU） ====================
+    // 暴露给 voice-sfu.js：SFU 参与者 identity → peerId 映射依赖 window.peersData
+    window.peersData = peersData;
+    // 桥接 voice-sfu.js：SFU 远端音频复用同一套声波动画检测
+    window.audioDetectorManager = {
+      addDetector: function(stream, peerId){ try{ attachVolumeDetector(stream, peerId); }catch(e){} },
+      removeDetector: function(peerId){
+        var ad=volumeAnalysers.get(peerId);
+        if(ad&&ad.audioContext){ try{ ad.audioContext.close(); }catch(e){} }
+        volumeAnalysers.delete(peerId);
+        updateWaveBars('wave-'+peerId, 0);
+      }
+    };
+
+    // 顶部语音通道徽标：sfuState 来自 SkySfu.onState
+    const VOICE_BADGE_SFU = {
+      connecting:    { cls:'is-connecting',   text:'SFU 连接中…' },
+      connected:     { cls:'is-sfu',          text:'SFU 语音' },
+      reconnecting:  { cls:'is-reconnecting', text:'SFU 重连中…' },
+      error:         { cls:'is-error',        text:'SFU 连接失败' },
+      disconnected:  { cls:'is-connecting',   text:'SFU 连接中…' }
+    };
+    function renderVoiceModeBadge(state){
+      var b=document.getElementById('voiceModeBadge');
+      var t=document.getElementById('voiceModeText');
+      if(!b||!t)return;
+      if(mediaMode==='sfu'){
+        var info=VOICE_BADGE_SFU[state]||VOICE_BADGE_SFU.connecting;
+        b.className='voice-mode-badge '+info.cls;
+        t.textContent=info.text;
+        b.title='当前语音通道：LiveKit SFU 服务器转发';
+      }else{
+        b.className='voice-mode-badge is-p2p';
+        t.textContent='P2P 直连';
+        b.title='当前语音通道：P2P 设备直连';
+      }
+    }
+    // SFU 连接状态变化时实时刷新徽标（P2P 模式下该回调不会触发）
+    if(window.SkySfu&&SkySfu.onState){ SkySfu.onState(function(s){ sfuState=s; renderVoiceModeBadge(s); }); }
+
+    // 运行时切换语音连接方式（管理员在后台改动后经 media_mode_changed 触发）
+    async function switchMediaMode(nextMode){
+      if(nextMode!=='sfu'&&nextMode!=='p2p')return;
+      if(nextMode===mediaMode)return;
+      mediaMode=nextMode;
+      renderVoiceModeBadge(sfuState);
+      if(nextMode==='sfu'){
+        // 切到 SFU：人声交给 LiveKit 转发，拆除本地 P2P 音频连接（屏幕共享 P2P 通道不受影响）
+        try{
+          for(const pid of Array.from(pcs.keys())) forceCleanupPeer(pid);
+          if(window.SkySfu){
+            await SkySfu.enter({ roomId: roomId, nickname: nickname, localStream: localStream, muted: isMuted });
+            appendChat('', '🔊 语音连接已切换为 SFU 模式', false, true);
+          }else{
+            mediaMode='p2p'; renderVoiceModeBadge(sfuState);
+            showToast('SFU 语音模块未加载，仍为 P2P 直连');
+          }
+        }catch(e){ console.error('[SkySfu] 切换失败:',e); appendChat('', '⚠️ SFU 语音连接失败，将在后台自动重连', false, true); }
+      }else{
+        // 切回 P2P：断开 SFU，与在线成员重建直连
+        try{ if(window.SkySfu) await SkySfu.leave(); }catch(e){}
+        try{
+          for(const pid2 of peersData.keys()){
+            if(ws&&ws.readyState===WebSocket.OPEN) createOfferWithRetry(pid2);
+          }
+          appendChat('', '🔊 语音连接已切换为 P2P 直连', false, true);
+        }catch(e){}
+      }
+    }
+
+    // ==================== 屏幕共享观看（接收端） ====================
+    // 收到服务端广播的 peer_screen：有人开始/停止共享
+    function handlePeerScreenMessage(msg){
+      if(msg.peerId===myId) return;
+      var data=peersData.get(msg.peerId);
+      if(msg.enabled){
+        currentScreenSharerId=msg.peerId;
+        screenShareActive=true;
+        var name=data?data.nickname:'有人';
+        showScreenShareBanner(name);
+      } else {
+        if(currentScreenSharerId===msg.peerId){
+          screenShareActive=false;
+          currentScreenSharerId=null;
+          hideScreenShareBanner();
+          closeScreenViewer();
+          cleanupScreenForPeer(msg.peerId);
+        }
+      }
+    }
+    function showScreenShareBanner(name){
+      var banner=document.getElementById('screenShareBanner');
+      var nm=document.getElementById('ssSharerName');
+      var vt=document.getElementById('viewerSharerName');
+      if(nm) nm.textContent=name||'有人';
+      if(vt) vt.textContent=name||'有人';
+      if(banner) banner.classList.remove('hidden');
+    }
+    function hideScreenShareBanner(){
+      var banner=document.getElementById('screenShareBanner');
+      if(banner) banner.classList.add('hidden');
+    }
+    function openScreenViewer(){
+      var viewer=document.getElementById('screenShareViewer');
+      if(!viewer) return;
+      viewer.classList.remove('hidden');
+      screenViewOpen=true;
+      hideScreenShareBanner();
+      applyScreenViewerOrientation();
+      var v=document.getElementById('screenShareVideo');
+      if(v){ v.style.objectFit=screenFitMode; try{ v.play().catch(function(){}); }catch(e){} }
+      var fb=document.getElementById('ssFitBtn');
+      if(fb) fb.textContent=(screenFitMode==='cover')?'填充':'完整';
+    }
+    function closeScreenViewer(){
+      var viewer=document.getElementById('screenShareViewer');
+      if(viewer) viewer.classList.add('hidden');
+      screenViewOpen=false;
+      if(screenShareActive){
+        var nm=document.getElementById('ssSharerName');
+        showScreenShareBanner(nm?nm.textContent:'有人');
+      }
+    }
+    // 竖屏持机时强制旋转为横屏填充；手机物理转为横屏时自然铺满
+    function applyScreenViewerOrientation(){
+      var viewer=document.getElementById('screenShareViewer');
+      if(!viewer||viewer.classList.contains('hidden')) return;
+      var landscape = window.innerWidth > window.innerHeight;
+      viewer.classList.toggle('force-rotate', !landscape);
+    }
+    function cleanupScreenForPeer(peerId){
+      var key='recv_'+peerId;
+      var pc=screenPCs.get(key); if(pc){pc.close();screenPCs.delete(key);}
+      remoteScreenStreams.delete(peerId);
+      var v=document.getElementById('screenShareVideo');
+      if(v){ v.srcObject=null; }
+    }
+    function createScreenRecvPC(fromId){
+      var key='recv_'+fromId;
+      var old=screenPCs.get(key); if(old){old.close();screenPCs.delete(key);}
+      var pc=new RTCPeerConnection({iceServers:ICE_SERVERS});
+      pc.onicecandidate=function(e){
+        if(e.candidate&&ws&&ws.readyState===WebSocket.OPEN){
+          ws.send(JSON.stringify({type:'ice_candidate',to:fromId,candidate:e.candidate,mediaType:'screen'}));
+        }
+      };
+      pc.ontrack=function(e){
+        var stream=e.streams[0];
+        remoteScreenStreams.set(fromId,stream);
+        var v=document.getElementById('screenShareVideo');
+        if(v){ v.srcObject=stream; try{ v.play().catch(function(){}); }catch(err){} }
+      };
+      screenPCs.set(key,pc);
+      return pc;
+    }
+    async function handleScreenOffer(msg){
+      try{
+        var pc=createScreenRecvPC(msg.from);
+        await pc.setRemoteDescription(new RTCSessionDescription({type:'offer',sdp:msg.sdp}));
+        var answer=await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        if(ws&&ws.readyState===WebSocket.OPEN){
+          ws.send(JSON.stringify({type:'answer',to:msg.from,sdp:answer.sdp,mediaType:'screen'}));
+        }
+      }catch(err){ console.error('处理 screen offer 失败:',err); }
+    }
+    async function handleScreenAnswer(msg){
+      var pc=screenPCs.get('send_'+msg.from);
+      if(pc){ try{ await pc.setRemoteDescription(new RTCSessionDescription({type:'answer',sdp:msg.sdp})); }catch(e){} }
+    }
+    async function handleScreenIceCandidate(msg){
+      var pc=screenPCs.get('send_'+msg.from)||screenPCs.get('recv_'+msg.from);
+      if(pc&&msg.candidate){ try{ await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); }catch(e){} }
+    }
+
+    // ==================== 创建连接 ====================
+    async function createOfferWithRetry(peerId, retryCount){
+      if(retryCount===undefined)retryCount=0;
+      if(reconnectingPeer.has(peerId))return;
+      reconnectingPeer.add(peerId);
+      try{
+        await forceCleanupPeer(peerId); await new Promise(r=>setTimeout(r,100));
+        var pc=new RTCPeerConnection({iceServers:ICE_SERVERS}); pcs.set(peerId,pc);
+        if(localStream) localStream.getTracks().forEach(function(track){if(pc.getSenders().every(function(s){return s.track!==track}))pc.addTrack(track,localStream);});
+        await setAudioEncodingParams(pc);
+        pc.ontrack=function(event){
+          var a=new Audio(); a.srcObject=event.streams[0]; a.autoplay=true; a.style.display='none'; document.body.appendChild(a);
+          attachVolumeDetector(event.streams[0],peerId);
+          if(!window._remoteAudios)window._remoteAudios=new Map();
+          if(window._remoteAudios.has(peerId))window._remoteAudios.get(peerId)?.pause();
+          window._remoteAudios.set(peerId,a);
+        };
+        pc.onicecandidate=function(event){if(event.candidate&&ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ice_candidate',to:peerId,candidate:event.candidate}));};
+        pc.oniceconnectionstatechange=function(){
+          if(pc.iceConnectionState==='failed'||pc.iceConnectionState==='disconnected'){reconnectingPeer.delete(peerId);setTimeout(function(){if(peersData.has(peerId)&&ws?.readyState===WebSocket.OPEN)createOfferWithRetry(peerId);},2000);}
+          else if(pc.iceConnectionState==='connected'){reconnectingPeer.delete(peerId);}
+        };
+        var offer=await pc.createOffer({iceRestart:true}); offer.sdp=optimizeOpusSdp(offer.sdp);
+        await pc.setLocalDescription(offer);
+        ws.send(JSON.stringify({type:'offer',to:peerId,sdp:offer.sdp}));
+      }catch(err){reconnectingPeer.delete(peerId);if(retryCount<3)setTimeout(function(){createOfferWithRetry(peerId,retryCount+1);},1000*(retryCount+1));}
+    }
+
+    // ==================== 处理信令 ====================
+    async function handleOffer(msg){
+      var peerId=msg.from;
+      if(pcs.has(peerId)){var oldPc=pcs.get(peerId);if(oldPc.iceConnectionState!=='connected')await forceCleanupPeer(peerId);}
+      var pc=pcs.get(peerId);
+      if(!pc){
+        pc=new RTCPeerConnection({iceServers:ICE_SERVERS}); pcs.set(peerId,pc);
+        if(localStream)localStream.getTracks().forEach(function(track){pc.addTrack(track,localStream);});
+        await setAudioEncodingParams(pc);
+        pc.ontrack=function(event){
+          var a=new Audio(); a.srcObject=event.streams[0]; a.autoplay=true; a.style.display='none'; document.body.appendChild(a); a.play().catch(function(){});
+          attachVolumeDetector(event.streams[0],peerId);
+          if(!window._remoteAudios)window._remoteAudios=new Map();
+          if(window._remoteAudios.has(peerId))window._remoteAudios.get(peerId)?.pause();
+          window._remoteAudios.set(peerId,a);
+        };
+        pc.onicecandidate=function(event){if(event.candidate&&ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ice_candidate',to:peerId,candidate:event.candidate}));};
+        pc.oniceconnectionstatechange=function(){if(pc.iceConnectionState==='failed'||pc.iceConnectionState==='disconnected')setTimeout(function(){if(peersData.has(peerId)&&ws?.readyState===WebSocket.OPEN)createOfferWithRetry(peerId);},2000);};
+      }
+      await pc.setRemoteDescription(new RTCSessionDescription({type:'offer',sdp:msg.sdp}));
+      var answer=await pc.createAnswer(); answer.sdp=optimizeOpusSdp(answer.sdp);
+      await pc.setLocalDescription(answer);
+      ws.send(JSON.stringify({type:'answer',to:peerId,sdp:answer.sdp}));
+    }
+    async function handleAnswer(msg){var pc=pcs.get(msg.from);if(pc&&pc.remoteDescription===null)await pc.setRemoteDescription(new RTCSessionDescription({type:'answer',sdp:msg.sdp}));}
+    async function handleIceCandidate(msg){var pc=pcs.get(msg.from);if(pc&&msg.candidate){try{await pc.addIceCandidate(new RTCIceCandidate(msg.candidate))}catch(e){}}}
+
+    // ==================== 获取麦克风 ====================
+    async function getLocalAudio(){
+      try{
+        var c={echoCancellation:true,noiseSuppression:true,autoGainControl:true,sampleRate:48000,sampleSize:16,channelCount:1};
+        var stream;
+        try{stream=await navigator.mediaDevices.getUserMedia({audio:c});}catch(e){stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+        if(localStream)localStream.getTracks().forEach(function(t){t.stop();});
+        localStream=stream; localStream.getAudioTracks().forEach(function(track){track.enabled=!isMuted;});
+        attachLocalVolumeDetector(stream);
+        for(let[pid,pc]of pcs.entries()){localStream.getTracks().forEach(function(track){if(!pc.getSenders().some(function(s){return s.track===track;}))pc.addTrack(track,localStream);});await setAudioEncodingParams(pc);}
+        return true;
+      }catch(err){showError("无法获取麦克风权限");return false;}
+    }
+
+    // ==================== 静音切换 ====================
+    function toggleMute(){
+      if(!localStream)return;
+      isMuted=!isMuted;
+      localStream.getAudioTracks().forEach(function(t){t.enabled=!isMuted;});
+      // SFU 模式同步静音状态到 LiveKit（P2P 模式仅靠 track.enabled 即可，无需额外处理）
+      if(mediaMode==='sfu'&&window.SkySfu){ try{ SkySfu.setMuted(isMuted); }catch(e){} }
+      send({type:'mute',isMuted:isMuted});
+      muteBtn.classList.toggle('mic-off',isMuted);
+      muteBtn.innerHTML=isMuted
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg><span class="ctrl-label">已静音</span>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg><span class="ctrl-label">麦克风</span>';
+      var w=document.getElementById('wave-me'); if(w)w.classList.toggle('muted',isMuted);
+      renderParticipants();
+    }
+
+    function createRipple(el){var r=document.createElement('span');r.className='ripple';el.appendChild(r);setTimeout(function(){r.remove();},500);}
+
+    // ==================== 离开房间 ====================
+    function leaveRoom(){
+      window._isLeaving=true;
+      releaseWakeLock();
+      send({type:'leave'});
+      // SFU 语音随离开一起断开（不停止本地麦克风轨道，下方统一 stop）
+      if(window.SkySfu){ try{ SkySfu.leave(); }catch(e){} }
+      if(localStream)localStream.getTracks().forEach(function(t){t.stop();});
+      pcs.forEach(function(pc){pc.close();}); pcs.clear();
+      if(window._remoteAudios){window._remoteAudios.forEach(function(a){a.pause();a.remove();});window._remoteAudios.clear();}
+      // 清理屏幕共享观看状态
+      screenShareActive=false; currentScreenSharerId=null; screenViewOpen=false;
+      var _sb=document.getElementById('screenShareBanner'); if(_sb)_sb.classList.add('hidden');
+      var _sv=document.getElementById('screenShareViewer'); if(_sv)_sv.classList.add('hidden');
+      screenPCs.forEach(function(pc){pc.close();}); screenPCs.clear(); remoteScreenStreams.clear();
+      volumeAnalysers.forEach(function(ad){if(ad.audioContext)try{ad.audioContext.close()}catch(e){}});
+      volumeAnalysers.clear();
+      if(heartbeatInterval)clearInterval(heartbeatInterval);
+      if(ws)ws.close(); ws=null;
+      window._myVipLevel=0; window._myVipTitle='';
+      redirectToLobby();
+    }
+
+    // ==================== WebSocket 连接 ====================
+    async function initWebSocket(){
+      return new Promise(function(resolve,reject){
+        ws=new WebSocket(WS_URL);
+        ws.onopen=function(){
+          if(heartbeatInterval)clearInterval(heartbeatInterval);
+          heartbeatInterval=setInterval(function(){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}));},20000);
+          acquireWakeLock();
+          resolve();
+        };
+        ws.onmessage=async function(e){
+          var msg;
+          try{msg=JSON.parse(e.data)}catch(err){return;}
+          switch(msg.type){
+            case 'room_type_changed': {
+              // 管理员在后台把本房间改成了其他类型：弹窗提示，由用户自行重新进入房间。
+              // 不做自动跳转：跳转会把房间页压进浏览器历史，导致「离开房间」回到上一个房间类型页
+              var targetType=msg.roomType;
+              if(targetType==='full') break;
+              var typeName=targetType==='voiceHall'?'语音厅':(targetType==='cinema'?'放映厅':'直播厅');
+              var backToLobby=function(){
+                try{window._isLeaving=true;}catch(e){}
+                try{ws.onclose=null;ws.onerror=null;}catch(e){}
+                try{send({type:'leave'});}catch(e){}
+                try{ws.close(1000);}catch(e){}
+                setTimeout(function(){window.location.replace(LOBBY_URL);},300);
+              };
+              if(window.SkyAlert&&SkyAlert.show){
+                SkyAlert.show('房间类型已变更为「'+typeName+'」，请重新进入房间。','房间类型已变更').then(backToLobby);
+              }else{backToLobby();}
+              return;
+            }
+            case 'kicked_by_login':
+              localStorage.removeItem('skyToken'); localStorage.removeItem('skyUserId');
+              SkyAlert.show(msg.message||'您的账号在其他地方登录').then(function(){window.location.href='/sky/login.html';});
+              return;
+            case 'joined':
+              myId=msg.id||msg.peerId; peersData.clear();
+              console.log('joined msg:', msg);
+              // 语音连接方式由后台房间配置决定（默认 p2p，保持原逻辑）
+              mediaMode=(msg.roomInfo&&msg.roomInfo.mediaMode==='sfu')?'sfu':'p2p';
+              renderVoiceModeBadge('connecting');
+              if(msg.vipLevel!==undefined){window._myVipLevel=msg.vipLevel;window._myVipTitle=msg.vipTitle||'';}
+              if(msg.peers&&Array.isArray(msg.peers)){
+                msg.peers.forEach(function(p){
+                  console.log('peer in joined:', p);
+                  var pid=p.id||p.peerId;
+                  if(pid&&pid!==myId)peersData.set(pid,{userId:(p.userId!=null?String(p.userId):null),nickname:p.nickname,muted:p.muted!==undefined?p.muted:(p.isMuted!==undefined?p.isMuted:false),avatar:p.avatar||'',vipLevel:p.vipLevel||0,vipTitle:p.vipTitle||'',hasScreen:!!p.hasScreen});
+                });
+                // 加入前若已有人在共享屏幕，补发横屏观看提示
+                for(var _sp of peersData.entries()){
+                  if(_sp[1].hasScreen){
+                    currentScreenSharerId=_sp[0];
+                    screenShareActive=true;
+                    showScreenShareBanner(_sp[1].nickname||'有人');
+                    break;
+                  }
+                }
+              }
+              renderParticipants();
+              if(mediaMode==='sfu'){
+                // SFU 语音：WebSocket 进房完成后建立 LiveKit 音频通道（人声之外的一切仍走原 WS / 原 P2P 通道）
+                if(window.SkySfu){
+                  SkySfu.enter({ roomId: roomId, nickname: nickname, localStream: localStream, muted: isMuted })
+                    .catch(function(err){ console.error('[SkySfu] 进房连接失败:',err); });
+                }else{
+                  console.error('SFU 语音模块未加载');
+                  showToast('SFU 语音模块未加载，请刷新页面重试');
+                }
+              }else{
+                for(var pid of peersData.keys())await createOfferWithRetry(pid);
+              }
+              if(msg.equippedEffects&&msg.equippedEffects.enter_room&&window.EffectsPlayer){
+                var enterAvatar = localStorage.getItem('skyAvatar') || '';
+                setTimeout(function(){EffectsPlayer.playEnterEffect(msg.equippedEffects.enter_room,null,{nickname:nickname,avatar:enterAvatar});},800);
+              }
+              break;
+            case 'media_mode_changed': {
+              // 管理员在后台切换了本房间的语音连接方式：P2P ↔ SFU 即时切换，无需退出重进
+              await switchMediaMode(msg.mediaMode==='sfu'?'sfu':'p2p');
+              break;
+            }
+            case 'peer_joined':
+              var pid2=msg.id||msg.peerId;
+              if(pid2&&pid2!==myId){peersData.set(pid2,{userId:(msg.userId!=null?String(msg.userId):null),nickname:msg.nickname,muted:false,avatar:msg.avatar||'',vipLevel:msg.vipLevel||0,vipTitle:msg.vipTitle||'',hasScreen:!!msg.hasScreen});if(msg.hasScreen&&!screenShareActive){currentScreenSharerId=pid2;screenShareActive=true;showScreenShareBanner(msg.nickname||'有人');}renderParticipants();setTimeout(function(){if(mediaMode==='p2p'&&peersData.has(pid2)&&ws?.readyState===WebSocket.OPEN)createOfferWithRetry(pid2);},300);if(msg.enterEffectKey&&window.EffectsPlayer)setTimeout(function(){EffectsPlayer.playEnterEffect(msg.enterEffectKey,null,{nickname:msg.nickname,avatar:msg.avatar||''});},600);}
+              // System chat: user joined
+              appendChat('', msg.nickname+' 加入了房间', false, true);
+              break;
+            case 'peer_left':
+              var leftId=msg.id||msg.peerId;
+              if(leftId&&leftId!==myId){
+                if(leftId===currentScreenSharerId){screenShareActive=false;currentScreenSharerId=null;hideScreenShareBanner();closeScreenViewer();cleanupScreenForPeer(leftId);}
+                var leftName=peersData.get(leftId)?.nickname||'某位';peersData.delete(leftId);forceCleanupPeer(leftId);renderParticipants();appendChat('', leftName+' 离开了房间', false, true);
+              }
+              break;
+            case 'peer_mute':
+              var mpId=msg.from||msg.peerId;var ms=msg.isMuted!==undefined?msg.isMuted:msg.muted;
+              if(mpId&&peersData.has(mpId)){peersData.get(mpId).muted=ms;renderParticipants();}
+              break;
+            case 'chat':
+              appendChat(msg.nickname, msg.message, msg.from===myId, false, {nickname:msg.nickname,level:msg.level||1,isOwner:msg.isOwner||false,isAdmin:msg.isAdmin||false,vipLevel:msg.vipLevel||0,vipTitle:msg.vipTitle||''}, msg.isImage===true, msg.image);
+              if(msg.effectKey&&window.EffectsPlayer){setTimeout(function(){var c=document.getElementById('chatMessages');if(c){var lm=c.lastElementChild;if(lm)EffectsPlayer.playMessageEffect(msg.effectKey,lm);}},100);}
+              break;
+            case 'peer_screen': handlePeerScreenMessage(msg); break;
+            case 'offer':
+              if(msg.mediaType==='screen'){ await handleScreenOffer(msg); }
+              else if(mediaMode==='sfu'){ /* SFU 模式：人声经 LiveKit 转发，忽略 P2P 音频协商 */ }
+              else { await handleOffer(msg); }
+              break;
+            case 'answer':
+              if(msg.mediaType==='screen'){ await handleScreenAnswer(msg); }
+              else if(mediaMode==='sfu'){ /* SFU 模式：忽略 P2P 音频协商 */ }
+              else { await handleAnswer(msg); }
+              break;
+            case 'ice_candidate':
+              if(msg.mediaType==='screen'){ await handleScreenIceCandidate(msg); }
+              else if(mediaMode==='sfu'){ /* SFU 模式：忽略 P2P 音频协商 */ }
+              else { await handleIceCandidate(msg); }
+              break;
+            case 'error':showError(msg.message||"房间错误");if(msg.code==='ROOM_NOT_FOUND'||msg.code==='JOIN_FAILED'||msg.code==='ROOM_FULL')setTimeout(function(){redirectToLobby();},2000);break;
+            default:break;
+          }
+        };
+        ws.onerror=function(err){console.error('[WS]',err);reject(err);};
+        ws.onclose=function(){releaseWakeLock();if(window._isLeaving)return;if(window.SkySfu){try{SkySfu.leave();}catch(e){}}if(roomId)redirectToLobby();};
+      });
+    }
+
+    // ==================== 防息屏（屏幕常亮） ====================
+    // 通话期间保持屏幕常亮，避免移动端自动锁屏/休眠。
+    let _wakeLockSentinel = null;
+    async function acquireWakeLock(){
+      try {
+        if ('wakeLock' in navigator) {
+          _wakeLockSentinel = await navigator.wakeLock.request('screen');
+          _wakeLockSentinel.addEventListener('release', function(){ _wakeLockSentinel = null; });
+          return;
+        }
+      } catch (e) { /* 不支持时忽略 */ }
+    }
+    function releaseWakeLock(){
+      try { if (_wakeLockSentinel) { _wakeLockSentinel.release(); _wakeLockSentinel = null; } } catch (e) {}
+    }
+    // Wake Lock 在页面进入后台时会自动释放，回到前台需重新申请
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'visible' && !window._isLeaving && ws && ws.readyState === WebSocket.OPEN) {
+        acquireWakeLock();
+      }
+    });
+
+    // ==================== 加入房间 ====================
+    async function joinWebRTC(roomName){
+      if(!roomName)return;
+      roomId=roomName; window._isLeaving=false;
+      loadVipLevelConfigs();
+      await guestLogin();
+      await loadMyVipInfo();
+      var audioOk=await getLocalAudio(); if(!audioOk)return;
+      enumerateAudioDevices();
+      await initWebSocket();
+      var myAvatar = localStorage.getItem('skyAvatar') || '';
+      send({
+        type: 'join',
+        roomId: roomId,
+        roomName: roomId,
+        peerId: generateId(),
+        nickname: nickname,
+        clientIP: '',
+        token: localStorage.getItem('skyToken') || '',
+        password: '',
+        avatar: myAvatar,
+        vipLevel: window._myVipLevel || 0,
+        vipTitle: window._myVipTitle || ''
+      });
+      joinScreen.classList.add('hidden');
+      callScreen.classList.remove('hidden');
+      callRoomNameSpan.innerText=roomId;
+      renderParticipants();
+    }
+
+    // ==================== 事件绑定 ====================
+    joinBtn.onclick=async function(){
+      var v=roomIdInput.value.trim(); if(!v){showError("请输入房间号");return;}
+      joinBtn.disabled=true; joinBtn.innerText="连接中...";
+      try{await joinWebRTC(v)}catch(e){showError("连接失败: "+e.message)}
+      joinBtn.disabled=false; joinBtn.innerText="加入通话";
+    };
+    muteBtn.onclick=function(){createRipple(muteBtn);toggleMute();};
+    hangupBtn.onclick=function(){createRipple(hangupBtn);leaveRoom();};
+
+    // ==================== 屏幕共享横屏观看 事件 ====================
+    var ssWatchBtn=document.getElementById('ssWatchBtn');
+    if(ssWatchBtn) ssWatchBtn.onclick=function(){ openScreenViewer(); };
+    var ssExitBtn=document.getElementById('ssExitBtn');
+    if(ssExitBtn) ssExitBtn.onclick=function(){ closeScreenViewer(); };
+    // 填充 / 完整 切换：填充=自适应铺满屏幕(可能裁掉边缘)；完整=显示完整共享画面(可能留黑边)
+    var ssFitBtn=document.getElementById('ssFitBtn');
+    if(ssFitBtn) ssFitBtn.onclick=function(){
+      screenFitMode=(screenFitMode==='cover')?'contain':'cover';
+      ssFitBtn.textContent=(screenFitMode==='cover')?'填充':'完整';
+      var v=document.getElementById('screenShareVideo');
+      if(v) v.style.objectFit=screenFitMode;
+    };
+    // 物理旋转 / 尺寸变化时，自动切换横竖屏展示
+    window.addEventListener('resize', applyScreenViewerOrientation);
+    window.addEventListener('orientationchange', function(){ setTimeout(applyScreenViewerOrientation,200); });
+
+    // Keyboard: Enter to send chat
+    if(chatInput) chatInput.addEventListener('keypress', function(e){if(e.key==='Enter')sendChat();});
+
+    // 返回大厅链接（仅邀请模式显示）
+    var lobbyLink=document.getElementById('lobbyLink');
+    if(lobbyLink){ lobbyLink.addEventListener('click', function(e){ e.preventDefault(); redirectToLobby(); }); }
+
+    // URL 参数自动加入
+    var urlRoom=new URLSearchParams(location.search).get('room');
+    if(urlRoom){
+      roomIdInput.value=urlRoom; joinBtn.disabled=true; joinBtn.innerText="连接中...";
+      joinWebRTC(urlRoom).catch(function(e){showError("连接失败: "+e.message)}).finally(function(){joinBtn.disabled=false;joinBtn.innerText="加入通话";});
+    } else {
+      // 无邀请链接：禁止自由输入房间号建房/加入，提示通过邀请进入
+      joinScreen.classList.add('invite-only');
+    }
+
+
+    document.body.addEventListener('touchstart', function(){
+      document.querySelectorAll('audio,video').forEach(function(el){if(el.paused&&el.srcObject)el.play().catch(function(){})});
+    }, {once:true});
+
+    window.addEventListener('beforeunload', function(){
+      if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'leave'}));
+      if(window.SkySfu){ try{ SkySfu.leave(); }catch(e){} }
+      window._myVipLevel=0; window._myVipTitle='';
+    });
+  </script>
+  <script src="/sky/js/context-menu.js?v=20260914a"></script>
+</body>
+</html>

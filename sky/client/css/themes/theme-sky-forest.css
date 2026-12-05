@@ -1,0 +1,69 @@
+/* ===== 雨林 (Hidden Forest) 主题 ===== */
+/* 光遇风格 — 密雨青苔，雾隐幽光 */
+/* 场景：淅沥雨幕穿过密林，苔藓荧绿，水光潋滟 */
+
+:root {
+  --accent-color: #2dd4bf;
+  --bg-deep: #0a1618;
+  --text-secondary: #2dd4bf;
+  --primary-color: #0f766e;
+  --primary-glow: #5eead4;
+  --btn-secondary-border: #2dd4bf;
+  --btn-secondary-color: #2dd4bf;
+  --input-bg: rgba(10, 22, 24, 0.6);
+  --input-border: rgba(255, 255, 255, 0.08);
+  --input-focus-border: rgba(94, 234, 212, 0.3);
+  --input-placeholder: rgba(232, 234, 246, 0.4);
+  --glass-border: rgba(45, 212, 191, 0.3);
+  --status-online: #22c55e;
+  --status-full: #ff5252;
+  --status-hot: #5eead4;
+  --accent-gold: #5eead4;
+  --glass-bg: rgba(15, 50, 48, 0.25);
+  --text-tag: #cbd5e0;
+  --link-color: #5eead4;
+  --text-primary: #5eead4;
+  --text-muted: rgba(232, 234, 246, 0.5);
+  --text-hint: #a0aec0;
+  --panel-border: #2dd4bf;
+  --seat-me-bg: rgba(94, 234, 212, 0.08);
+  --seat-me-border: rgba(94, 234, 212, 0.3);
+  --error-color: #f43f5e;
+  --seat-empty-bg: rgba(255, 255, 255, 0.02);
+  --seat-empty-border: rgba(255, 255, 255, 0.08);
+  --seat-control-btn-bg: rgba(255, 255, 255, 0.06);
+  --seat-control-btn-border: rgba(255, 255, 255, 0.08);
+  --seat-control-btn-hover-bg: rgba(94, 234, 212, 0.2);
+  --seat-control-btn-hover-color: #5eead4;
+  --mic-muted-bg: rgba(244, 63, 94, 0.15);
+  --mic-muted-color: #f87171;
+  --mic-muted-border: rgba(244, 63, 94, 0.3);
+  --panel-bg: rgba(8, 20, 22, 0.95);
+  --progress-bg: rgba(255, 255, 255, 0.2);
+  --subtitle-active-border: rgba(94, 234, 212, 0.3);
+  --subtitle-active-bg: linear-gradient(135deg, rgba(94, 234, 212, 0.15), rgba(45, 212, 191, 0.1));
+  --msg-nickname-color: #5eead4;
+  --msg-bg: rgba(0, 0, 0, 0.5);
+  --msg-border: rgba(255, 255, 255, 0.15);
+  --msg-text-color: rgba(255, 255, 255, 0.95);
+  --msg-nickname-me-color: #5eead4;
+  --msg-me-border: rgba(94, 234, 212, 0.4);
+  --msg-private-label: #f472b6;
+  --msg-private-border: rgba(244, 114, 182, 0.35);
+  --private-color: #f472b6;
+  --msg-subtitle-label: #5eead4;
+  --msg-subtitle-border: rgba(94, 234, 212, 0.35);
+  --subtitle-color: #5eead4;
+  --toolbar-btn-bg: rgba(255, 255, 255, 0.1);
+  --toolbar-btn-border: rgba(255, 255, 255, 0.2);
+  --toolbar-btn-color: #2dd4bf;
+  --controls-btn-bg: rgba(255, 255, 255, 0.1);
+  --controls-btn-border: rgba(255, 255, 255, 0.2);
+  --controls-btn-color: #2dd4bf;
+  --ai-share-border: rgba(94, 234, 212, 0.3);
+  --ai-share-color: rgba(94, 234, 212, 0.9);
+  --ai-share-bg: linear-gradient(135deg, rgba(94, 234, 212, 0.2), rgba(45, 212, 191, 0.25));
+  --volume-slider-bg: rgba(255, 255, 255, 0.2);
+  --volume-slider-thumb: #2dd4bf;
+  --volume-slider-thumb-hover: #5eead4;
+}

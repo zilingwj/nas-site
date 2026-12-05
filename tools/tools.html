@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵云工具导航 - 深蓝科技版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="common.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* 统一为 ai/public 调色板，保证全站外观一致 */
+            --primary: #5fb8ff;
+            --primary-dark: #3a7bff;
+            --secondary: #785aff;
+            --accent: #00ff88;
+            --bg-deep: #05070e;
+            --bg-card: rgba(22, 34, 58, 0.32);
+            --bg-card-hover: rgba(22, 34, 58, 0.5);
+            --border-glow: rgba(120, 170, 255, 0.22);
+            --text-primary: #eaf2ff;
+            --text-secondary: #90a4c4;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 背景极光由 common.css 的 .bg-grid 提供，粒子由 .particles 提供 */
+
+        /* 粒子效果 */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 50%;
+            opacity: 0;
+            animation: particleFloat 8s infinite;
+        }
+
+        @keyframes particleFloat {
+            0% { opacity: 0; transform: translateY(100vh) scale(0); }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-100vh) scale(1.5); }
+        }
+
+        /* 头部 */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 40px 20px 30px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-glow);
+            background: linear-gradient(180deg, rgba(10, 14, 39, 0.95) 0%, transparent 100%);
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+            animation: iconPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes iconPulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(0, 212, 255, 0.4); }
+            50% { box-shadow: 0 0 50px rgba(0, 212, 255, 0.7); }
+        }
+
+        .logo h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--primary), var(--accent), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* 搜索栏 */
+        .search-container {
+            position: relative;
+            z-index: 10;
+            max-width: 700px;
+            margin: -20px auto 30px;
+            padding: 0 20px;
+        }
+
+        .search-box {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 5px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 212, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .search-box:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 30px rgba(0, 212, 255, 0.2);
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 15px 20px 15px 50px;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .search-tags {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .search-tag {
+            padding: 6px 16px;
+            background: var(--glass);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .search-tag:hover, .search-tag.active {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        /* 分类导航 */
+        .category-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-glow);
+            padding: 15px 20px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .category-nav {
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+        }
+
+        .category-nav::-webkit-scrollbar {
+            height: 3px;
+        }
+
+        .category-nav::-webkit-scrollbar-track {
+            background: transparent;
+            border-radius: 9999px;
+        }
+
+        .category-nav::-webkit-scrollbar-thumb {
+            background-color: var(--primary);
+            border-radius: 9999px;
+            transition: background-color 0.25s ease;
+        }
+
+        .category-nav::-webkit-scrollbar-thumb:hover {
+            background-color: color-mix(in srgb, var(--primary) 78%, white);
+        }
+
+        .nav-inner {
+            display: flex;
+            gap: 8px;
+            max-width: 1400px;
+            margin: 0 auto;
+            min-width: max-content;
+        }
+
+        .nav-item {
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-item:hover {
+            background: var(--glass);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(123, 45, 255, 0.15));
+            color: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+        }
+
+        .nav-item .count {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            background: rgba(0, 212, 255, 0.15);
+            border-radius: 10px;
+            color: var(--primary);
+        }
+
+        /* 主内容区 */
+        main {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* 分类区块 */
+        .category-section {
+            margin-bottom: 50px;
+            scroll-margin-top: 80px;
+        }
+
+        .category-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .category-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            position: relative;
+        }
+
+        .category-icon::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 14px;
+            padding: 2px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
+
+        .category-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .category-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-left: auto;
+        }
+
+        /* 工具网格 */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .tool-card {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid rgba(120, 170, 255, 0.18);
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            text-decoration: none;
+            display: block;
+        }
+
+        .tool-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-5px);
+            background: var(--bg-card-hover);
+            border-color: rgba(120, 170, 255, 0.45);
+            box-shadow: 0 16px 48px rgba(58, 123, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+
+        .tool-card:hover::before {
+            opacity: 1;
+        }
+
+        .tool-card.hidden {
+            display: none;
+        }
+
+        .tool-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .tool-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(123, 45, 255, 0.15));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .tool-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        .tool-desc {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            margin-left: 52px;
+        }
+
+        .tool-arrow {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--glass);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: all 0.3s ease;
+        }
+
+        .tool-card:hover .tool-arrow {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* 分类颜色 */
+        .cat-json .category-icon { background: rgba(0, 212, 255, 0.15); color: #00d4ff; }
+        .cat-encode .category-icon { background: rgba(255, 0, 128, 0.15); color: #ff0080; }
+        .cat-format .category-icon { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+        .cat-network .category-icon { background: rgba(255, 170, 0, 0.15); color: #ffaa00; }
+        .cat-frontend .category-icon { background: rgba(170, 0, 255, 0.15); color: #aa00ff; }
+        .cat-backend .category-icon { background: rgba(0, 136, 255, 0.15); color: #0088ff; }
+        .cat-convert .category-icon { background: rgba(255, 68, 68, 0.15); color: #ff4444; }
+        .cat-other .category-icon { background: rgba(0, 204, 153, 0.15); color: #00cc99; }
+        .cat-doc .category-icon { background: rgba(255, 136, 0, 0.15); color: #ff8800; }
+        .cat-image .category-icon { background: rgba(0, 170, 255, 0.15); color: #00aaff; }
+        .cat-text .category-icon { background: rgba(136, 68, 255, 0.15); color: #8844ff; }
+
+        /* 返回顶部 */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .back-to-top:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 212, 255, 0.5);
+        }
+
+        /* 页脚 */
+        footer {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 40px 20px;
+            border-top: 1px solid var(--border-glow);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .logo h1 { font-size: 1.6rem; }
+            .stats { gap: 25px; }
+            .stat-number { font-size: 1.5rem; }
+            .tools-grid { grid-template-columns: 1fr; }
+            .category-header { flex-wrap: wrap; }
+            .category-desc { width: 100%; margin-left: 60px; margin-top: 5px; }
+        }
+
+        /* 加载动画 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .category-section {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        .category-section:nth-child(1) { animation-delay: 0.1s; }
+        .category-section:nth-child(2) { animation-delay: 0.2s; }
+        .category-section:nth-child(3) { animation-delay: 0.3s; }
+        .category-section:nth-child(4) { animation-delay: 0.4s; }
+        .category-section:nth-child(5) { animation-delay: 0.5s; }
+        .category-section:nth-child(6) { animation-delay: 0.6s; }
+        .category-section:nth-child(7) { animation-delay: 0.7s; }
+        .category-section:nth-child(8) { animation-delay: 0.8s; }
+        .category-section:nth-child(9) { animation-delay: 0.9s; }
+        .category-section:nth-child(10) { animation-delay: 1.0s; }
+        .category-section:nth-child(11) { animation-delay: 1.1s; }
+
+        /* 无结果提示 */
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .no-results i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .no-results h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态背景（极光，由 common.css 提供） -->
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+
+    <!-- 头部 -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">
+                <i class="fas fa-cube"></i>
+            </div>
+            <h1>灵云工具导航</h1>
+        </div>
+        <p class="subtitle">开发者必备工具箱 · 450+ 在线工具一站式访问</p>
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-number" id="totalTools">450+</div>
+                <div class="stat-label">在线工具</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">11</div>
+                <div class="stat-label">工具分类</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">免费使用</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 搜索 -->
+    <div class="search-container">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="搜索工具名称、功能关键词..." autocomplete="off">
+        </div>
+        <div class="search-tags" id="searchTags">
+            <span class="search-tag active" data-filter="all">全部</span>
+            <span class="search-tag" data-filter="json">JSON</span>
+            <span class="search-tag" data-filter="encode">编码加密</span>
+            <span class="search-tag" data-filter="format">格式化</span>
+            <span class="search-tag" data-filter="network">网络</span>
+            <span class="search-tag" data-filter="frontend">前端</span>
+            <span class="search-tag" data-filter="backend">后端</span>
+            <span class="search-tag" data-filter="convert">转换</span>
+            <span class="search-tag" data-filter="other">其他</span>
+            <span class="search-tag" data-filter="doc">文档</span>
+            <span class="search-tag" data-filter="image">图片处理</span>
+            <span class="search-tag" data-filter="text">文字处理</span>
+        </div>
+    </div>
+
+    <!-- 分类导航 -->
+    <nav class="category-nav">
+        <div class="nav-inner" id="categoryNav">
+            <div class="nav-item active" data-target="json">
+                <i class="fas fa-code"></i> JSON <span class="count">38</span>
+            </div>
+            <div class="nav-item" data-target="encode">
+                <i class="fas fa-lock"></i> 编码加密 <span class="count">44</span>
+            </div>
+            <div class="nav-item" data-target="format">
+                <i class="fas fa-align-left"></i> 格式化 <span class="count">16</span>
+            </div>
+            <div class="nav-item" data-target="network">
+                <i class="fas fa-network-wired"></i> 网络 <span class="count">38</span>
+            </div>
+            <div class="nav-item" data-target="frontend">
+                <i class="fas fa-laptop-code"></i> 前端 <span class="count">52</span>
+            </div>
+            <div class="nav-item" data-target="backend">
+                <i class="fas fa-server"></i> 后端 <span class="count">58</span>
+            </div>
+            <div class="nav-item" data-target="convert">
+                <i class="fas fa-exchange-alt"></i> 转换 <span class="count">72</span>
+            </div>
+            <div class="nav-item" data-target="other">
+                <i class="fas fa-tools"></i> 其他 <span class="count">88</span>
+            </div>
+            <div class="nav-item" data-target="doc">
+                <i class="fas fa-book"></i> 文档 <span class="count">54</span>
+            </div>
+            <div class="nav-item" data-target="image">
+                <i class="fas fa-image"></i> 图片处理 <span class="count">42</span>
+            </div>
+            <div class="nav-item" data-target="text">
+                <i class="fas fa-font"></i> 文字处理 <span class="count">28</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main id="mainContent">
+        <!-- 内容由 JS 动态生成 -->
+    </main>
+
+    <!-- 无结果 -->
+    <div class="no-results" id="noResults" style="display: none;">
+        <i class="fas fa-search"></i>
+        <h3>未找到匹配的工具</h3>
+        <p>请尝试其他关键词或清除筛选条件</p>
+    </div>
+
+    <!-- 返回顶部 -->
+    <button class="back-to-top" id="backToTop" onclick="scrollToTop()">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- 页脚 -->
+    <footer>
+        <p>数据来源 <a href="https://www.bejson.com" target="_blank">bejson.com</a> · 深蓝科技主题导航</p>
+        <p style="margin-top: 10px; font-size: 0.85rem;">按分类整理 · 支持搜索筛选 · 一键直达</p>
+    </footer>
+
+    <script>
+        // 工具数据
+        const toolsData = {
+            json: {
+                name: 'JSON',
+                icon: 'fas fa-code',
+                desc: 'JSON 解析、格式化、转换、校验工具集',
+                color: 'cat-json',
+                items: [
+                    { name: 'JSON格式化校验', url: 'https://www.bejson.com/json/format/', desc: 'JSON 数据格式化与语法校验' },
+                    { name: 'JSON视图', url: 'https://www.bejson.com/jsonviewernew/', desc: '可视化 JSON 树形结构查看器' },
+                    { name: 'JSON压缩转义', url: 'https://www.bejson.com/zhuanyi/', desc: 'JSON 字符串压缩与转义处理' },
+                    { name: 'JSON生成Java实体类', url: 'https://www.bejson.com/json2javapojo/new/', desc: '根据 JSON 自动生成 Java POJO 类' },
+                    { name: 'JSON转C#实体类', url: 'https://www.bejson.com/convert/json2csharp/', desc: 'JSON 转换为 C# 实体类代码' },
+                    { name: 'JSON在线编辑器', url: 'https://www.bejson.com/jsoneditoronline/', desc: '在线编辑 JSON 数据' },
+                    { name: 'XML在线编辑器', url: 'https://www.bejson.com/xmleditor/', desc: 'XML 数据在线编辑' },
+                    { name: 'JSON排序', url: 'https://www.bejson.com/json/jsonsort/', desc: '按 Key 对 JSON 进行排序' },
+                    { name: 'JSON着色', url: 'https://www.bejson.com/color/', desc: 'JSON 语法高亮着色' },
+                    { name: 'XML-JSON互转', url: 'https://www.bejson.com/xml2json/', desc: 'XML 与 JSON 格式互相转换' },
+                    { name: 'JSON和GET请求字符串互转', url: 'https://www.bejson.com/jsontools/json2get/', desc: 'JSON 与 URL 参数互转' },
+                    { name: 'Excel转Json', url: 'https://www.bejson.com/json/col2json/', desc: 'Excel 表格转换为 JSON 数据' },
+                    { name: 'JSON转csv、excel', url: 'https://www.bejson.com/json/json2excel/', desc: 'JSON 导出为 CSV/Excel 格式' },
+                    { name: '在线JSON转yaml', url: 'https://www.bejson.com/json/json2yaml/', desc: 'JSON 与 YAML 格式互转' },
+                    { name: '在线JSON转Toml', url: 'https://www.bejson.com/json/json2toml/', desc: 'JSON 与 TOML 格式互转' },
+                    { name: 'JSON校验格式化工具(新)', url: 'https://www.bejson.com/explore/index_new/', desc: '新版 JSON 格式化校验工具' },
+                    { name: 'JSON转dart', url: 'https://www.bejson.com/jsontool/jsonzhuandart/', desc: 'JSON 转换为 Dart 模型类' },
+                    { name: 'JSON转sql', url: 'https://www.bejson.com/jsontool/jsonzhuansql/', desc: 'JSON 数据生成 SQL 语句' },
+                    { name: 'JSON转Python', url: 'https://www.bejson.com/jsontool/json2python/', desc: 'JSON 转换为 Python 代码' },
+                    { name: 'JSON转JSON Schema', url: 'https://www.bejson.com/jsontool/json2json/', desc: '生成 JSON Schema 验证规则' },
+                    { name: 'JSON转Objective-C', url: 'https://www.bejson.com/jsontool/json2Objective-C/', desc: 'JSON 转 Objective-C 模型' },
+                    { name: 'JSON转C++', url: 'https://www.bejson.com/jsontool/json2cpp/', desc: 'JSON 转换为 C++ 结构体' },
+                    { name: 'JSON转Swift', url: 'https://www.bejson.com/jsontool/json2swift/', desc: 'JSON 转 Swift Codable 模型' },
+                    { name: 'JSON转Go语言', url: 'https://www.bejson.com/jsontool/json2golang/', desc: 'JSON 转换为 Go struct' },
+                    { name: 'JSON转Rust', url: 'https://www.bejson.com/jsontool/json2rust/', desc: 'JSON 转换为 Rust 结构体' },
+                    { name: 'JSON转Crystal', url: 'https://www.bejson.com/jsontool/json2Crystal/', desc: 'JSON 转 Crystal 语言代码' },
+                    { name: 'JSON转TypeScript', url: 'https://www.bejson.com/jsontool/json2TypeScript/', desc: 'JSON 转 TypeScript 接口定义' },
+                    { name: 'JSON转JS PropTypes', url: 'https://www.bejson.com/jsontool/json2JSPT/', desc: 'JSON 转 React PropTypes' },
+                    { name: 'JSON转Flow', url: 'https://www.bejson.com/jsontool/json2flow/', desc: 'JSON 转 Flow 类型定义' },
+                    { name: 'JSON转Kotlin', url: 'https://www.bejson.com/jsontool/json2kotlin/', desc: 'JSON 转 Kotlin data class' },
+                    { name: 'JSON转Elm', url: 'https://www.bejson.com/jsontool/json2elm/', desc: 'JSON 转换为 Elm 类型' },
+                    { name: 'JSON转Ruby', url: 'https://www.bejson.com/jsontool/json2ruby/', desc: 'JSON 转 Ruby 模型类' },
+                    { name: 'JSON转Pike', url: 'https://www.bejson.com/jsontool/json2pike/', desc: 'JSON 转换为 Pike 代码' },
+                    { name: 'JSON转Haskell', url: 'https://www.bejson.com/jsontool/json2haskell/', desc: 'JSON 转 Haskell 数据类型' },
+                    { name: 'JSON在线清理工具', url: 'https://www.bejson.com/jsontool/jsonclear/', desc: '清理 JSON 中的注释和多余字符' },
+                    { name: 'JSON转PHP数组', url: 'https://www.bejson.com/jsontool/json2phparray/', desc: 'JSON 转换为 PHP 数组代码' },
+                    { name: 'JSON TOON 在线转换', url: 'https://www.bejson.com/jsontool/json2toon/', desc: 'JSON 特殊格式转换' },
+                    { name: 'jwt解密/加密', url: 'https://www.bejson.com/jwt/', desc: 'JWT Token 解析与生成' },
+                    { name: '爬虫工具库', url: 'https://www.bejson.com/pachong/', desc: '网络爬虫常用工具集合' }
+                ,
+                { name: 'JSON在线校验格式化工具（Be JSON）', url: 'https://www.bejson.com/explore/index_new', desc: 'bejson 在线工具' },
+                { name: '在线Excel、CSV转JSON格式-BeJSON.com', url: 'https://www.bejson.com/json/col2json', desc: 'bejson 在线工具' },
+                { name: '在线JSON转toml-toml转JSON', url: 'https://www.bejson.com/json/json2toml', desc: 'bejson 在线工具' },
+                { name: '在线JSON转yaml,yaml转JSON-BeJSON.com', url: 'https://www.bejson.com/json/json2yaml', desc: 'bejson 在线工具' },
+                { name: '在线JSON校验格式化工具（Be JSON）', url: 'https://www.bejson.com/json/format', desc: 'bejson 在线工具' },
+                { name: '在线生成柱状图-Bejson.com', url: 'https://www.bejson.com/jsontool/chart_bar', desc: 'bejson 在线工具' },
+                { name: '在线生成折线图-Bejson.com', url: 'https://www.bejson.com/jsontool/chart_line', desc: 'bejson 在线工具' },
+                { name: 'JSON在线编辑器-BeJSON.com', url: 'https://www.bejson.com/jsoneditoronline', desc: 'bejson 在线工具' },
+                { name: '在线JSON字符串转Java实体类(JavaBean、Entity)-BeJSON.com', url: 'https://www.bejson.com/json2javapojo/new', desc: 'bejson 在线工具' },
+                { name: '在线生成散点图-Bejson.com', url: 'https://www.bejson.com/jsontool/chart_plot', desc: 'bejson 在线工具' },
+                { name: 'JSON排序在线工具-BeJSON.com', url: 'https://www.bejson.com/json/jsonsort', desc: 'bejson 在线工具' },
+                { name: '在线生成雷达图-Bejson.com', url: 'https://www.bejson.com/jsontool/chart_radar', desc: 'bejson 在线工具' },
+                { name: 'csv随机生成工具-Bejson.com', url: 'https://www.bejson.com/jsontool/csv_gen', desc: 'bejson 在线工具' },
+                { name: 'JSON转csv,JSON转excel-BeJSON.com', url: 'https://www.bejson.com/json/json2excel', desc: 'bejson 在线工具' },
+                { name: '在线生成格子打印模板-Bejson.com', url: 'https://www.bejson.com/jsontool/grid_paper', desc: 'bejson 在线工具' },
+                { name: 'JSON转Crystal工具', url: 'https://www.bejson.com/jsontool/json2Crystal', desc: 'bejson 在线工具' },
+                { name: 'JSON转Objective-C工具', url: 'https://www.bejson.com/jsontool/json2Objective-C', desc: 'bejson 在线工具' },
+                { name: 'JSON转TypeScript工具', url: 'https://www.bejson.com/jsontool/json2TypeScript', desc: 'bejson 在线工具' },
+                { name: 'JSON转C++工具', url: 'https://www.bejson.com/jsontool/json2cpp', desc: 'bejson 在线工具' },
+                { name: 'JSON到Elm代码转换工具', url: 'https://www.bejson.com/jsontool/json2elm', desc: 'bejson 在线工具' },
+                { name: 'JSON转Flow工具', url: 'https://www.bejson.com/jsontool/json2flow', desc: 'bejson 在线工具' },
+                { name: 'JSON转JavaScript PropTypes工具-BeJSON.com', url: 'https://www.bejson.com/jsontool/json2JSPT', desc: 'bejson 在线工具' },
+                { name: 'JSON转Go工具', url: 'https://www.bejson.com/jsontool/json2golang', desc: 'bejson 在线工具' },
+                { name: '在线生成饼图-Bejson.com', url: 'https://www.bejson.com/jsontool/chart_donut', desc: 'bejson 在线工具' },
+                { name: 'JSON转Haskell工具', url: 'https://www.bejson.com/jsontool/json2haskell', desc: 'bejson 在线工具' },
+                { name: 'JSON转JSON Schema工具', url: 'https://www.bejson.com/jsontool/json2json', desc: 'bejson 在线工具' },
+                { name: '在线JSON转Kotlin工具', url: 'https://www.bejson.com/jsontool/json2kotlin', desc: 'bejson 在线工具' },
+                { name: 'JSON转PHP数组工具', url: 'https://www.bejson.com/jsontool/json2phparray', desc: 'bejson 在线工具' },
+                { name: 'JSON到Pike代码转换工具', url: 'https://www.bejson.com/jsontool/json2pike', desc: 'bejson 在线工具' },
+                { name: 'JSON转Python工具', url: 'https://www.bejson.com/jsontool/json2python', desc: 'bejson 在线工具' },
+                { name: 'JSON到Rust代码转换器-BeJSON.com', url: 'https://www.bejson.com/jsontool/json2rust', desc: 'bejson 在线工具' },
+                { name: 'JSON TOON 在线转换工具', url: 'https://www.bejson.com/jsontool/json2toon', desc: 'bejson 在线工具' },
+                { name: 'JSON转Ruby工具', url: 'https://www.bejson.com/jsontool/json2ruby', desc: 'bejson 在线工具' },
+                { name: 'JSON转Swift工具', url: 'https://www.bejson.com/jsontool/json2swift', desc: 'bejson 在线工具' },
+                { name: 'JSON在线清理工具 json瘦身工具', url: 'https://www.bejson.com/jsontool/jsonclear', desc: 'bejson 在线工具' },
+                { name: 'JSON转dart-BeJSON.com', url: 'https://www.bejson.com/jsontool/jsonzhuandart', desc: 'bejson 在线工具' },
+                { name: 'JSON合并工具', url: 'https://www.bejson.com/jsontool/jsonmerge', desc: 'bejson 在线工具' },
+                { name: 'json随机生成工具-Bejson.com', url: 'https://www.bejson.com/jsontool/json_gen', desc: 'bejson 在线工具' },
+                { name: 'tsv随机生成工具-Bejson.com', url: 'https://www.bejson.com/jsontool/tsv_gen', desc: 'bejson 在线工具' },
+                { name: 'JSON转sql-BeJSON.com', url: 'https://www.bejson.com/jsontool/jsonzhuansql', desc: 'bejson 在线工具' },
+                { name: 'yaml随机生成工具-Bejson.com', url: 'https://www.bejson.com/jsontool/yaml_gen', desc: 'bejson 在线工具' },
+                { name: 'JSON在线视图查看器(Online JSON Viewer)', url: 'https://www.bejson.com/jsonviewernew', desc: 'bejson 在线工具' },
+                { name: 'JSON和GET请求字符串互转-BeJSON.com', url: 'https://www.bejson.com/jsontools/json2get', desc: 'bejson 在线工具' },
+                { name: '什么是json-BeJSON.com', url: 'https://www.bejson.com/knownjson/aboutjson', desc: 'bejson 在线工具' },
+                { name: 'toml随机生成工具', url: 'https://www.bejson.com/jsontool/toml_gen', desc: 'bejson 在线工具' },
+                { name: 'xml随机生成工具-Bejson.com', url: 'https://www.bejson.com/jsontool/xml_gen', desc: 'bejson 在线工具' },
+                { name: 'HTTP状态码查询-BeJSON.com', url: 'https://www.bejson.com/knownjson/httpstate', desc: 'bejson 在线工具' },
+                { name: '举个栗子-BeJSON.com', url: 'https://www.bejson.com/knownjson/demo', desc: 'bejson 在线工具' },
+                { name: '什么是jsonp', url: 'https://www.bejson.com/knownjson/aboutjsonp', desc: 'bejson 在线工具' },
+                { name: 'JSON API免费接口-BeJSON.com', url: 'https://www.bejson.com/knownjson/webInterface', desc: 'bejson 在线工具' },
+                { name: '正则表达式30分钟入门教程-BeJSON.com', url: 'https://www.bejson.com/knownjson/regexJiaocheng', desc: 'bejson 在线工具' },
+                { name: 'JSON压缩转义工具-BeJSON.com', url: 'https://www.bejson.com/zhuanyi', desc: 'bejson 在线工具' }]
+            },
+            encode: {
+                name: '编码/加密',
+                icon: 'fas fa-lock',
+                desc: '数据加密、编码转换、哈希计算工具',
+                color: 'cat-encode',
+                items: [
+                    { name: '在线htpasswd生成器', url: 'https://www.bejson.com/encrypt/htpasswd/', desc: 'Apache htpasswd 密码文件生成' },
+                    { name: '在线Gzip加密解密', url: 'https://www.bejson.com/encrypt/gzip/', desc: 'Gzip 压缩/解压工具' },
+                    { name: '在线Base32编码加密解密', url: 'https://www.bejson.com/encrypt/base32/', desc: 'Base32 编码解码' },
+                    { name: '在线md2加密工具', url: 'https://www.bejson.com/encrypt/md2/', desc: 'MD2 哈希算法加密' },
+                    { name: '在线Shake加密工具', url: 'https://www.bejson.com/encrypt/shake/', desc: 'SHAKE 可变长度哈希' },
+                    { name: '在线Keccak加密工具', url: 'https://www.bejson.com/encrypt/keccak/', desc: 'Keccak SHA-3 算法' },
+                    { name: '在线md4加密工具', url: 'https://www.bejson.com/encrypt/md4/', desc: 'MD4 哈希算法加密' },
+                    { name: '在线UTF8编码工具', url: 'https://www.bejson.com/encrypt/utf8encode/', desc: 'UTF-8 字符串编码' },
+                    { name: '在线UTF8解码工具', url: 'https://www.bejson.com/encrypt/utf8decode/', desc: 'UTF-8 字符串解码' },
+                    { name: 'Email邮箱地址加密', url: 'https://www.bejson.com/encrypt/email_enc/', desc: '防止邮箱被爬虫抓取' },
+                    { name: 'vmess地址解析', url: 'https://www.bejson.com/encrypt/vmess_enc/', desc: 'VMess 链接解析' },
+                    { name: 'ssr/ss地址解析', url: 'https://www.bejson.com/encrypt/ssr_enc/', desc: 'SSR/SS 链接解析' },
+                    { name: '子网掩码逆算', url: 'https://www.bejson.com/encrypt/subnet_mask_ni/', desc: '反向计算子网掩码' },
+                    { name: 'Type7算法解密', url: 'https://www.bejson.com/encrypt/type7_decode/', desc: 'Cisco Type7 密码解密' },
+                    { name: 'CRC-32算法加密', url: 'https://www.bejson.com/encrypt/crc32/', desc: 'CRC32 校验码计算' },
+                    { name: 'Type7算法加密', url: 'https://www.bejson.com/encrypt/type7_encode/', desc: 'Cisco Type7 密码加密' },
+                    { name: 'CRC-16算法加密', url: 'https://www.bejson.com/encrypt/crc16/', desc: 'CRC16 校验码计算' },
+                    { name: '屏幕PPI计算工具', url: 'https://www.bejson.com/encrypt/ppi/', desc: '计算屏幕像素密度' },
+                    { name: 'Scrypt密码生成', url: 'https://www.bejson.com/encrypt/scrpyt_encode/', desc: 'Scrypt 密钥派生' },
+                    { name: 'Scrypt密码验证', url: 'https://www.bejson.com/encrypt/scrypt_check/', desc: '验证 Scrypt 密码' },
+                    { name: 'Bcrypt密码生成', url: 'https://www.bejson.com/encrypt/bcrpyt_encode/', desc: 'Bcrypt 哈希生成' },
+                    { name: 'Bcrypt密码验证', url: 'https://www.bejson.com/encrypt/bcrypt_check/', desc: '验证 Bcrypt 密码' },
+                    { name: 'PostgreSQL密码生成', url: 'https://www.bejson.com/encrypt/postgresql_password/', desc: 'PostgreSQL 密码哈希' },
+                    { name: 'Mysql密码生成', url: 'https://www.bejson.com/encrypt/mysql_password/', desc: 'MySQL 密码哈希' },
+                    { name: 'MariaDB密码生成', url: 'https://www.bejson.com/encrypt/mariadb_password/', desc: 'MariaDB 密码哈希' },
+                    { name: 'GUID随机生成', url: 'https://www.bejson.com/encrypt/gen_guid/', desc: '生成全局唯一标识符' },
+                    { name: 'Escape加密工具', url: 'https://www.bejson.com/encrypt/escape/', desc: '字符串 Escape 编码' },
+                    { name: 'Escape解密工具', url: 'https://www.bejson.com/encrypt/unescape/', desc: '字符串 Escape 解码' },
+                    { name: '网址16进制加密', url: 'https://www.bejson.com/encrypt/crpyurl16/', desc: 'URL 十六进制编码' },
+                    { name: '迅雷、快车、旋风URL加/解密', url: 'https://www.bejson.com/encrypt/thunder/', desc: '专用链接格式转换' },
+                    { name: '种子转磁力链', url: 'https://www.bejson.com/encrypt/tomagnet/', desc: 'Torrent 转 Magnet 链接' },
+                    { name: 'Base64加密、解密', url: 'https://www.bejson.com/enc/base64/', desc: 'Base64 编码解码' },
+                    { name: 'MD5加密', url: 'https://www.bejson.com/enc/md5/', desc: 'MD5 哈希计算' },
+                    { name: 'MD5解密', url: 'https://www.bejson.com/enc/md5dsc/', desc: 'MD5 彩虹表解密' },
+                    { name: 'DES,AES对称加密解密', url: 'https://www.bejson.com/enc/aesdes/', desc: '对称加密算法工具' },
+                    { name: 'RSA,RSA2公钥私钥加密解密', url: 'https://www.bejson.com/enc/rsa/', desc: '非对称加密 RSA 工具' },
+                    { name: 'SHA加密', url: 'https://www.bejson.com/enc/sha/', desc: 'SHA 系列哈希算法' },
+                    { name: 'Escape编码', url: 'https://www.bejson.com/enc/escape/', desc: 'JS Escape 编码' },
+                    { name: 'URL编码', url: 'https://www.bejson.com/enc/urlencode/', desc: 'URL 百分号编码' },
+                    { name: 'Javascript Eval加密解密', url: 'https://www.bejson.com/enc/eval_package/', desc: 'Eval 加密保护 JS 代码' },
+                    { name: 'Javascript加密混淆', url: 'https://www.bejson.com/encrypt/jsobfuscate/', desc: 'JS 代码混淆保护' },
+                    { name: '摩斯密码加密解密', url: 'https://www.bejson.com/enc/morse/', desc: '摩尔斯电码编解码' },
+                    { name: 'unicode中文互转', url: 'https://www.bejson.com/convert/unicode_chinese/', desc: 'Unicode 与中文转换' },
+                    { name: 'UUID在线生成', url: 'https://www.bejson.com/encrypt/genuuid/', desc: '生成通用唯一识别码' },
+                    { name: '生成自签名证书', url: 'https://www.bejson.com/encrypt/pemcrt/', desc: 'OpenSSL 自签名证书' },
+                    { name: 'Base58, Base62, Base100', url: 'https://www.bejson.com/encrypt/base58/', desc: '多种 Base 编码' },
+                    { name: 'RC4在线加解密', url: 'https://www.bejson.com/encrypt/rc4/', desc: 'RC4 流加密算法' },
+                    { name: 'Rabbit加密解密', url: 'https://www.bejson.com/encrypt/rabbit/', desc: 'Rabbit 流密码' },
+                    { name: '文件哈希计算', url: 'https://www.bejson.com/encrypt/filehash/', desc: '计算文件 MD5/SHA 值' },
+                    { name: '3DES加密解密', url: 'https://www.bejson.com/encrypt/tdes/', desc: '三重 DES 加密' },
+                    { name: 'RIPEMD160哈希计算', url: 'https://www.bejson.com/encrypt/ripemd160/', desc: 'RIPEMD-160 哈希算法' }
+                ,
+                { name: 'evalPackage解密、解密-BeJSON.com', url: 'https://www.bejson.com/enc/eval_package', desc: 'bejson 在线工具' },
+                { name: 'AES加密,DES加密,RC4加密,Rabbit加密,TripleDes加密-BeJSON.com', url: 'https://www.bejson.com/enc/aesdes', desc: 'bejson 在线工具' },
+                { name: 'escape加密、解密-BeJSON.com', url: 'https://www.bejson.com/enc/escape', desc: 'bejson 在线工具' },
+                { name: 'MD5解密-BeJSON.com', url: 'https://www.bejson.com/enc/md5dsc', desc: 'bejson 在线工具' },
+                { name: '在线RSA加密解密,RSA2加密解密(SHA256WithRSA)-BeJSON.com', url: 'https://www.bejson.com/enc/rsa', desc: 'bejson 在线工具' },
+                { name: '在线摩斯密码加密,摩斯密码解密-BeJSON.com', url: 'https://www.bejson.com/enc/morse', desc: 'bejson 在线工具' },
+                { name: 'Base64加密、解密-BeJSON.com', url: 'https://www.bejson.com/enc/base64', desc: 'bejson 在线工具' },
+                { name: 'sha加密-BeJSON.com', url: 'https://www.bejson.com/enc/sha', desc: 'bejson 在线工具' },
+                { name: '在线url网址编码、解码器-BeJSON.com', url: 'https://www.bejson.com/enc/urlencode', desc: 'bejson 在线工具' },
+                { name: 'md5加密、解密-BeJSON.com', url: 'https://www.bejson.com/enc/md5', desc: 'bejson 在线工具' },
+                { name: '在线Base32编码加密解密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/base32', desc: 'bejson 在线工具' },
+                { name: '在线Bcrypt密码生成工具-Bejson.com', url: 'https://www.bejson.com/encrypt/bcrpyt_encode', desc: 'bejson 在线工具' },
+                { name: 'CRC-16算法加密计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/crc16', desc: 'bejson 在线工具' },
+                { name: 'Email邮箱地址加密计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/email_enc', desc: 'bejson 在线工具' },
+                { name: '网址16进制加密-Bejson.com', url: 'https://www.bejson.com/encrypt/crpyurl16', desc: 'bejson 在线工具' },
+                { name: 'CRC-32算法加密计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/crc32', desc: 'bejson 在线工具' },
+                { name: 'Escape加密在线工具-Bejson.com', url: 'https://www.bejson.com/encrypt/escape', desc: 'bejson 在线工具' },
+                { name: 'Base58, Base62, Base100在线加解密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/base58', desc: 'bejson 在线工具' },
+                { name: '在线Bcrypt密码验证工具-Bejson.com', url: 'https://www.bejson.com/encrypt/bcrypt_check', desc: 'bejson 在线工具' },
+                { name: '文件哈希计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/filehash', desc: 'bejson 在线工具' },
+                { name: '在线GUID随机生成工具-Bejson.com', url: 'https://www.bejson.com/encrypt/gen_guid', desc: 'bejson 在线工具' },
+                { name: 'UUID在线生成-Bejson.com', url: 'https://www.bejson.com/encrypt/genuuid', desc: 'bejson 在线工具' },
+                { name: '在线Gzip加密解密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/gzip', desc: 'bejson 在线工具' },
+                { name: '在线htpasswd生成器-Bejson.com', url: 'https://www.bejson.com/encrypt/htpasswd', desc: 'bejson 在线工具' },
+                { name: 'Javascript加密混淆-BeJSON.com', url: 'https://www.bejson.com/encrypt/jsobfuscate', desc: 'bejson 在线工具' },
+                { name: '在线Keccak加密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/keccak', desc: 'bejson 在线工具' },
+                { name: 'MariaDB密码生成工具-Bejson.com', url: 'https://www.bejson.com/encrypt/mariadb_password', desc: 'bejson 在线工具' },
+                { name: '在线md4加密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/md4', desc: 'bejson 在线工具' },
+                { name: '在线md2加密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/md2', desc: 'bejson 在线工具' },
+                { name: '生成pem、crt自签名证书工具-Bejson.com', url: 'https://www.bejson.com/encrypt/pemcrt', desc: 'bejson 在线工具' },
+                { name: 'PostgreSQL密码生成工具-Bejson.com', url: 'https://www.bejson.com/encrypt/postgresql_password', desc: 'bejson 在线工具' },
+                { name: 'Mysql密码生成工具-Bejson.com', url: 'https://www.bejson.com/encrypt/mysql_password', desc: 'bejson 在线工具' },
+                { name: '屏幕PPI计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/ppi', desc: 'bejson 在线工具' },
+                { name: 'Rabbit加密解密工具', url: 'https://www.bejson.com/encrypt/rabbit', desc: 'bejson 在线工具' },
+                { name: 'RIPEMD160哈希计算工具', url: 'https://www.bejson.com/encrypt/ripemd160', desc: 'bejson 在线工具' },
+                { name: 'RC4在线加解密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/rc4', desc: 'bejson 在线工具' },
+                { name: '在线Scrypt密码生成工具-Bejson.com', url: 'https://www.bejson.com/encrypt/scrpyt_encode', desc: 'bejson 在线工具' },
+                { name: '在线Shake加密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/shake', desc: 'bejson 在线工具' },
+                { name: '3DES加密解密工具', url: 'https://www.bejson.com/encrypt/tdes', desc: 'bejson 在线工具' },
+                { name: '在线Scrypt密码验证工具-Bejson.com', url: 'https://www.bejson.com/encrypt/scrypt_check', desc: 'bejson 在线工具' },
+                { name: '种子转磁力链(torrent转magnet)', url: 'https://www.bejson.com/encrypt/tomagnet', desc: 'bejson 在线工具' },
+                { name: '迅雷、快车、旋风URL加/解密工具-Bejson.com', url: 'https://www.bejson.com/encrypt/thunder', desc: 'bejson 在线工具' },
+                { name: 'Type7算法解密计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/type7_decode', desc: 'bejson 在线工具' },
+                { name: '子网掩码逆算计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/subnet_mask_ni', desc: 'bejson 在线工具' },
+                { name: 'Type7算法加密计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/type7_encode', desc: 'bejson 在线工具' },
+                { name: '在线免费UTF8解码工具-Bejson.com', url: 'https://www.bejson.com/encrypt/utf8decode', desc: 'bejson 在线工具' },
+                { name: 'Escape解密在线工具-Bejson.com', url: 'https://www.bejson.com/encrypt/unescape', desc: 'bejson 在线工具' },
+                { name: 'ssr/ss地址解析计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/ssr_enc', desc: 'bejson 在线工具' },
+                { name: '在线免费UTF8编码工具-Bejson.com', url: 'https://www.bejson.com/encrypt/utf8encode', desc: 'bejson 在线工具' },
+                { name: 'vmess地址解析计算工具-Bejson.com', url: 'https://www.bejson.com/encrypt/vmess_enc', desc: 'bejson 在线工具' },
+                { name: 'jwt解密/加密', url: 'https://www.bejson.com/jwt', desc: 'bejson 在线工具' }]
+            },
+            format: {
+                name: '格式化',
+                icon: 'fas fa-align-left',
+                desc: '代码美化、压缩、格式化工具',
+                color: 'cat-format',
+                items: [
+                    { name: 'Javascript/HTML压缩、格式化', url: 'https://www.bejson.com/jshtml_format/', desc: 'JS/HTML 代码美化压缩' },
+                    { name: 'CSS压缩、格式化', url: 'https://www.bejson.com/otherformat/css/', desc: 'CSS 样式代码美化' },
+                    { name: 'XML排序、压缩、格式化', url: 'https://www.bejson.com/otherformat/xmlsort/', desc: 'XML 数据处理' },
+                    { name: 'SQL压缩、格式化', url: 'https://www.bejson.com/otherformat/sql/', desc: 'SQL 语句美化' },
+                    { name: 'Python代码在线格式化', url: 'https://www.bejson.com/format/python_formater/', desc: 'Python 代码 PEP8 格式化' },
+                    { name: 'VBScript代码在线格式化', url: 'https://www.bejson.com/format/vbs_formater/', desc: 'VBS 代码美化' },
+                    { name: 'Ruby代码在线格式化', url: 'https://www.bejson.com/format/ruby_formater/', desc: 'Ruby 代码美化' },
+                    { name: 'Perl代码在线格式化', url: 'https://www.bejson.com/format/perl_formater/', desc: 'Perl 代码美化' },
+                    { name: 'C#代码在线格式化', url: 'https://www.bejson.com/format/csharp_formater/', desc: 'C# 代码美化' },
+                    { name: 'Java代码在线格式化', url: 'https://www.bejson.com/format/java_formater/', desc: 'Java 代码美化' },
+                    { name: 'Php代码在线格式化', url: 'https://www.bejson.com/format/php_formater/', desc: 'PHP 代码美化' },
+                    { name: 'C语言代码在线格式化', url: 'https://www.bejson.com/format/c_formater/', desc: 'C 代码美化' },
+                    { name: 'cookie在线格式化', url: 'https://www.bejson.com/cookie-format/', desc: 'Cookie 字符串解析' },
+                    { name: 'header格式化工具', url: 'https://www.bejson.com/header-format/', desc: 'HTTP Header 解析' },
+                    { name: 'url get参数格式化', url: 'https://www.bejson.com/urlget-format/', desc: 'URL 参数解析' },
+                    { name: '变量命名在线转换', url: 'https://www.bejson.com/varname/', desc: '驼峰/下划线/常量互转' }
+                ,
+                { name: 'cookie格式化工具', url: 'https://www.bejson.com/cookie-format', desc: 'bejson 在线工具' },
+                { name: 'C语言代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/c_formater', desc: 'bejson 在线工具' },
+                { name: 'Java代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/java_formater', desc: 'bejson 在线工具' },
+                { name: 'Perl代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/perl_formater', desc: 'bejson 在线工具' },
+                { name: 'c#代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/csharp_formater', desc: 'bejson 在线工具' },
+                { name: 'Python代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/python_formater', desc: 'bejson 在线工具' },
+                { name: 'Ruby代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/ruby_formater', desc: 'bejson 在线工具' },
+                { name: 'VBScript代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/vbs_formater', desc: 'bejson 在线工具' },
+                { name: 'php代码在线格式化工具-Bejson.com', url: 'https://www.bejson.com/format/php_formater', desc: 'bejson 在线工具' },
+                { name: '浏览器header请求格式化工具', url: 'https://www.bejson.com/header-format', desc: 'bejson 在线工具' },
+                { name: 'JavaScript/HTML格式化-BeJSON.com', url: 'https://www.bejson.com/jshtml_format', desc: 'bejson 在线工具' },
+                { name: 'CSS压缩、格式化-BeJSON.com', url: 'https://www.bejson.com/otherformat/css', desc: 'bejson 在线工具' },
+                { name: 'SQL压缩、格式化-BeJSON.com', url: 'https://www.bejson.com/otherformat/sql', desc: 'bejson 在线工具' },
+                { name: 'XML排序、压缩、格式化-BeJSON.com', url: 'https://www.bejson.com/otherformat/xmlsort', desc: 'bejson 在线工具' },
+                { name: 'url的get请求格式化工具', url: 'https://www.bejson.com/urlget-format', desc: 'bejson 在线工具' }]
+            },
+            network: {
+                name: '网络',
+                icon: 'fas fa-network-wired',
+                desc: '网络调试、IP查询、请求测试工具',
+                color: 'cat-network',
+                items: [
+                    { name: '在线ip地址随机生成器', url: 'https://www.bejson.com/network/ip_rand/', desc: '生成随机 IP 地址' },
+                    { name: '在线Useragent随机生成', url: 'https://www.bejson.com/network/useragent_rnd/', desc: '生成随机 UA 字符串' },
+                    { name: '在线 shield badge生成', url: 'https://www.bejson.com/network/shield_badge/', desc: 'GitHub 风格徽章生成' },
+                    { name: 'MAC地址生成工具', url: 'https://www.bejson.com/network/mac_gen/', desc: '随机 MAC 地址生成' },
+                    { name: 'URL地址解析工具', url: 'https://www.bejson.com/network/netparser/', desc: '解析 URL 各组成部分' },
+                    { name: '在线网络拓扑图制作', url: 'https://www.bejson.com/network/topology/', desc: '绘制网络拓扑结构' },
+                    { name: 'robots.txt在线生成', url: 'https://www.bejson.com/network/robots/', desc: '搜索引擎爬虫规则' },
+                    { name: '模拟HTTP请求工具', url: 'https://www.bejson.com/network/profession_request_tools/', desc: '在线发送 HTTP 请求' },
+                    { name: '在线模拟websocket请求', url: 'https://www.bejson.com/httputil/websocket/', desc: 'WebSocket 连接测试' },
+                    { name: '获取你的IP', url: 'https://www.bejson.com/httputil/getip/', desc: '查看当前公网 IP' },
+                    { name: '获取IP信息', url: 'https://www.bejson.com/httputil/queryip/', desc: 'IP 地址详细信息查询' },
+                    { name: 'IP定位周边信息', url: 'https://www.bejson.com/ip/', desc: 'IP 地理位置定位' },
+                    { name: '获取您的浏览器信息', url: 'https://www.bejson.com/httputil/clientinfo/', desc: '浏览器指纹信息' },
+                    { name: '常用USER_AGENT', url: 'https://www.bejson.com/httputil/useragent/', desc: '常见浏览器 UA 集合' },
+                    { name: 'IP转数字,数字转IP', url: 'https://www.bejson.com/convert/ip2int/', desc: 'IP 地址与整数互转' },
+                    { name: 'TCP/IP子网掩码计算换算', url: 'https://www.bejson.com/convert/subnetmask/', desc: '子网划分计算' },
+                    { name: '子网掩码换算(新)', url: 'https://www.bejson.com/network/newsubnetmask/', desc: '新版子网计算器' },
+                    { name: 'SSL协议套件探测', url: 'https://www.bejson.com/httputil/cipher_suites/', desc: '检测服务器 SSL 配置' },
+                    { name: '域名DNS解析记录', url: 'https://www.bejson.com/httputil/site_dns/', desc: 'DNS 记录查询' },
+                    { name: '网站内外链接查询', url: 'https://www.bejson.com/httputil/site_link/', desc: '抓取页面所有链接' },
+                    { name: '路由追踪-路由查询', url: 'https://www.bejson.com/httputil/site_route/', desc: 'Traceroute 路由跟踪' },
+                    { name: '网站SEO查询', url: 'https://www.bejson.com/httputil/site_seo/', desc: 'SEO 综合信息查询' },
+                    { name: '网站证书查询', url: 'https://www.bejson.com/httputil/site_ssl/', desc: 'SSL 证书信息' },
+                    { name: '网站cookies查询', url: 'https://www.bejson.com/httputil/site_cookies/', desc: '获取站点 Cookie' },
+                    { name: '网站头信息查看', url: 'https://www.bejson.com/httputil/site_header/', desc: 'HTTP Response Header' },
+                    { name: '域名服务器查询', url: 'https://www.bejson.com/httputil/site_location/', desc: '服务器位置信息' },
+                    { name: '在线网页截图', url: 'https://www.bejson.com/httputil/screenshot/', desc: '网页缩略图生成' },
+                    { name: '在线curl转python', url: 'https://www.bejson.com/network/curl2python/', desc: 'cURL 转 Python requests' },
+                    { name: '在线curl转feapder', url: 'https://www.bejson.com/network/curl2feapder/', desc: 'cURL 转 feapder 爬虫' },
+                    { name: '在线curl转php', url: 'https://www.bejson.com/network/curl2php/', desc: 'cURL 转 PHP 代码' },
+                    { name: '在线curl转java', url: 'https://www.bejson.com/network/curl2java/', desc: 'cURL 转 Java 代码' },
+                    { name: '在线curl转nodejs', url: 'https://www.bejson.com/network/curl2nodejs/', desc: 'cURL 转 Node.js 代码' },
+                    { name: '在线curl转javascript', url: 'https://www.bejson.com/network/curl2javascript/', desc: 'cURL 转 JS fetch/axios' },
+                    { name: '在线curl转golang', url: 'https://www.bejson.com/network/curl2golang/', desc: 'cURL 转 Go 代码' },
+                    { name: 'UserAgent在线分析', url: 'https://www.bejson.com/network/useragentfx/', desc: '解析 UA 获取设备信息' },
+                    { name: '网站自动刷新工具', url: 'https://www.bejson.com/network/webreload/', desc: '定时自动刷新页面' },
+                    { name: 'WebCheck网络检查', url: 'https://www.bejson.com/web-check/', desc: '综合网络检测工具' }
+                ,
+                { name: 'SSL协议套件探测-BeJSON.com', url: 'https://www.bejson.com/httputil/cipher_suites', desc: 'bejson 在线工具' },
+                { name: '在线获取客户端系统及浏览器信息-BeJSON.com', url: 'https://www.bejson.com/httputil/clientinfo', desc: 'bejson 在线工具' },
+                { name: '获取您的IP,IPv6-BeJSON.com', url: 'https://www.bejson.com/httputil/getip', desc: 'bejson 在线工具' },
+                { name: '在线查询IP工具(最全信息)-BeJSON.com', url: 'https://www.bejson.com/httputil/queryip', desc: 'bejson 在线工具' },
+                { name: '网站cookies查看', url: 'https://www.bejson.com/httputil/site_cookies', desc: 'bejson 在线工具' },
+                { name: '在线网页截图', url: 'https://www.bejson.com/httputil/screenshot', desc: 'bejson 在线工具' },
+                { name: '网站头信息查看', url: 'https://www.bejson.com/httputil/site_header', desc: 'bejson 在线工具' },
+                { name: 'dns查询', url: 'https://www.bejson.com/httputil/site_dns', desc: 'bejson 在线工具' },
+                { name: '外链查询,反链查询', url: 'https://www.bejson.com/httputil/site_link', desc: 'bejson 在线工具' },
+                { name: '域名服务器查询', url: 'https://www.bejson.com/httputil/site_location', desc: 'bejson 在线工具' },
+                { name: '网站TDK信息', url: 'https://www.bejson.com/httputil/site_seo', desc: 'bejson 在线工具' },
+                { name: '路由追踪_路由跟踪_在线tracert查询', url: 'https://www.bejson.com/httputil/site_route', desc: 'bejson 在线工具' },
+                { name: '查看网站证书', url: 'https://www.bejson.com/httputil/site_ssl', desc: 'bejson 在线工具' },
+                { name: '常用浏览器(PC,移动) user-agent-BeJSON.com', url: 'https://www.bejson.com/httputil/useragent', desc: 'bejson 在线工具' },
+                { name: '在线模拟websocket请求工具-BeJSON.com', url: 'https://www.bejson.com/httputil/websocket', desc: 'bejson 在线工具' },
+                { name: '在线根据IP定位IP所在位置及周边-BeJSON.com', url: 'https://www.bejson.com/ip', desc: 'bejson 在线工具' },
+                { name: '在线curl转feapder工具-Bejson.com', url: 'https://www.bejson.com/network/curl2feapder', desc: 'bejson 在线工具' },
+                { name: '在线curl转golang代码工具-Bejson.com', url: 'https://www.bejson.com/network/curl2golang', desc: 'bejson 在线工具' },
+                { name: '在线curl转java代码工具-Bejson.com', url: 'https://www.bejson.com/network/curl2java', desc: 'bejson 在线工具' },
+                { name: '在线curl转javascript代码工具-Bejson.com', url: 'https://www.bejson.com/network/curl2javascript', desc: 'bejson 在线工具' },
+                { name: '在线curl转nodejs代码工具-Bejson.com', url: 'https://www.bejson.com/network/curl2nodejs', desc: 'bejson 在线工具' },
+                { name: '在线ip地址随机生成器-Bejson.com', url: 'https://www.bejson.com/network/ip_rand', desc: 'bejson 在线工具' },
+                { name: '在线MAC地址生成工具-Bejson.com', url: 'https://www.bejson.com/network/mac_gen', desc: 'bejson 在线工具' },
+                { name: '在线curl转python工具-Bejson.com', url: 'https://www.bejson.com/network/curl2python', desc: 'bejson 在线工具' },
+                { name: '在线curl转php工具-Bejson.com', url: 'https://www.bejson.com/network/curl2php', desc: 'bejson 在线工具' },
+                { name: '在线URL地址解析工具-Bejson.com', url: 'https://www.bejson.com/network/netparser', desc: 'bejson 在线工具' },
+                { name: '在线网络计算器', url: 'https://www.bejson.com/network/newsubnetmask', desc: 'bejson 在线工具' },
+                { name: 'robots.txt在线生成', url: 'https://www.bejson.com/network/robots', desc: 'bejson 在线工具' },
+                { name: '在线网络拓扑图制作-Bejson.com', url: 'https://www.bejson.com/network/topology', desc: 'bejson 在线工具' },
+                { name: '专业版模拟HTTP请求工具-BeJSON.com', url: 'https://www.bejson.com/network/profession_request_tools', desc: 'bejson 在线工具' },
+                { name: '在线 shield badge生成-Bejson.com', url: 'https://www.bejson.com/network/shield_badge', desc: 'bejson 在线工具' },
+                { name: '网站自动刷新工具', url: 'https://www.bejson.com/network/webreload', desc: 'bejson 在线工具' },
+                { name: 'UserAgent在线分析工具-Bejson.com', url: 'https://www.bejson.com/network/useragentfx', desc: 'bejson 在线工具' },
+                { name: '在线Useragent随机生成工具-Bejson.com', url: 'https://www.bejson.com/network/useragent_rnd', desc: 'bejson 在线工具' }]
+            },
+            frontend: {
+                name: '前端',
+                icon: 'fas fa-laptop-code',
+                desc: '前端开发、UI设计、CSS工具集',
+                color: 'cat-frontend',
+                items: [
+                    { name: 'json随机生成工具', url: 'https://www.bejson.com/jsontool/json_gen/', desc: '随机生成 JSON 测试数据' },
+                    { name: 'xml随机生成工具', url: 'https://www.bejson.com/jsontool/xml_gen/', desc: '随机生成 XML 测试数据' },
+                    { name: '前端开发快捷键', url: 'https://www.bejson.com/ui/toolshortcut/', desc: 'IDE 快捷键速查' },
+                    { name: '网页设计常用色彩搭配表', url: 'https://www.bejson.com/ui/webcolor/', desc: '经典网页配色方案' },
+                    { name: '48色蜡笔颜色,彩铅色彩', url: 'https://www.bejson.com/ui/crayons/', desc: '蜡笔/彩铅色卡' },
+                    { name: '180款常用渐变色', url: 'https://www.bejson.com/ui/gradient/', desc: 'CSS 渐变色预设' },
+                    { name: '配色大全', url: 'https://www.bejson.com/ui/colorbook/', desc: '色彩灵感收集' },
+                    { name: '在线字体查看器', url: 'https://www.bejson.com/ui/font/', desc: '支持 iconfont/woff 预览' },
+                    { name: '任意文件转base64', url: 'https://www.bejson.com/ui/file_to_base64/', desc: '文件 Base64 编码' },
+                    { name: 'base64还原成文件', url: 'https://www.bejson.com/ui/base64_revert/', desc: 'Base64 解码为文件' },
+                    { name: 'SVG压缩工具', url: 'https://www.bejson.com/ui/svgo/', desc: 'SVG 代码优化压缩' },
+                    { name: '图床', url: 'https://www.bejson.com/ui/tuchuang/', desc: '免费图片托管' },
+                    { name: '在线html转js,js转html', url: 'https://www.bejson.com/convert/html_js/', desc: 'HTML 与 JS 字符串互转' },
+                    { name: 'fontawesome图标在线查询', url: 'https://www.bejson.com/ui/fontawesome/', desc: 'FontAwesome 图标检索' },
+                    { name: '在线获取键盘按键值', url: 'https://www.bejson.com/othertools/keycodes/', desc: 'keycode/ascii 码查询' },
+                    { name: '字符生成线条字', url: 'https://www.bejson.com/convert/str2img/', desc: '文字转 ASCII 艺术' },
+                    { name: '图片压缩工具', url: 'https://www.bejson.com/ui/compress_img/', desc: '在线图片体积压缩' },
+                    { name: '生成音乐播放器', url: 'https://www.bejson.com/ui/gen_player/', desc: '自定义音频播放器' },
+                    { name: '在线photoshop', url: 'https://www.bejson.com/ui/photoshop/', desc: '网页版图像编辑' },
+                    { name: '在线代码编辑器', url: 'https://www.bejson.com/pages/cooleditor/', desc: '多功能在线 IDE' },
+                    { name: '在线生成圆角', url: 'https://www.bejson.com/ui/borderradius/', desc: 'CSS border-radius 生成' },
+                    { name: '图片切圆角', url: 'https://www.bejson.com/ui/imgrounded/', desc: '图片圆角处理' },
+                    { name: 'ICO图标在线生成', url: 'https://www.bejson.com/ui/icomaker/', desc: '生成网站 favicon' },
+                    { name: 'IOS安卓logo在线生成器', url: 'https://www.bejson.com/ui/create_logo/', desc: 'App 图标生成' },
+                    { name: 'ueditor在线代码编辑器', url: 'https://www.bejson.com/ui/ueditor/', desc: '百度富文本编辑器' },
+                    { name: 'RunJS在线编辑器', url: 'https://www.bejson.com/ui/runjs/', desc: 'JavaScript 实时运行' },
+                    { name: 'WEB安全色', url: 'https://www.bejson.com/ui/safecolor/', desc: '216 网页安全色' },
+                    { name: '在线调色板', url: 'https://www.bejson.com/ui/getcolor/', desc: '颜色选取与搭配' },
+                    { name: '中国传统色彩', url: 'https://www.bejson.com/ui/chinacolor/', desc: '中国传统色名色值' },
+                    { name: '日本传统色彩', url: 'https://www.bejson.com/ui/japancolor/', desc: '日本传统色名色值' },
+                    { name: 'HTML5兼容性测试', url: 'https://www.bejson.com/ui/html5compatibility/', desc: '浏览器 HTML5 支持检测' },
+                    { name: 'CSS3贝塞尔曲线工具', url: 'https://www.bejson.com/ui/css3beziertool/', desc: 'cubic-bezier 可视化' },
+                    { name: 'CSS3关键帧动画模板', url: 'https://www.bejson.com/ui/css3animation/', desc: '@keyframes 动画生成' },
+                    { name: 'CSS3过渡动画模板', url: 'https://www.bejson.com/ui/css3transition/', desc: 'transition 效果生成' },
+                    { name: '在线图片大小格式转换', url: 'https://www.bejson.com/ui/imagehandler/', desc: '支持 webp 格式转换' },
+                    { name: '在线图片转Base64编码', url: 'https://www.bejson.com/ui/image2base64/', desc: '图片内联编码' },
+                    { name: 'iPhone/iPad/Android UI尺寸', url: 'https://www.bejson.com/ui/phonesize/', desc: '移动设备设计规范' },
+                    { name: 'SVG代码编辑预览', url: 'https://www.bejson.com/ui/svg_editor/', desc: 'SVG 实时编辑' },
+                    { name: 'fontawesome矢量图标库', url: 'https://fontawesome.com/icons?from=io', desc: 'FontAwesome 官方图标' },
+                    { name: '弹出窗口生成器', url: 'https://www.bejson.com/ui/openweb/', desc: 'window.open 参数生成' },
+                    { name: '常用js库', url: 'https://www.bejson.com/othertools/libcdn/', desc: 'CDN 公共库引用' },
+                    { name: '在线自动排版工具', url: 'https://www.bejson.com/ui/texteditor/', desc: '文章自动排版' },
+                    { name: '精灵图(CSS Sprites)生成器', url: 'https://www.bejson.com/ui/css-sprite/', desc: '合并图片生成精灵图' },
+                    { name: 'lottie动画在线预览', url: 'https://www.bejson.com/ui/lottie/', desc: 'Lottie JSON 动画预览' },
+                    { name: '网页尺寸单位转换', url: 'https://www.bejson.com/ui/webpixcv/', desc: 'px/em/rem/vw 互转' },
+                    { name: '毛玻璃效果CSS生成器', url: 'https://www.bejson.com/ui/glasscss/', desc: 'backdrop-filter 生成' },
+                    { name: '3D卡片翻转效果CSS', url: 'https://www.bejson.com/ui/css3dtx/', desc: 'transform 3D 效果' },
+                    { name: '新拟态风格CSS', url: 'https://www.bejson.com/ui/neumorphism_css/', desc: 'Neumorphism UI 生成' },
+                    { name: '故障文字效果css', url: 'https://www.bejson.com/ui/css_glitch/', desc: 'Glitch 故障艺术' },
+                    { name: '在线CSS霓虹灯效果', url: 'https://www.bejson.com/ui/css_neon/', desc: '霓虹发光文字效果' },
+                    { name: '液态变形效果css', url: 'https://www.bejson.com/ui/css_water/', desc: '流体变形动画' },
+                    { name: '16进制RGB CMYK HSV互转', url: 'https://www.bejson.com/ui/color2hex/', desc: '多种颜色格式转换' },
+                    { name: 'CSS圆角border-radius', url: 'https://www.bejson.com/ui/css_radius/', desc: '超级椭圆圆角生成' },
+                    { name: 'CSS Flex布局可视化', url: 'https://www.bejson.com/ui/css_flex/', desc: 'Flexbox 交互式学习' },
+                    { name: 'CSS渐变生成器', url: 'https://www.bejson.com/ui/css_liner/', desc: '复杂渐变背景生成' },
+                    { name: 'crx下载地址解析', url: 'https://www.bejson.com/ui/crx/', desc: 'Chrome 扩展下载' }
+                ]
+            },
+            backend: {
+                name: '后端',
+                icon: 'fas fa-server',
+                desc: '代码生成、在线运行、数据库工具',
+                color: 'cat-backend',
+                items: [
+                    { name: 'JSON生成Java实体类', url: 'https://www.bejson.com/json2javapojo/new/', desc: 'JSON 转 Java Bean' },
+                    { name: 'SQL生成Java代码', url: 'https://java.bejson.com/generator/', desc: '根据 SQL 生成 Java 代码' },
+                    { name: 'JSON转C#实体类', url: 'https://www.bejson.com/convert/sql2csharp/', desc: 'SQL 转 C# 实体' },
+                    { name: 'mysql转Java实体类', url: 'https://www.bejson.com/devtools/sql2pojo/', desc: 'MySQL 表转 Java POJO' },
+                    { name: 'SQL转CSharp实体类', url: 'https://www.bejson.com/devtools/sql2csharppojo/', desc: 'SQL 转 C# 模型' },
+                    { name: 'oracle转Java实体类', url: 'https://www.bejson.com/othertools/sql2pojo/', desc: 'Oracle 表转 Java' },
+                    { name: '数据库插入修改语句字段视图', url: 'https://www.bejson.com/devtools/sqlview/', desc: 'SQL 字段可视化' },
+                    { name: 'properties转yaml', url: 'https://www.bejson.com/devtools/properties2yaml/', desc: 'Spring 配置文件转换' },
+                    { name: 'YAML、YML在线编辑器', url: 'https://www.bejson.com/validators/yaml_editor/', desc: 'YAML 语法校验编辑' },
+                    { name: 'Toml在线编辑器', url: 'https://www.bejson.com/validators/toml_editor/', desc: 'TOML 语法校验编辑' },
+                    { name: 'Assembly在线运行', url: 'https://www.bejson.com/runcode/assembly/', desc: '汇编语言在线执行' },
+                    { name: 'Bash在线运行', url: 'https://www.bejson.com/runcode/bash/', desc: 'Shell 脚本执行' },
+                    { name: 'Basic在线运行', url: 'https://www.bejson.com/runcode/basic/', desc: 'BASIC 语言执行' },
+                    { name: 'C语言在线运行(Clang 7.0.1)', url: 'https://www.bejson.com/runcode/c701/', desc: 'C 语言在线编译' },
+                    { name: 'C语言在线运行', url: 'https://www.bejson.com/runcode/c740/', desc: 'GCC 7.4.0 编译' },
+                    { name: 'C语言在线运行(GCC 8.3.0)', url: 'https://www.bejson.com/runcode/c830/', desc: 'GCC 8.3.0 编译' },
+                    { name: 'C语言在线运行(GCC 9.2.0)', url: 'https://www.bejson.com/runcode/c920/', desc: 'GCC 9.2.0 编译' },
+                    { name: 'Clojure在线运行', url: 'https://www.bejson.com/runcode/clojure/', desc: 'Clojure 函数式编程' },
+                    { name: 'COBOL在线运行', url: 'https://www.bejson.com/runcode/cobol/', desc: 'COBOL 商业语言' },
+                    { name: 'Common Lisp在线运行', url: 'https://www.bejson.com/runcode/commonlisp/', desc: 'Common Lisp 执行' },
+                    { name: 'C++在线运行(Clang 7.0.1)', url: 'https://www.bejson.com/runcode/cpp701/', desc: 'C++ 在线编译' },
+                    { name: 'C++在线运行(GCC 7.4.0)', url: 'https://www.bejson.com/runcode/cpp740/', desc: 'C++ GCC 编译' },
+                    { name: 'C++在线运行(GCC 8.3.0)', url: 'https://www.bejson.com/runcode/cpp830/', desc: 'C++ GCC 8.3' },
+                    { name: 'C++在线运行(GCC 9.2.0)', url: 'https://www.bejson.com/runcode/cpp920/', desc: 'C++ GCC 9.2' },
+                    { name: 'C#在线运行', url: 'https://www.bejson.com/runcode/csharp/', desc: '.NET 在线执行' },
+                    { name: 'D在线运行', url: 'https://www.bejson.com/runcode/d/', desc: 'D 语言编程' },
+                    { name: 'Elixir在线运行', url: 'https://www.bejson.com/runcode/elixir/', desc: 'Elixir 函数式编程' },
+                    { name: 'Erlang在线运行', url: 'https://www.bejson.com/runcode/erlang/', desc: 'Erlang 并发编程' },
+                    { name: 'Executable在线运行', url: 'https://www.bejson.com/runcode/executable/', desc: '可执行文件运行' },
+                    { name: 'Fortran在线运行', url: 'https://www.bejson.com/runcode/fortran/', desc: 'Fortran 科学计算' },
+                    { name: 'F#在线运行', url: 'https://www.bejson.com/runcode/fsharp/', desc: 'F# 函数式编程' },
+                    { name: 'Go在线运行', url: 'https://www.bejson.com/runcode/golang/', desc: 'Go 语言在线编译' },
+                    { name: 'Groovy在线运行', url: 'https://www.bejson.com/runcode/groovy/', desc: 'Groovy 脚本执行' },
+                    { name: 'Haskell在线运行', url: 'https://www.bejson.com/runcode/haskell/', desc: 'Haskell 纯函数编程' },
+                    { name: 'Java在线运行', url: 'https://www.bejson.com/runcode/java/', desc: 'Java 在线编译执行' },
+                    { name: 'JavaScript在线运行', url: 'https://www.bejson.com/runcode/javascript/', desc: 'JS 代码即时执行' },
+                    { name: 'Kotlin在线运行', url: 'https://www.bejson.com/runcode/kotlin/', desc: 'Kotlin 跨平台编程' },
+                    { name: 'Lua在线运行', url: 'https://www.bejson.com/runcode/lua/', desc: 'Lua 脚本执行' },
+                    { name: 'Objective-C在线运行', url: 'https://www.bejson.com/runcode/object_c/', desc: 'OC 代码执行' },
+                    { name: 'OCaml在线运行', url: 'https://www.bejson.com/runcode/ocaml/', desc: 'OCaml 函数式编程' },
+                    { name: 'Octave在线运行', url: 'https://www.bejson.com/runcode/octave/', desc: 'MATLAB 兼容计算' },
+                    { name: 'Pascal在线运行', url: 'https://www.bejson.com/runcode/pascal/', desc: 'Pascal 语言执行' },
+                    { name: 'Perl在线运行', url: 'https://www.bejson.com/runcode/perl/', desc: 'Perl 文本处理' },
+                    { name: 'PHP在线运行', url: 'https://www.bejson.com/runcode/php/', desc: 'PHP 代码即时执行' },
+                    { name: 'Plain Text在线运行', url: 'https://www.bejson.com/runcode/plain/', desc: '纯文本处理' },
+                    { name: 'Prolog在线运行', url: 'https://www.bejson.com/runcode/prolog/', desc: '逻辑编程语言' },
+                    { name: 'Python在线运行(2.7.17)', url: 'https://www.bejson.com/runcode/python/', desc: 'Python 2 执行环境' },
+                    { name: 'Python在线运行(3.8.1)', url: 'https://www.bejson.com/runcode/python3/', desc: 'Python 3 执行环境' },
+                    { name: 'R在线运行', url: 'https://www.bejson.com/runcode/r/', desc: 'R 统计分析' },
+                    { name: 'Ruby在线运行', url: 'https://www.bejson.com/runcode/ruby/', desc: 'Ruby 动态编程' },
+                    { name: 'Rust在线运行', url: 'https://www.bejson.com/runcode/rust/', desc: 'Rust 系统编程' },
+                    { name: 'Scala在线运行', url: 'https://www.bejson.com/runcode/scala/', desc: 'Scala 多范式编程' },
+                    { name: 'SQL在线运行', url: 'https://www.bejson.com/runcode/sql/', desc: 'SQL 语句执行' },
+                    { name: 'Swift在线运行', url: 'https://www.bejson.com/runcode/swift/', desc: 'Swift 苹果开发' },
+                    { name: 'TypeScript在线运行', url: 'https://www.bejson.com/runcode/typescript/', desc: 'TS 编译执行' },
+                    { name: 'Visual Basic.Net在线运行', url: 'https://www.bejson.com/runcode/vbscript/', desc: 'VB.NET 代码执行' },
+                    { name: 'python海龟绘图', url: 'https://www.bejson.com/runcode/turtle/', desc: 'Python Turtle 图形编程' },
+                    { name: 'DolphinDB表与订阅脚本生成器', url: 'https://www.bejson.com/runcode/DolphinDB/', desc: '时序数据库脚本' },
+                    { name: 'MongoDB管理工具', url: 'https://www.bejson.com/runcode/mongoDB/', desc: 'MongoDB 在线管理' }
+                ]
+            },
+            convert: {
+                name: '转换',
+                icon: 'fas fa-exchange-alt',
+                desc: '格式转换、代码转换、单位换算工具',
+                color: 'cat-convert',
+                items: [
+                    { name: '在线apache转跳代码生成器', url: 'https://www.bejson.com/transfor/location_create_apache/', desc: 'Apache 重定向规则' },
+                    { name: '在线html转换asp代码', url: 'https://www.bejson.com/transfor/html2asp/', desc: 'HTML 转 ASP 输出' },
+                    { name: '在线HTML代码转换Perl', url: 'https://www.bejson.com/transfor/html2perl/', desc: 'HTML 转 Perl 代码' },
+                    { name: '在线html转vb.net代码', url: 'https://www.bejson.com/transfor/html2vbnet/', desc: 'HTML 转 VB.NET' },
+                    { name: '在线html转jsp代码', url: 'https://www.bejson.com/transfor/html2jsp/', desc: 'HTML 转 JSP 输出' },
+                    { name: '在线curl转go语言代码', url: 'https://www.bejson.com/transfor/curl2go/', desc: 'cURL 转 Go' },
+                    { name: '在线curl命令转java代码', url: 'https://www.bejson.com/transfor/curl2java/', desc: 'cURL 转 Java' },
+                    { name: '在线curl命令转php语言', url: 'https://www.bejson.com/transfor/curl2php/', desc: 'cURL 转 PHP' },
+                    { name: '在线curl命令转python', url: 'https://www.bejson.com/transfor/curl2python/', desc: 'cURL 转 Python' },
+                    { name: '在线json与postman互转', url: 'https://www.bejson.com/transfor/json2postman/', desc: 'JSON 与 Postman 集合互转' },
+                    { name: '在线sql转postman工具', url: 'https://www.bejson.com/transfor/sql2postman/', desc: 'SQL 转 Postman 测试' },
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    { name: '在线时间戳转换', url: 'https://www.bejson.com/convert/unix/', desc: 'Unix 时间戳与日期互转' },
+                    { name: '在线RGB颜色值与十六进制颜色码转换工具', url: 'https://www.bejson.com/convert/rgbhex/', desc: '颜色格式互转' },
+                    ,
+                    ,
+                    ,
+                    
+            ,
+                { name: '在线html转js,js转html-BeJSON.com', url: 'https://www.bejson.com/convert/html_js', desc: 'bejson 在线工具' },
+                { name: '在线工具-驼峰转下划线,下划线转驼峰-BeJSON.com', url: 'https://www.bejson.com/convert/camel_underscore', desc: 'bejson 在线工具' },
+                { name: 'Html/MarkDown互转工具-BeJSON.com', url: 'https://www.bejson.com/convert/html2markdown', desc: 'bejson 在线工具' },
+                { name: 'gif转成帧-在线工具-BeJSON.com', url: 'https://www.bejson.com/convert/gif2frame', desc: 'bejson 在线工具' },
+                { name: '在线文档转pdf-BeJSON.com', url: 'https://www.bejson.com/convert/file2pdf', desc: 'bejson 在线工具' },
+                { name: '在线文件大小(bit,bytes,KB,MB,GB,TB)转换换算-BeJSON.com', url: 'https://www.bejson.com/convert/filesize', desc: 'bejson 在线工具' },
+                { name: '在线全角半角转换-BeJSON.com', url: 'https://www.bejson.com/convert/fullhalf', desc: 'bejson 在线工具' },
+                { name: '在线反序列化生成json和代码工具-BeJSON.com', url: 'https://www.bejson.com/convert/deserialize', desc: 'bejson 在线工具' },
+                { name: '在线html转javascript,html转java、php字符串-BeJSON.com', url: 'https://www.bejson.com/convert/html_string', desc: 'bejson 在线工具' },
+                { name: 'Html与UBB代码互相转换工具-BeJSON.com', url: 'https://www.bejson.com/convert/htmlubb', desc: 'bejson 在线工具' },
+                { name: 'JSON转C#实体类-BeJSON.com', url: 'https://www.bejson.com/convert/json2csharp', desc: 'bejson 在线工具' },
+                { name: '在线ip转int,ip转数字-BeJSON.com', url: 'https://www.bejson.com/convert/ip2int', desc: 'bejson 在线工具' },
+                { name: '在线简体,繁体,火星文转换工具-BeJSON.com', url: 'https://www.bejson.com/convert/j2f', desc: 'bejson 在线工具' },
+                { name: '常用进制转换-BeJSON.com', url: 'https://www.bejson.com/convert/jinzhi', desc: 'bejson 在线工具' },
+                { name: '数字转中文,***数字转中文-BeJSON.com', url: 'https://www.bejson.com/convert/numtohz', desc: 'bejson 在线工具' },
+                { name: '在线jpg,png图片转SVG工具-BeJSON.com', url: 'https://www.bejson.com/convert/image_to_svg', desc: 'bejson 在线工具' },
+                { name: 'native/ascii在线转换工具-BeJSON.com', url: 'https://www.bejson.com/convert/nativeascii', desc: 'bejson 在线工具' },
+                { name: '16进制到文本字符串的转换，16进制-BeJSON.com', url: 'https://www.bejson.com/convert/ox2str', desc: 'bejson 在线工具' },
+                { name: '在线经纬度定位地图,在线地图获取经纬度-BeJSON.com', url: 'https://www.bejson.com/convert/map', desc: 'bejson 在线工具' },
+                { name: '在线RGB三原色-HEX16色转换-BeJSON.com', url: 'https://www.bejson.com/convert/rgbhex', desc: 'bejson 在线工具' },
+                { name: '在线网络计算器', url: 'https://www.bejson.com/convert/subnetmask', desc: 'bejson 在线工具' },
+                { name: '字符转线条字-在线工具-BeJSON.com', url: 'https://www.bejson.com/convert/str2img', desc: 'bejson 在线工具' },
+                { name: '中文转换拼音,汉字转换拼音-BeJSON.com', url: 'https://www.bejson.com/convert/topinying', desc: 'bejson 在线工具' },
+                { name: '在线二维码生成器、解密-BeJSON.com', url: 'https://www.bejson.com/convert/qrcode', desc: 'bejson 在线工具' },
+                { name: 'JSON转C#实体类-BeJSON.com', url: 'https://www.bejson.com/convert/sql2csharp', desc: 'bejson 在线工具' },
+                { name: '在线unicode转中文,中文转unicode-BeJSON.com', url: 'https://www.bejson.com/convert/unicode_chinese', desc: 'bejson 在线工具' },
+                { name: '在线短地址转换工具-BeJSON.com', url: 'https://www.bejson.com/convert/shorturl', desc: 'bejson 在线工具' },
+                { name: 'Unix时间戳(Unix timestamp)在线转换工具-BeJSON.com', url: 'https://www.bejson.com/convert/unix', desc: 'bejson 在线工具' },
+                { name: '在线ueditor富文本编辑器转markdown语法-BeJSON.com', url: 'https://www.bejson.com/convert/ueditor2markdown', desc: 'bejson 在线工具' },
+                { name: '在线大小写转换-BeJSON.com', url: 'https://www.bejson.com/convert/uplowercase', desc: 'bejson 在线工具' },
+                { name: '在线工具-FLV/MP4/SWF转MP3/M4A/WAV-BeJSON.com', url: 'https://www.bejson.com/convert/video2audio', desc: 'bejson 在线工具' },
+                { name: '振动速度计算工具-Bejson.com', url: 'https://www.bejson.com/transfor/acc_freq2vel', desc: 'bejson 在线工具' },
+                { name: '在线角度单位换算工具-Bejson.com', url: 'https://www.bejson.com/transfor/angle_caculator', desc: 'bejson 在线工具' },
+                { name: '在线长度单位换算-Bejson.com', url: 'https://www.bejson.com/transfor/changdu', desc: 'bejson 在线工具' },
+                { name: 'Cookie字符串转JavaScript代码工具', url: 'https://www.bejson.com/transfor/cookies2js', desc: 'bejson 在线工具' },
+                { name: 'csv在线转成html表格工具-Bejson.com', url: 'https://www.bejson.com/transfor/csv2table', desc: 'bejson 在线工具' },
+                { name: '在线curl命令转代码', url: 'https://www.bejson.com/transfor/curl2all', desc: 'bejson 在线工具' },
+                { name: 'ASCII编码转Unicode编码在线工具-Bejson.com', url: 'https://www.bejson.com/transfor/ascii2unicode', desc: 'bejson 在线工具' },
+                { name: '在线curl命令转php语言-Bejson.com', url: 'https://www.bejson.com/transfor/curl2php', desc: 'bejson 在线工具' },
+                { name: '在线curl命令转python语言代码工具 -Bejson.com', url: 'https://www.bejson.com/transfor/curl2python', desc: 'bejson 在线工具' },
+                { name: '在线curl命令转java语言代码-Bejson.com', url: 'https://www.bejson.com/transfor/curl2java', desc: 'bejson 在线工具' },
+                { name: '在线Email地址转码工具-Bensjon.com', url: 'https://www.bejson.com/transfor/email2ascii', desc: 'bejson 在线工具' },
+                { name: '振动频率计算工具-Bejson.com', url: 'https://www.bejson.com/transfor/acc_vel2freq', desc: 'bejson 在线工具' },
+                { name: '在线功率单位转换器-Bejson.com', url: 'https://www.bejson.com/transfor/gonglv', desc: 'bejson 在线工具' },
+                { name: '速度单位换算器', url: 'https://www.bejson.com/transfor/hangsu', desc: 'bejson 在线工具' },
+                { name: '在线curl转go语言代码-Bejson.com', url: 'https://www.bejson.com/transfor/curl2go', desc: 'bejson 在线工具' },
+                { name: '在线html转vb.net代码-Bejson.com', url: 'https://www.bejson.com/transfor/html2vbnet', desc: 'bejson 在线工具' },
+                { name: 'JSON矩阵转换器', url: 'https://www.bejson.com/transfor/json2matrix', desc: 'bejson 在线工具' },
+                { name: '在线JSON转Golang Struct-Bejson.com', url: 'https://www.bejson.com/transfor/json2go', desc: 'bejson 在线工具' },
+                { name: '在线HTML代码转换Perl-Bejson.com', url: 'https://www.bejson.com/transfor/html2perl', desc: 'bejson 在线工具' },
+                { name: '在线IP地址转Int数字-Bejson.com', url: 'https://www.bejson.com/transfor/ip2int', desc: 'bejson 在线工具' },
+                { name: '在线json与postman互转工具-Bejson.com', url: 'https://www.bejson.com/transfor/json2postman', desc: 'bejson 在线工具' },
+                { name: '在线apache转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_apache', desc: 'bejson 在线工具' },
+                { name: '在线html转jsp代码-Bejson.com', url: 'https://www.bejson.com/transfor/html2jsp', desc: 'bejson 在线工具' },
+                { name: '在线aspx转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_aspx', desc: 'bejson 在线工具' },
+                { name: '在线html转换asp代码-Bejson.com', url: 'https://www.bejson.com/transfor/html2asp', desc: 'bejson 在线工具' },
+                { name: '在线java转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_java', desc: 'bejson 在线工具' },
+                { name: '在线asp转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_asp', desc: 'bejson 在线工具' },
+                { name: '在线python转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_python', desc: 'bejson 在线工具' },
+                { name: '在线PDF压缩工具', url: 'https://www.bejson.com/transfor/pdfzip', desc: 'bejson 在线工具' },
+                { name: '在线php转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_php', desc: 'bejson 在线工具' },
+                { name: '在线PHP序列化和反序列化-Bejson.com', url: 'https://www.bejson.com/transfor/phpserialize', desc: 'bejson 在线工具' },
+                { name: '在线PDF编辑器', url: 'https://www.bejson.com/transfor/pdfeditor', desc: 'bejson 在线工具' },
+                { name: '在线javascript转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_javascript', desc: 'bejson 在线工具' },
+                { name: '在线PHPSESSION数据转换工具-Bejson.com', url: 'https://www.bejson.com/transfor/phpsession', desc: 'bejson 在线工具' },
+                { name: '国际单位制转换-Bejson.com', url: 'https://www.bejson.com/transfor/metric_prefix', desc: 'bejson 在线工具' },
+                { name: '在线图片像素尺寸换算器-BeJSON.com', url: 'https://www.bejson.com/transfor/pixel2cm', desc: 'bejson 在线工具' },
+                { name: '在线perl转跳代码生成器-Bejson.com', url: 'https://www.bejson.com/transfor/location_create_perl', desc: 'bejson 在线工具' },
+                { name: '在线压力单位转换器-Bejson.com', url: 'https://www.bejson.com/transfor/pressure_caculator', desc: 'bejson 在线工具' },
+                { name: '在线sql语句转json工具 -Bejson.com', url: 'https://www.bejson.com/transfor/sql2json', desc: 'bejson 在线工具' },
+                { name: '在线sql转form表单工具-Bejson.com', url: 'https://www.bejson.com/transfor/sql2form', desc: 'bejson 在线工具' },
+                { name: '在线速度单位换算计算器-Bejson.com', url: 'https://www.bejson.com/transfor/rate_caculator', desc: 'bejson 在线工具' },
+                { name: '在线面积单位转换器-Bejson.com', url: 'https://www.bejson.com/transfor/square_caculator', desc: 'bejson 在线工具' },
+                { name: '振动位移计算工具-Bejson.com', url: 'https://www.bejson.com/transfor/vel_freq2dis', desc: 'bejson 在线工具' },
+                { name: '时间转换-Bejson.com', url: 'https://www.bejson.com/transfor/time', desc: 'bejson 在线工具' },
+                { name: '视频转mp3音频-Bejson.com', url: 'https://www.bejson.com/transfor/video2mp3', desc: 'bejson 在线工具' },
+                { name: '在线url和postman互转工具-Bejson.com', url: 'https://www.bejson.com/transfor/url2postman', desc: 'bejson 在线工具' },
+                { name: '在线所有进制单位转换器-Bejson.com', url: 'https://www.bejson.com/transfor/system_caculator', desc: 'bejson 在线工具' },
+                { name: '在线视频按画面裁剪-Bejson.com', url: 'https://www.bejson.com/transfor/videocrop', desc: 'bejson 在线工具' },
+                { name: '在线体积单位转换器-Bejson.com', url: 'https://www.bejson.com/transfor/volume_caculator', desc: 'bejson 在线工具' },
+                { name: '在线sql转yii模型工具-Bejson.com', url: 'https://www.bejson.com/transfor/sql2yii', desc: 'bejson 在线工具' },
+                { name: '在线重量单位转换器-BeJson.com', url: 'https://www.bejson.com/transfor/weight_caculator', desc: 'bejson 在线工具' },
+                { name: '在线sql转postman工具 -Bejson.com', url: 'https://www.bejson.com/transfor/sql2postman', desc: 'bejson 在线工具' },
+                { name: 'Unicode编码转ASCII编码在线工具-Bejson.com', url: 'https://www.bejson.com/transfor/unicode2ascii', desc: 'bejson 在线工具' },
+                { name: '在线温度单位转换器-Bejson.com', url: 'https://www.bejson.com/transfor/wendu', desc: 'bejson 在线工具' },
+                { name: '在线视频按时间裁剪-Bejson.com', url: 'https://www.bejson.com/transfor/videocut', desc: 'bejson 在线工具' }]
+            },
+            other: {
+                name: '其他',
+                icon: 'fas fa-tools',
+                desc: '实用工具、计算器、生成器集合',
+                color: 'cat-other',
+                items: [
+                    { name: '在线cron表达式生成器', url: 'https://www.bejson.com/othertools/cron/', desc: 'Cron 定时任务表达式' },
+                    { name: '在线正则表达式测试工具', url: 'https://www.bejson.com/othertools/regex/', desc: '正则匹配测试' },
+                    ,
+                    ,
+                    ,
+                    ,
+                    { name: '在线条形码生成器', url: 'https://www.bejson.com/othertools/barcode/', desc: '多种条码格式生成' },
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    
+            ,
+                { name: '在线JSON校验格式化工具（Be JSON）', url: 'https://www.bejson.com', desc: 'bejson 在线工具' },
+                { name: '在线ocr文字识别,在线图片转文字工具-BeJSON.com', url: 'https://www.bejson.com/chargeservice/ocr', desc: 'bejson 在线工具' },
+                { name: 'JSON着色工具-BeJSON.com', url: 'https://www.bejson.com/color', desc: 'bejson 在线工具' },
+                { name: '在线SQL转Java实体类(POJO,JavaBean,entity)-BeJSON.com', url: 'https://www.bejson.com/devtools/sql2pojo', desc: 'bejson 在线工具' },
+                { name: '在线SQL转CSharp实体类(POJO,JavaBean,entity)-BeJSON.com', url: 'https://www.bejson.com/devtools/sql2csharppojo', desc: 'bejson 在线工具' },
+                { name: '在线思维导图-BeJSON.com', url: 'https://www.bejson.com/devtools/my_mind', desc: 'bejson 在线工具' },
+                { name: '在线数据库设计-BeJSON.com', url: 'https://www.bejson.com/devtools/sqldesigner', desc: 'bejson 在线工具' },
+                { name: '数据库插入、修改语句字段视图-在线工具-BeJSON.com', url: 'https://www.bejson.com/devtools/sqlview', desc: 'bejson 在线工具' },
+                { name: '在线properties转yaml、yml工具(properties to yaml,yml)-BeJSON.com', url: 'https://www.bejson.com/devtools/properties2yaml', desc: 'bejson 在线工具' },
+                { name: '宝宝成长纪念日计算器', url: 'https://www.bejson.com/other/babywrday', desc: 'bejson 在线工具' },
+                { name: '宝宝百日纪念日计算器', url: 'https://www.bejson.com/other/baby100day', desc: 'bejson 在线工具' },
+                { name: '孩子血型计算工具', url: 'https://www.bejson.com/other/blood_baby', desc: 'bejson 在线工具' },
+                { name: '壁纸用量及费用计算器', url: 'https://www.bejson.com/other/bizhiliao', desc: 'bejson 在线工具' },
+                { name: '父母血型计算工具', url: 'https://www.bejson.com/other/blood_parent', desc: 'bejson 在线工具' },
+                { name: '双顶径胎儿体重计算器', url: 'https://www.bejson.com/other/babyweight', desc: 'bejson 在线工具' },
+                { name: '电动车充电费用计算器', url: 'https://www.bejson.com/other/carele', desc: 'bejson 在线工具' },
+                { name: '基础代谢率BMR计算器', url: 'https://www.bejson.com/other/bmcr', desc: 'bejson 在线工具' },
+                { name: '支票日期大写转换工具', url: 'https://www.bejson.com/other/cheque', desc: 'bejson 在线工具' },
+                { name: '汽车油耗计算器', url: 'https://www.bejson.com/other/caroil', desc: 'bejson 在线工具' },
+                { name: '窗帘布料用量计算器', url: 'https://www.bejson.com/other/chuanglian', desc: 'bejson 在线工具' },
+                { name: '文件格式在线识别工具', url: 'https://www.bejson.com/other/fileformat', desc: 'bejson 在线工具' },
+                { name: '基础承载力在线计算工具', url: 'https://www.bejson.com/other/jichuchengzai', desc: 'bejson 在线工具' },
+                { name: '高德地图拾取器-Bejson.com', url: 'https://www.bejson.com/other/gaodegetmap', desc: 'bejson 在线工具' },
+                { name: '地砖用量计算器', url: 'https://www.bejson.com/other/dicizhuan', desc: 'bejson 在线工具' },
+                { name: '基坑回填土方计算器', url: 'https://www.bejson.com/other/huitiantu', desc: 'bejson 在线工具' },
+                { name: '经纬度转换度分秒', url: 'https://www.bejson.com/other/jwd', desc: 'bejson 在线工具' },
+                { name: '互动几何图形绘制工具', url: 'https://www.bejson.com/other/jihedaoju', desc: 'bejson 在线工具' },
+                { name: '裂缝宽度验算在线计算工具', url: 'https://www.bejson.com/other/liefengkuandu', desc: 'bejson 在线工具' },
+                { name: '硬盘整数分区计算器', url: 'https://www.bejson.com/other/diskp', desc: 'bejson 在线工具' },
+                { name: '会议发言倒计时计时器', url: 'https://www.bejson.com/other/meetingtime', desc: 'bejson 在线工具' },
+                { name: '在线生成迷宫图片', url: 'https://www.bejson.com/other/maze', desc: 'bejson 在线工具' },
+                { name: '梁、板、柱配筋在线计算工具', url: 'https://www.bejson.com/other/liangbanzhu', desc: 'bejson 在线工具' },
+                { name: '轻音乐', url: 'https://www.bejson.com/other/music', desc: 'bejson 在线工具' },
+                { name: '数字转澳元大写工具', url: 'https://www.bejson.com/other/number2maud', desc: 'bejson 在线工具' },
+                { name: '数字转巴西雷亚尔大写工具', url: 'https://www.bejson.com/other/number2mbrl', desc: 'bejson 在线工具' },
+                { name: '带宽计算器', url: 'https://www.bejson.com/other/netband', desc: 'bejson 在线工具' },
+                { name: '地板用量及费用计算器', url: 'https://www.bejson.com/other/mudiban', desc: 'bejson 在线工具' },
+                { name: '数字转欧元大写工具', url: 'https://www.bejson.com/other/number2meur', desc: 'bejson 在线工具' },
+                { name: '数字转英镑大写工具', url: 'https://www.bejson.com/other/number2mgbp', desc: 'bejson 在线工具' },
+                { name: '数字转加拿大元大写工具', url: 'https://www.bejson.com/other/number2mcad', desc: 'bejson 在线工具' },
+                { name: '数字转印度卢比大写工具', url: 'https://www.bejson.com/other/number2minr', desc: 'bejson 在线工具' },
+                { name: '数字转日元大写工具', url: 'https://www.bejson.com/other/number2mjpy', desc: 'bejson 在线工具' },
+                { name: '数字转韩元大写工具', url: 'https://www.bejson.com/other/number2mkrw', desc: 'bejson 在线工具' },
+                { name: '数字转瑞士法郎大写工具', url: 'https://www.bejson.com/other/number2mchf', desc: 'bejson 在线工具' },
+                { name: '数字转土耳其里拉大写工具', url: 'https://www.bejson.com/other/number2mtry', desc: 'bejson 在线工具' },
+                { name: '数字转泰铢大写工具', url: 'https://www.bejson.com/other/number2mthb', desc: 'bejson 在线工具' },
+                { name: '数字转巴基斯坦卢比大写工具', url: 'https://www.bejson.com/other/number2mpkr', desc: 'bejson 在线工具' },
+                { name: '数字转越南盾大写工具', url: 'https://www.bejson.com/other/number2mvnd', desc: 'bejson 在线工具' },
+                { name: '数字转俄罗斯卢布大写工具', url: 'https://www.bejson.com/other/number2mrub', desc: 'bejson 在线工具' },
+                { name: '在线宝宝起名器-BeJSON.com', url: 'https://www.bejson.com/other/online_gushi_name', desc: 'bejson 在线工具' },
+                { name: '数学钟表时钟学习应用', url: 'https://www.bejson.com/other/schoolclock', desc: 'bejson 在线工具' },
+                { name: 'QQSKEY提取器-BeJSON.com', url: 'https://www.bejson.com/other/qqskey', desc: 'bejson 在线工具' },
+                { name: '十二时辰时间转换器', url: 'https://www.bejson.com/other/shichendate', desc: 'bejson 在线工具' },
+                { name: '数字转美元大写工具', url: 'https://www.bejson.com/other/number2musd', desc: 'bejson 在线工具' },
+                { name: '墙砖用量计算器', url: 'https://www.bejson.com/other/qiangzhuan', desc: 'bejson 在线工具' },
+                { name: '文本字数统计、字符串字节数计算-BeJSON.com', url: 'https://www.bejson.com/other/textbyte', desc: 'bejson 在线工具' },
+                { name: '搜狗地图拾取器-Bejson.com', url: 'https://www.bejson.com/other/sogougetmap', desc: 'bejson 在线工具' },
+                { name: '在线秒表计时器-BeJSON.com', url: 'https://www.bejson.com/other/timer', desc: 'bejson 在线工具' },
+                { name: '育儿补贴计算器', url: 'https://www.bejson.com/other/yuerbutie', desc: 'bejson 在线工具' },
+                { name: '涂料用量及费用计算器', url: 'https://www.bejson.com/other/tuliaoqi', desc: 'bejson 在线工具' },
+                { name: '随机点名互动工具', url: 'https://www.bejson.com/other/signname', desc: 'bejson 在线工具' },
+                { name: '在线代码对比/合并工具-BeJSON.com', url: 'https://www.bejson.com/others/comparecode', desc: 'bejson 在线工具' },
+                { name: '条形码在线生成工具-BeJSON.com', url: 'https://www.bejson.com/othertools/barcode', desc: 'bejson 在线工具' },
+                { name: '公历农历转换-阳历阴历转换', url: 'https://www.bejson.com/othertools/calendar', desc: 'bejson 在线工具' },
+                { name: '字符串数字对比、去重、排除、重复、不包含等对比-BeJSON.com', url: 'https://www.bejson.com/othertools/compare', desc: 'bejson 在线工具' },
+                { name: '色盲色弱测试', url: 'https://www.bejson.com/othertools/color_blindness', desc: 'bejson 在线工具' },
+                { name: '在线翻译工具(来自阿里巴巴官方翻译接口)-BeJSON.com', url: 'https://www.bejson.com/othertools/fanyi', desc: 'bejson 在线工具' },
+                { name: 'quartz/Cron/Crontab表达式在线生成工具-BeJSON.com', url: 'https://www.bejson.com/othertools/cron', desc: 'bejson 在线工具' },
+                { name: 'quartz/Cron/Crontab表达式在线校验工具-BeJSON.com', url: 'https://www.bejson.com/othertools/cronvalidate', desc: 'bejson 在线工具' },
+                { name: '在线文字对比工具-BeJSON.com', url: 'https://www.bejson.com/othertools/finddif3', desc: 'bejson 在线工具' },
+                { name: '个人健康指数在线查询', url: 'https://www.bejson.com/othertools/health', desc: 'bejson 在线工具' },
+                { name: '根据xpath寻找图片、链接等元素在线工具-BeJSON.com', url: 'https://www.bejson.com/othertools/findelement', desc: 'bejson 在线工具' },
+                { name: '在线获取键盘按键值(keycode,ascii码)-BeJSON.com', url: 'https://www.bejson.com/othertools/keycodes', desc: 'bejson 在线工具' },
+                { name: '国内最全的js类库大全(支持CDN)-BeJSON.com', url: 'https://www.bejson.com/othertools/libcdn', desc: 'bejson 在线工具' },
+                { name: '在线生成微信和支付宝收款码整合页面-BeJSON.com', url: 'https://www.bejson.com/othertools/createaliweixinqrcode', desc: 'bejson 在线工具' },
+                { name: '根据微博图片寻找微博出处-BeJSON.com', url: 'https://www.bejson.com/othertools/pic2weibo', desc: 'bejson 在线工具' },
+                { name: '在线正则表达式-BeJSON.com', url: 'https://www.bejson.com/othertools/regex', desc: 'bejson 在线工具' },
+                { name: '正则表达式代码生成工具-BeJSON.com', url: 'https://www.bejson.com/othertools/regex_create', desc: 'bejson 在线工具' },
+                { name: '在线去除重复字符串-BeJSON.com', url: 'https://www.bejson.com/othertools/removeDuplicate', desc: 'bejson 在线工具' },
+                { name: '在线根据首字母排序-BeJSON.com', url: 'https://www.bejson.com/othertools/sortwords', desc: 'bejson 在线工具' },
+                { name: '在线反应速度测试', url: 'https://www.bejson.com/othertools/fanying', desc: 'bejson 在线工具' },
+                { name: 'SQL追加或去除双引号-BeJSON.com', url: 'https://www.bejson.com/othertools/sqlAppend', desc: 'bejson 在线工具' },
+                { name: '字符串数组在线排序工具-BeJSON.com', url: 'https://www.bejson.com/othertools/stringarraysort', desc: 'bejson 在线工具' },
+                { name: '数据库sql转Java实体类-BeJSON.com', url: 'https://www.bejson.com/othertools/sql2pojo', desc: 'bejson 在线工具' },
+                { name: '爬虫工具库', url: 'https://www.bejson.com/pachong', desc: 'bejson 在线工具' },
+                { name: 'DolphinDB表结构与订阅脚本生成器', url: 'https://www.bejson.com/runcode/DolphinDB', desc: 'bejson 在线工具' },
+                { name: '在线运行Basic', url: 'https://www.bejson.com/runcode/basic', desc: 'bejson 在线工具' },
+                { name: '在线查询wordpress主题模版出处-BeJSON.com', url: 'https://www.bejson.com/othertools/wordpress', desc: 'bejson 在线工具' },
+                { name: '在线运行Assembly', url: 'https://www.bejson.com/runcode/assembly', desc: 'bejson 在线工具' },
+                { name: '在线解压缩获取文件列表名-BeJSON.com', url: 'https://www.bejson.com/othertools/ziponline', desc: 'bejson 在线工具' },
+                { name: '在线运行C语言', url: 'https://www.bejson.com/runcode/c740', desc: 'bejson 在线工具' },
+                { name: '在线运行C语言(GCC 8.3.0)', url: 'https://www.bejson.com/runcode/c830', desc: 'bejson 在线工具' },
+                { name: '在线运行Bash', url: 'https://www.bejson.com/runcode/bash', desc: 'bejson 在线工具' },
+                { name: '在线运行C语言(Clang 7.0.1)', url: 'https://www.bejson.com/runcode/c701', desc: 'bejson 在线工具' },
+                { name: '在线运行Clojure', url: 'https://www.bejson.com/runcode/clojure', desc: 'bejson 在线工具' },
+                { name: '在线运行C语言(GCC 9.2.0)', url: 'https://www.bejson.com/runcode/c920', desc: 'bejson 在线工具' },
+                { name: '在线运行C++(GCC 7.4.0)', url: 'https://www.bejson.com/runcode/cpp740', desc: 'bejson 在线工具' },
+                { name: '在线运行Common Lisp', url: 'https://www.bejson.com/runcode/commonlisp', desc: 'bejson 在线工具' },
+                { name: '在线运行C++(GCC 9.2.0)', url: 'https://www.bejson.com/runcode/cpp920', desc: 'bejson 在线工具' },
+                { name: '在线运行C++(Clang 7.0.1)', url: 'https://www.bejson.com/runcode/cpp701', desc: 'bejson 在线工具' },
+                { name: '在线运行C#', url: 'https://www.bejson.com/runcode/csharp', desc: 'bejson 在线工具' },
+                { name: '在线运行D', url: 'https://www.bejson.com/runcode/d', desc: 'bejson 在线工具' },
+                { name: '在线运行C++(GCC 8.3.0)', url: 'https://www.bejson.com/runcode/cpp830', desc: 'bejson 在线工具' },
+                { name: '在线运行Fortran', url: 'https://www.bejson.com/runcode/fortran', desc: 'bejson 在线工具' },
+                { name: '在线运行Erlang', url: 'https://www.bejson.com/runcode/erlang', desc: 'bejson 在线工具' },
+                { name: '在线运行Executable', url: 'https://www.bejson.com/runcode/executable', desc: 'bejson 在线工具' },
+                { name: '在线运行COBOL', url: 'https://www.bejson.com/runcode/cobol', desc: 'bejson 在线工具' },
+                { name: '在线运行Elixir', url: 'https://www.bejson.com/runcode/elixir', desc: 'bejson 在线工具' },
+                { name: '在线运行Groovy', url: 'https://www.bejson.com/runcode/groovy', desc: 'bejson 在线工具' },
+                { name: '在线运行Go', url: 'https://www.bejson.com/runcode/golang', desc: 'bejson 在线工具' },
+                { name: '在线运行Haskell', url: 'https://www.bejson.com/runcode/haskell', desc: 'bejson 在线工具' },
+                { name: '在线运行F#', url: 'https://www.bejson.com/runcode/fsharp', desc: 'bejson 在线工具' },
+                { name: '在线运行Java', url: 'https://www.bejson.com/runcode/java', desc: 'bejson 在线工具' },
+                { name: '在线运行Lua', url: 'https://www.bejson.com/runcode/lua', desc: 'bejson 在线工具' },
+                { name: '在线运行Objective-C', url: 'https://www.bejson.com/runcode/object_c', desc: 'bejson 在线工具' },
+                { name: '在线运行JavaScript', url: 'https://www.bejson.com/runcode/javascript', desc: 'bejson 在线工具' },
+                { name: '在线运行Kotlin', url: 'https://www.bejson.com/runcode/kotlin', desc: 'bejson 在线工具' },
+                { name: '在线MongoDB管理工具', url: 'https://www.bejson.com/runcode/mongoDB', desc: 'bejson 在线工具' },
+                { name: '在线运行OCaml', url: 'https://www.bejson.com/runcode/ocaml', desc: 'bejson 在线工具' },
+                { name: '在线运行Perl', url: 'https://www.bejson.com/runcode/perl', desc: 'bejson 在线工具' },
+                { name: '在线运行Plain Text', url: 'https://www.bejson.com/runcode/plain', desc: 'bejson 在线工具' },
+                { name: '在线运行Prolog', url: 'https://www.bejson.com/runcode/prolog', desc: 'bejson 在线工具' },
+                { name: '在线运行PHP', url: 'https://www.bejson.com/runcode/php', desc: 'bejson 在线工具' },
+                { name: '在线运行Octave', url: 'https://www.bejson.com/runcode/octave', desc: 'bejson 在线工具' },
+                { name: '在线运行Pascal', url: 'https://www.bejson.com/runcode/pascal', desc: 'bejson 在线工具' },
+                { name: '在线运行Ruby', url: 'https://www.bejson.com/runcode/ruby', desc: 'bejson 在线工具' },
+                { name: '在线运行Rust', url: 'https://www.bejson.com/runcode/rust', desc: 'bejson 在线工具' },
+                { name: '在线运行Python(3.8.1)', url: 'https://www.bejson.com/runcode/python3', desc: 'bejson 在线工具' },
+                { name: '在线运行Swift', url: 'https://www.bejson.com/runcode/swift', desc: 'bejson 在线工具' },
+                { name: '在线运行R', url: 'https://www.bejson.com/runcode/r', desc: 'bejson 在线工具' },
+                { name: '在线运行Scala', url: 'https://www.bejson.com/runcode/scala', desc: 'bejson 在线工具' },
+                { name: '在线运行Python(2.7.17)', url: 'https://www.bejson.com/runcode/python', desc: 'bejson 在线工具' },
+                { name: 'python海龟绘图', url: 'https://www.bejson.com/runcode/turtle', desc: 'bejson 在线工具' },
+                { name: '在线运行Visual Basic.Net', url: 'https://www.bejson.com/runcode/vbscript', desc: 'bejson 在线工具' },
+                { name: '十二生肖查询-十二属相年份查询', url: 'https://www.bejson.com/shengxiao', desc: 'bejson 在线工具' },
+                { name: '在线运行SQL', url: 'https://www.bejson.com/runcode/sql', desc: 'bejson 在线工具' },
+                { name: 'XPATH在线测试-BeJSON.com', url: 'https://www.bejson.com/testtools/xpath', desc: 'bejson 在线工具' },
+                { name: '在线运行TypeScript', url: 'https://www.bejson.com/runcode/typescript', desc: 'bejson 在线工具' },
+                { name: '16进制RGB CMYK HSV颜色格式在线互转工具', url: 'https://www.bejson.com/ui/color2hex', desc: 'bejson 在线工具' },
+                { name: 'crx下载地址解析', url: 'https://www.bejson.com/ui/crx', desc: 'bejson 在线工具' },
+                { name: '在线图片转圆角图片,支持png,gif,jpg-BeJSON.com', url: 'https://www.bejson.com/ui/borderradius', desc: 'bejson 在线工具' },
+                { name: '配色大全', url: 'https://www.bejson.com/ui/colorbook', desc: 'bejson 在线工具' },
+                { name: '48色蜡笔颜色,彩铅色彩', url: 'https://www.bejson.com/ui/crayons', desc: 'bejson 在线工具' },
+                { name: '精灵图(CSS Sprites)生成器', url: 'https://www.bejson.com/ui/css-sprite', desc: 'bejson 在线工具' },
+                { name: 'base64还原成文件', url: 'https://www.bejson.com/ui/base64_revert', desc: 'bejson 在线工具' },
+                { name: 'CSS3关键帧动画模板', url: 'https://www.bejson.com/ui/css3animation', desc: 'bejson 在线工具' },
+                { name: 'IOS安卓logo在线生成器-BeJSON.com', url: 'https://www.bejson.com/ui/create_logo', desc: 'bejson 在线工具' },
+                { name: '在线压缩图片,在线无损压缩图片-BeJSON.com', url: 'https://www.bejson.com/ui/compress_img', desc: 'bejson 在线工具' },
+                { name: '中国传统色彩', url: 'https://www.bejson.com/ui/chinacolor', desc: 'bejson 在线工具' },
+                { name: '3D卡片翻转效果CSS生成器', url: 'https://www.bejson.com/ui/css3dtx', desc: 'bejson 在线工具' },
+                { name: 'CSS3贝塞尔曲线工具', url: 'https://www.bejson.com/ui/css3beziertool', desc: 'bejson 在线工具' },
+                { name: 'CSS Flex布局可视化编辑工具', url: 'https://www.bejson.com/ui/css_flex', desc: 'bejson 在线工具' },
+                { name: '液态变形效果css代码生成器', url: 'https://www.bejson.com/ui/css_water', desc: 'bejson 在线工具' },
+                { name: '任意文件转base64', url: 'https://www.bejson.com/ui/file_to_base64', desc: 'bejson 在线工具' },
+                { name: 'CSS圆角border-radius在线生成工具', url: 'https://www.bejson.com/ui/css_radius', desc: 'bejson 在线工具' },
+                { name: '霓虹灯文字生成器', url: 'https://www.bejson.com/ui/css_neon', desc: 'bejson 在线工具' },
+                { name: '在线字体查看器', url: 'https://www.bejson.com/ui/font', desc: 'bejson 在线工具' },
+                { name: '在线调色板-BeJSON.com', url: 'https://www.bejson.com/ui/getcolor', desc: 'bejson 在线工具' },
+                { name: 'CSS渐变生成器', url: 'https://www.bejson.com/ui/css_liner', desc: 'bejson 在线工具' },
+                { name: 'HTML5兼容性测试', url: 'https://www.bejson.com/ui/html5compatibility', desc: 'bejson 在线工具' },
+                { name: '故障文字效果css代码生成器', url: 'https://www.bejson.com/ui/css_glitch', desc: 'bejson 在线工具' },
+                { name: '在线图片转Base64编码-BeJSON.com', url: 'https://www.bejson.com/ui/image2base64', desc: 'bejson 在线工具' },
+                { name: '在线生成指定大小、格式(支持webp)的图片-BeJSON.com', url: 'https://www.bejson.com/ui/imagehandler', desc: 'bejson 在线工具' },
+                { name: '180款常用渐变色', url: 'https://www.bejson.com/ui/gradient', desc: 'bejson 在线工具' },
+                { name: '毛玻璃效果CSS生成器- bejson在线工具', url: 'https://www.bejson.com/ui/glasscss', desc: 'bejson 在线工具' },
+                { name: 'CSS3过渡动画模板', url: 'https://www.bejson.com/ui/css3transition', desc: 'bejson 在线工具' },
+                { name: 'ICO图标在线生成转换工具-BeJSON.com', url: 'https://www.bejson.com/ui/icomaker', desc: 'bejson 在线工具' },
+                { name: '在线图片切圆角工具-BeJSON.com', url: 'https://www.bejson.com/ui/imgrounded', desc: 'bejson 在线工具' },
+                { name: '日本传统色彩', url: 'https://www.bejson.com/ui/japancolor', desc: 'bejson 在线工具' },
+                { name: '生成音乐播放器-BeJSON.com', url: 'https://www.bejson.com/ui/gen_player', desc: 'bejson 在线工具' },
+                { name: 'lottie动画在线预览', url: 'https://www.bejson.com/ui/lottie', desc: 'bejson 在线工具' },
+                { name: '新拟态风格生成器', url: 'https://www.bejson.com/ui/neumorphism_css', desc: 'bejson 在线工具' },
+                { name: 'ps在线版_Photoshop在线精简版', url: 'https://www.bejson.com/ui/photoshop', desc: 'bejson 在线工具' },
+                { name: 'WEB安全色-BeJSON.com', url: 'https://www.bejson.com/ui/safecolor', desc: 'bejson 在线工具' },
+                { name: 'RunJS在线编辑器-BeJSON.com', url: 'https://www.bejson.com/ui/runjs', desc: 'bejson 在线工具' },
+                { name: 'SVG在线制作编辑预览工具-BeJSON.com', url: 'https://www.bejson.com/ui/svg_editor', desc: 'bejson 在线工具' },
+                { name: 'PX转EM,EM转PX在线工具-BeJSON.com', url: 'https://www.bejson.com/ui/px2em', desc: 'bejson 在线工具' },
+                { name: 'fontawesome图标在线查询-BeJSON.com', url: 'https://www.bejson.com/ui/fontawesome', desc: 'bejson 在线工具' },
+                { name: '在线自动排版工具-BeJSON.com', url: 'https://www.bejson.com/ui/texteditor', desc: 'bejson 在线工具' },
+                { name: 'iPhone/iPad/Android UI尺寸规范-BeJSON.com', url: 'https://www.bejson.com/ui/phonesize', desc: 'bejson 在线工具' },
+                { name: '前端开发快捷键', url: 'https://www.bejson.com/ui/toolshortcut', desc: 'bejson 在线工具' },
+                { name: 'SVG压缩工具', url: 'https://www.bejson.com/ui/svgo', desc: 'bejson 在线工具' },
+                { name: 'OPEN参数生成器,弹出窗口生成器-BeJSON.com', url: 'https://www.bejson.com/ui/openweb', desc: 'bejson 在线工具' },
+                { name: '图床-BeJSON.com', url: 'https://www.bejson.com/ui/tuchuang', desc: 'bejson 在线工具' },
+                { name: '在线编辑器-BeJSON.com', url: 'https://www.bejson.com/ui/ueditor', desc: 'bejson 在线工具' },
+                { name: '网页设计常用色彩搭配表', url: 'https://www.bejson.com/ui/webcolor', desc: 'bejson 在线工具' },
+                { name: 'toml在线编辑(校验)器', url: 'https://www.bejson.com/validators/toml_editor', desc: 'bejson 在线工具' },
+                { name: 'YAML、YML在线编辑器(格式化校验)-BeJSON.com', url: 'https://www.bejson.com/validators/yaml_editor', desc: 'bejson 在线工具' },
+                { name: '网页尺寸单位转换工具', url: 'https://www.bejson.com/ui/webpixcv', desc: 'bejson 在线工具' },
+                { name: 'WebCheck在线网络检查工具', url: 'https://www.bejson.com/web-check', desc: 'bejson 在线工具' },
+                { name: '在线XML转JSON,JSON转XML-BeJSON.com', url: 'https://www.bejson.com/xml2json', desc: 'bejson 在线工具' },
+                { name: 'XML在线编辑器-BeJSON.com', url: 'https://www.bejson.com/xmleditor', desc: 'bejson 在线工具' }]
+            },
+            doc: {
+                name: '文档',
+                icon: 'fas fa-book',
+                desc: 'API文档、开发手册、速查表',
+                color: 'cat-doc',
+                items: [
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    
+            ]
+            },
+            image: {
+                name: '图片处理',
+                icon: 'fas fa-image',
+                desc: '图片编辑、转换、特效工具',
+                color: 'cat-image',
+                items: [
+                    ,
+                    ,
+                    { name: '在线图片缩放', url: 'https://www.wdku.net/image/imagezoom', desc: '免费图片缩放' },
+                    { name: '在线图片加水印', url: 'https://www.bejson.com/image/watermark/', desc: '文字/图片水印' },
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    { name: '在线图片EXIF查看', url: 'https://www.bejson.com/image/exif/', desc: '查看拍摄元数据' },
+                    ,
+                    ,
+                    ,
+                    ,
+                    
+            ,
+                { name: '占位图片在线制作工具-BeJSON.com', url: 'https://www.bejson.com/image/adimg', desc: 'bejson 在线工具' },
+                { name: 'avif图片转jpg图片', url: 'https://www.bejson.com/image/avif2jpg', desc: 'bejson 在线工具' },
+                { name: 'avif图片转png图片', url: 'https://www.bejson.com/image/avif2png', desc: 'bejson 在线工具' },
+                { name: '三维数据可视化工具-BeJSON.com', url: 'https://www.bejson.com/image/data23d', desc: 'bejson 在线工具' },
+                { name: '在线黑白图制作工具', url: 'https://www.bejson.com/image/heibaitu', desc: 'bejson 在线工具' },
+                { name: '照片Exif信息查看器', url: 'https://www.bejson.com/image/exif', desc: 'bejson 在线工具' },
+                { name: '在线图片旋转工具-Bejson.com', url: 'https://www.bejson.com/image/image_rorate', desc: 'bejson 在线工具' },
+                { name: '在线灰度图转换工具', url: 'https://www.bejson.com/image/huidutu', desc: 'bejson 在线工具' },
+                { name: '在线生成gif图片-Bejson.com', url: 'https://www.bejson.com/image/img2gif', desc: 'bejson 在线工具' },
+                { name: '在线图片翻转-在线照片翻转-图片水平或垂直翻转-Bejson.com', url: 'https://www.bejson.com/image/image_turn', desc: 'bejson 在线工具' },
+                { name: '图片取色器', url: 'https://www.bejson.com/image/imgpicker', desc: 'bejson 在线工具' },
+                { name: '九宫格切图在线工具-Bejson.com', url: 'https://www.bejson.com/image/jiugonggeqietu', desc: 'bejson 在线工具' },
+                { name: '在线缩放图片-在线缩放照片-在线修改图片尺寸-beJson.com', url: 'https://www.bejson.com/image/imgzoom', desc: 'bejson 在线工具' },
+                { name: 'jpg图片转gif图片-Bejson.com', url: 'https://www.bejson.com/image/jpg2gif', desc: 'bejson 在线工具' },
+                { name: '在线图片转pdf', url: 'https://www.bejson.com/image/img2pdf', desc: 'bejson 在线工具' },
+                { name: '在线修改图片格式-Bejson.com', url: 'https://www.bejson.com/image/imgformat', desc: 'bejson 在线工具' },
+                { name: 'jpg图片转png图片-Bejson.com', url: 'https://www.bejson.com/image/jpg2png', desc: 'bejson 在线工具' },
+                { name: 'jpg图片转wbmp图片-Bejson.com', url: 'https://www.bejson.com/image/jpg2wbmp', desc: 'bejson 在线工具' },
+                { name: 'jfif图片转jpg图片', url: 'https://www.bejson.com/image/jfif2jpg', desc: 'bejson 在线工具' },
+                { name: 'jpg图片转xbm图片-Bejson.com', url: 'https://www.bejson.com/image/jpg2xbm', desc: 'bejson 在线工具' },
+                { name: '抗日战争胜利80周年头像制作工具-BeJSON.com', url: 'https://www.bejson.com/image/kangri80', desc: 'bejson 在线工具' },
+                { name: 'png图片转gif图片-Bejson.com', url: 'https://www.bejson.com/image/png2gif', desc: 'bejson 在线工具' },
+                { name: 'png图片转wbmp图片-Bejson.com', url: 'https://www.bejson.com/image/png2wbmp', desc: 'bejson 在线工具' },
+                { name: 'png图片转jpg图片-Bejson.com', url: 'https://www.bejson.com/image/png2jpg', desc: 'bejson 在线工具' },
+                { name: '手写签名提取工具', url: 'https://www.bejson.com/image/qianming', desc: 'bejson 在线工具' },
+                { name: 'png图片转xbm图片-Bejson.com', url: 'https://www.bejson.com/image/png2xbm', desc: 'bejson 在线工具' },
+                { name: '在线修改证件照背景颜色-Bejson.com', url: 'https://www.bejson.com/image/setimgbgcolor', desc: 'bejson 在线工具' },
+                { name: '在线pdf转图片', url: 'https://www.bejson.com/image/pdf2img', desc: 'bejson 在线工具' },
+                { name: 'png图片转webp图片', url: 'https://www.bejson.com/image/png2webp', desc: 'bejson 在线工具' },
+                { name: '证件照尺寸标准', url: 'https://www.bejson.com/image/spec', desc: 'bejson 在线工具' },
+                { name: '在线编辑图片-Bejson.com', url: 'https://www.bejson.com/image/svg', desc: 'bejson 在线工具' },
+                { name: 'tiff图片转jpg图片', url: 'https://www.bejson.com/image/tiff2jpg', desc: 'bejson 在线工具' },
+                { name: '在线文字生成图片-Bejson.com', url: 'https://www.bejson.com/image/text2img', desc: 'bejson 在线工具' },
+                { name: 'tiff图片转png图片', url: 'https://www.bejson.com/image/tiff2png', desc: 'bejson 在线工具' },
+                { name: '在线tiff图片分割', url: 'https://www.bejson.com/image/tiffsplit', desc: 'bejson 在线工具' },
+                { name: '在线图片加水印-Bejson.com', url: 'https://www.bejson.com/image/watermark', desc: 'bejson 在线工具' },
+                { name: '在线画板工具', url: 'https://www.bejson.com/image/tuya', desc: 'bejson 在线工具' },
+                { name: '图片裁剪在线工具-Bejson.com', url: 'https://www.bejson.com/image/tupianjianqie', desc: 'bejson 在线工具' },
+                { name: '龙年专属头像', url: 'https://www.bejson.com/image/touxiang', desc: 'bejson 在线工具' },
+                { name: 'webp图片转png图片', url: 'https://www.bejson.com/image/webp2png', desc: 'bejson 在线工具' }]
+            },
+            text: {
+                name: '文字处理',
+                icon: 'fas fa-font',
+                desc: '文本编辑、转换、排版工具',
+                color: 'cat-text',
+                items: [
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    ,
+                    { name: '在线文本竖排', url: 'https://www.bejson.com/text/vertical/', desc: '古文竖排排版' },
+                    ,
+                    ,
+                    ,
+                    
+            ,
+                { name: '在线生成ascii码艺术字-Bejson.com', url: 'https://www.bejson.com/text/ascii_art', desc: 'bejson 在线工具' },
+                { name: '文本自动去重工具', url: 'https://www.bejson.com/text/artfact', desc: 'bejson 在线工具' },
+                { name: '在线彩色文字特效生成工具-Bejson.com', url: 'https://www.bejson.com/text/colorfultext', desc: 'bejson 在线工具' },
+                { name: '全角半角互转计算工具-Bejson.com', url: 'https://www.bejson.com/text/dbc_sbc', desc: 'bejson 在线工具' },
+                { name: '文字竖向排版 古文排版工具', url: 'https://www.bejson.com/text/guwenpaixu', desc: 'bejson 在线工具' },
+                { name: '在线批量身份证号码提取生日工具-Bejson.com', url: 'https://www.bejson.com/text/idcard2birthday', desc: 'bejson 在线工具' },
+                { name: '随机汉字字符串生成工具-Bejson.com', url: 'https://www.bejson.com/text/randchstring', desc: 'bejson 在线工具' },
+                { name: '在线字符出现次数统计-Bejson.com', url: 'https://www.bejson.com/text/text_char_find_count', desc: 'bejson 在线工具' },
+                { name: '在线批量身份证号码校验工具-Bejson.com', url: 'https://www.bejson.com/text/iccard_check', desc: 'bejson 在线工具' },
+                { name: '在线文本中英文数字清除工具-Bejson.com', url: 'https://www.bejson.com/text/text_clear', desc: 'bejson 在线工具' },
+                { name: '在线删除所有回车换行-Bejson.com', url: 'https://www.bejson.com/text/text_delete_enter', desc: 'bejson 在线工具' },
+                { name: '在线文本去除空行-Bejson.com', url: 'https://www.bejson.com/text/text_del_space', desc: 'bejson 在线工具' },
+                { name: '在线文本打乱工具-Bejson.com', url: 'https://www.bejson.com/text/text_disorder', desc: 'bejson 在线工具' },
+                { name: '内容文字间隔生成工具-Bejson.com', url: 'https://www.bejson.com/text/text_jiange', desc: 'bejson 在线工具' },
+                { name: '在线文本随机打乱顺序-Bejson.com', url: 'https://www.bejson.com/text/text_rand_seq', desc: 'bejson 在线工具' },
+                { name: '在线文本长度过滤-Bejson.com', url: 'https://www.bejson.com/text/text_len_filter', desc: 'bejson 在线工具' },
+                { name: '序列号生成器', url: 'https://www.bejson.com/text/liushuihao', desc: 'bejson 在线工具' },
+                { name: '在线文本列表排序工具-Bejson.com', url: 'https://www.bejson.com/text/text_sort', desc: 'bejson 在线工具' },
+                { name: '在线汉字笔划工具-Bejson.com', url: 'https://www.bejson.com/text/text_stroke', desc: 'bejson 在线工具' },
+                { name: '在线汉字笔划统计工具-Bejson.com', url: 'https://www.bejson.com/text/text_stroke_count', desc: 'bejson 在线工具' },
+                { name: '在线字符串出现次数统计-Bejson.com', url: 'https://www.bejson.com/text/text_str_find_count', desc: 'bejson 在线工具' },
+                { name: '在线文本按列截取工具-Bejson.com', url: 'https://www.bejson.com/text/text_substr', desc: 'bejson 在线工具' },
+                { name: '在线数值列表求和工具-Bejson.com', url: 'https://www.bejson.com/text/text_sum', desc: 'bejson 在线工具' },
+                { name: '文本逆序翻转工具-Bejson.com', url: 'https://www.bejson.com/text/text_turn', desc: 'bejson 在线工具' },
+                { name: '在线文本序号添加/移除工具-Bejson.com', url: 'https://www.bejson.com/text/text_ul', desc: 'bejson 在线工具' },
+                { name: '在线文本多行换成一行-Bejson.com', url: 'https://www.bejson.com/text/text_replace_hr', desc: 'bejson 在线工具' },
+                { name: '在线汉字书写工具-Bejson.com', url: 'https://www.bejson.com/text/text_write', desc: 'bejson 在线工具' },
+                { name: '在线文字竖排工具', url: 'https://www.bejson.com/text/vertical', desc: 'bejson 在线工具' },
+                { name: '变量命名在线转换工具', url: 'https://www.bejson.com/varname', desc: 'bejson 在线工具' }]
+            }
+        };
+
+        // 初始化
+        function init() {
+            renderTools();
+            initParticles();
+            initSearch();
+            initNav();
+            initBackToTop();
+            updateTotalCount();
+        }
+
+        // 渲染工具列表
+        function renderTools(filter = 'all', searchTerm = '') {
+            const container = document.getElementById('mainContent');
+            const noResults = document.getElementById('noResults');
+            container.innerHTML = '';
+
+            let hasResults = false;
+            const categories = filter === 'all' ? Object.keys(toolsData) : [filter];
+
+            categories.forEach(key => {
+                const cat = toolsData[key];
+                if (!cat) return;
+
+                const filteredItems = searchTerm 
+                    ? cat.items.filter(item => 
+                        item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                        item.desc.toLowerCase().includes(searchTerm.toLowerCase())
+                      )
+                    : cat.items;
+
+                if (filteredItems.length === 0) return;
+                hasResults = true;
+
+                const section = document.createElement('div');
+                section.className = `category-section ${cat.color}`;
+                section.id = `cat-${key}`;
+
+                section.innerHTML = `
+                    <div class="category-header">
+                        <div class="category-icon">
+                            <i class="${cat.icon}"></i>
+                        </div>
+                        <h2 class="category-title">${cat.name}</h2>
+                        <span class="category-desc">${cat.desc} · ${filteredItems.length} 个工具</span>
+                    </div>
+                    <div class="tools-grid">
+                        ${filteredItems.map(item => `
+                            <a href="${item.url}" target="_blank" class="tool-card" data-category="${key}">
+                                <div class="tool-header">
+                                    <div class="tool-icon">
+                                        <i class="${cat.icon}"></i>
+                                    </div>
+                                    <div class="tool-name">${highlightMatch(item.name, searchTerm)}</div>
+                                </div>
+                                <div class="tool-desc">${highlightMatch(item.desc, searchTerm)}</div>
+                                <div class="tool-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                            </a>
+                        `).join('')}
+                    </div>
+                `;
+
+                container.appendChild(section);
+            });
+
+            noResults.style.display = hasResults ? 'none' : 'block';
+        }
+
+        // 高亮匹配文本
+        function highlightMatch(text, term) {
+            if (!term) return text;
+            const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+            return text.replace(regex, '<mark style="background: rgba(0,212,255,0.3); color: #00d4ff; border-radius: 3px; padding: 0 2px;">$1</mark>');
+        }
+
+        // 搜索功能
+        function initSearch() {
+            const input = document.getElementById('searchInput');
+            const tags = document.querySelectorAll('.search-tag');
+
+            let searchTimeout;
+            input.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    const activeTag = document.querySelector('.search-tag.active');
+                    const filter = activeTag ? activeTag.dataset.filter : 'all';
+                    renderTools(filter, e.target.value.trim());
+                }, 300);
+            });
+
+            tags.forEach(tag => {
+                tag.addEventListener('click', () => {
+                    tags.forEach(t => t.classList.remove('active'));
+                    tag.classList.add('active');
+                    renderTools(tag.dataset.filter, input.value.trim());
+                    
+                    // 同步导航
+                    const navItems = document.querySelectorAll('.nav-item');
+                    navItems.forEach(n => n.classList.remove('active'));
+                    const targetNav = document.querySelector(`.nav-item[data-target="${tag.dataset.filter}"]`);
+                    if (targetNav) targetNav.classList.add('active');
+                });
+            });
+        }
+
+        // 导航功能
+        function initNav() {
+            const navItems = document.querySelectorAll('.nav-item');
+            
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const target = item.dataset.target;
+                    
+                    // 更新导航状态
+                    navItems.forEach(n => n.classList.remove('active'));
+                    item.classList.add('active');
+
+                    // 更新标签状态
+                    const tags = document.querySelectorAll('.search-tag');
+                    tags.forEach(t => t.classList.remove('active'));
+                    const targetTag = document.querySelector(`.search-tag[data-filter="${target}"]`);
+                    if (targetTag) targetTag.classList.add('active');
+
+                    // 清空搜索，滚动到目标
+                    document.getElementById('searchInput').value = '';
+                    renderTools(target);
+
+                    const section = document.getElementById(`cat-${target}`);
+                    if (section) {
+                        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            });
+        }
+
+        // 粒子效果
+        function initParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.animationDelay = Math.random() * 8 + 's';
+                p.style.animationDuration = (5 + Math.random() * 5) + 's';
+                container.appendChild(p);
+            }
+        }
+
+        // 返回顶部
+        function initBackToTop() {
+            const btn = document.getElementById('backToTop');
+            window.addEventListener('scroll', () => {
+                btn.classList.toggle('visible', window.scrollY > 500);
+            });
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 更新总数
+        function updateTotalCount() {
+            let total = 0;
+            Object.values(toolsData).forEach(cat => total += cat.items.length);
+            document.getElementById('totalTools').textContent = total + '+';
+            document.querySelectorAll('.nav-item').forEach(n => {
+                const cat = toolsData[n.dataset.target];
+                const c = n.querySelector('.count');
+                if (cat && c) {
+                    c.textContent = cat.items.length;
+                    n.style.display = cat.items.length ? '' : 'none';
+                }
+            });
+        }
+
+        // 启动
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
+

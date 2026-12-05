@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>谁是卧底</title>
+<style>
+  :root{
+    --bg1:#171430; --bg2:#241b40; --bg3:#2c2150;
+    --accent:#7c3aed; --accent2:#22d3ee;
+    --card:rgba(255,255,255,.06); --card2:rgba(255,255,255,.04);
+    --border:rgba(255,255,255,.12);
+    --text:#ece9ff; --muted:#a89fcf;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --civ:#60a5fa; --uc:#f87171; --white:#fbbf24;
+    --radius:16px; --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  *{scrollbar-width:thin; scrollbar-color:rgba(167,139,250,.7) rgba(255,255,255,.06)}
+  *::-webkit-scrollbar{width:8px;height:8px}
+  *::-webkit-scrollbar-track{background:rgba(8,6,24,.28);border-radius:999px}
+  *::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(167,139,250,.85),rgba(34,211,238,.7));border:2px solid transparent;background-clip:padding-box;border-radius:999px;box-shadow:0 0 8px rgba(124,58,237,.35)}
+  *::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#c4b5fd,#67e8f9);background-clip:padding-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(124,58,237,.35), transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, rgba(34,211,238,.22), transparent 55%),
+      linear-gradient(160deg,var(--bg1),var(--bg2));
+    background-attachment:fixed;
+  }
+  .hidden{display:none !important}
+  .muted{color:var(--muted);font-size:13px}
+  button{font-family:inherit;cursor:pointer}
+  input,select{font-family:inherit}
+  .topbar{height:54px; flex:0 0 auto; display:flex; align-items:center; gap:12px;
+    padding:0 16px; border-bottom:1px solid var(--border);
+    background:rgba(20,16,40,.6); backdrop-filter:blur(10px); overflow:hidden}
+  .brand{font-weight:800; font-size:18px; letter-spacing:.5px; flex:0 0 auto;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .top-game-info{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
+  .top-game-info .gh-room{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+  .top-game-info .gh-turn{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .spacer{flex:1; min-width:8px}
+  .conn{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); flex:0 0 auto}
+  .dot{width:9px;height:9px;border-radius:50%;background:#6b6486;box-shadow:0 0 0 0 rgba(52,211,153,.5)}
+  .dot.on{background:var(--ok); animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  .icon-btn{background:var(--card); border:1px solid var(--border); color:var(--text);
+    width:38px;height:38px;border-radius:10px;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .icon-btn:hover{background:rgba(255,255,255,.12)}
+
+  .view{height:calc(100vh - 54px); display:flex; flex-direction:column; overflow:hidden}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; backdrop-filter:blur(8px); box-shadow:var(--shadow)}
+  .card h2{margin:0 0 12px; font-size:16px; font-weight:700}
+  .btn{border:none; border-radius:12px; padding:12px 16px; font-size:15px; font-weight:700; color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 8px 22px rgba(124,58,237,.4)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:var(--card); border:1px solid var(--border); color:var(--text); box-shadow:none}
+  .btn.danger{background:linear-gradient(135deg,#ef4444,#f97316)}
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+  .row{display:flex; gap:10px; align-items:center}
+  .field{display:flex; flex-direction:column; gap:6px; margin-bottom:12px}
+  .field label{font-size:13px; color:var(--muted)}
+  input[type=text],input:not([type]),select{
+    background:rgba(0,0,0,.25); border:1px solid var(--border); color:var(--text);
+    border-radius:10px; padding:11px 12px; font-size:15px; width:100%}
+  input::placeholder{color:#7d76a0}
+  .pill{display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px;
+    font-size:13px; font-weight:700; background:var(--card2); border:1px solid var(--border)}
+
+  /* ===== 大厅 ===== */
+  #lobby{align-items:center; padding:24px 16px; overflow-y:auto}
+  .lobby-wrap{width:100%; max-width:880px; margin:auto; display:grid; grid-template-columns:minmax(280px,400px); justify-content:center; gap:18px}
+  .join-card{max-width:400px}
+  input[readonly]{background:var(--card2); color:var(--muted); cursor:not-allowed; border-style:dashed}
+  .room-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
+  .room-code{font-size:22px; font-weight:800; letter-spacing:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .invite-row{display:flex; gap:8px; margin:10px 0 4px}
+  .invite-row input{font-size:12px; color:var(--muted)}
+  .avatar{width:40px;height:40px;border-radius:50%; display:flex;align-items:center;justify-content:center;
+    font-weight:800; color:#0b0a1a; flex:0 0 auto}
+  .pitem{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:var(--card2); border:1px solid var(--border)}
+  .pitem.you{outline:2px solid var(--accent2)}
+  .pitem.turn{outline:2px solid var(--accent)}
+  .pitem.dead{opacity:.55}
+  .pname{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600}
+  .ptag{font-size:12px}
+  /* ===== 游戏（统一三栏：左玩家/中词+聊天/右排行榜+操作） ===== */
+  #game{display:flex; flex-direction:column}
+  .game-header{display:none}
+  .gh-phase{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px;flex:0 0 auto}
+  .gh-phase.describe{background:rgba(96,165,250,.2); color:var(--civ); border:1px solid rgba(96,165,250,.4)}
+  .gh-phase.vote{background:rgba(248,113,113,.2); color:var(--uc); border:1px solid rgba(248,113,113,.4)}
+  .gh-phase.reveal{background:rgba(251,191,36,.2); color:var(--warn); border:1px solid rgba(251,191,36,.4)}
+  .game-body{flex:1; min-height:0; display:flex; gap:0; padding:14px; gap:14px}
+
+  /* 左栏：玩家列表 + 设置（列表自然流+滚动，设置固定底部） */
+  .players-col{width:240px; flex:0 0 240px; display:flex; flex-direction:column; gap:0;
+    padding:14px; border-radius:14px; background:rgba(28,22,52,.55); border:1px solid var(--border); overflow:hidden}
+  .col-h{font-size:13px; font-weight:800; color:var(--muted); letter-spacing:.5px; margin-bottom:8px; flex:0 0 auto}
+  .plist{flex:1; min-height:0; max-height:none; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:2px}
+  .plist:empty::before{content:'还没有玩家'; display:block; text-align:center; color:var(--muted); font-size:13px; padding:24px 0}
+  .setup-col{flex:0 0 auto; display:flex; flex-direction:column; gap:8px;
+    border-top:1px dashed var(--border); padding-top:12px; margin-top:12px}
+  .setup-row{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; color:var(--muted); min-height:32px}
+  .setup-row:first-of-type{white-space:nowrap}
+  .setup-row select{width:150px; min-width:0; flex:0 0 150px}
+  .setup-row input[type=checkbox]{width:auto; flex:0 0 auto}
+  .setup-tip{font-size:11px; line-height:1.4; text-align:center}
+
+  /* 中栏：词语 + 聊天（feed 占位感强） */
+  .main-col{flex:1; min-height:0; display:flex; flex-direction:column; gap:12px;
+    padding:14px; border-radius:14px; background:rgba(28,22,52,.45); border:1px solid var(--border)}
+  .word-panel-inline{flex:0 0 auto; display:flex; align-items:center; gap:14px; padding:14px 18px;
+    border-radius:14px; background:linear-gradient(135deg, rgba(124,58,237,.22), rgba(59,130,246,.14));
+    border:1px solid rgba(124,58,237,.35); box-shadow:0 4px 16px rgba(124,58,237,.12)}
+  .wp-avatar{width:48px; height:48px; border-radius:50%; flex-shrink:0; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .wp-info{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+  .wp-role{font-size:12px; font-weight:800; color:var(--muted); letter-spacing:.5px}
+  .wp-word{font-size:22px; font-weight:800; line-height:1.3; word-break:break-word;
+    background:linear-gradient(135deg, #fff, #c4b5fd); -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; letter-spacing:2px}
+  .wp-word.blur{filter:blur(6px); user-select:none}
+  .wp-word.wait{font-size:16px; font-weight:600; color:var(--muted); background:none; -webkit-text-fill-color:var(--muted); letter-spacing:1px}
+  .result-banner{flex:0 0 auto; padding:14px 18px; border-radius:12px; background:rgba(251,191,36,.15);
+    border:1px solid rgba(251,191,36,.4); font-weight:700; text-align:center; line-height:1.5}
+  .main-col.finished .word-panel-inline{display:none}
+  .main-col.finished .result-banner{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:360px;padding:28px}
+  .main-col.finished .feed,.main-col.finished .action{display:none}
+  .result-banner.win-civ{background:linear-gradient(135deg,rgba(96,165,250,.2),rgba(52,211,153,.12));border-color:rgba(96,165,250,.55)}
+  .result-banner.win-uc{background:linear-gradient(135deg,rgba(248,113,113,.2),rgba(251,191,36,.12));border-color:rgba(248,113,113,.55)}
+  .result-banner.win-white{background:linear-gradient(135deg,rgba(251,191,36,.2),rgba(52,211,153,.12));border-color:rgba(251,191,36,.55)}
+  .rb-title{font-size:22px;font-weight:900;letter-spacing:.5px}
+  .rb-sub{margin-top:4px;font-size:13px;color:var(--muted);font-weight:500}
+  .rb-outcomes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;text-align:left}
+  .rb-outcome{padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:rgba(0,0,0,.18)}
+  .rb-outcome.winners{border-color:rgba(52,211,153,.48);background:rgba(52,211,153,.1)}
+  .rb-outcome.losers{border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)}
+  .rb-outcome-title{font-size:13px;font-weight:900;margin-bottom:7px}
+  .rb-outcome.winners .rb-outcome-title{color:#a7f3d0}
+  .rb-outcome.losers .rb-outcome-title{color:#fecaca}
+  .rb-player-list{display:flex;flex-wrap:wrap;gap:6px}
+  .rb-player{padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.22);font-size:12px;font-weight:700}
+  .rb-player small{margin-left:4px;color:var(--muted);font-weight:500}
+  .rb-roles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+  .rb-role{padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.22);border:1px solid var(--border);font-size:12px;font-weight:700}
+  .rb-role.win{border-color:var(--ok);color:#a7f3d0;background:rgba(52,211,153,.14)}
+  .result-banner .rb-words{margin-top:8px; font-size:13px; color:var(--muted); font-weight:500}
+  .feed{flex:1; min-height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;
+    padding:14px; border-radius:12px; background:rgba(20,16,40,.4); border:1px solid var(--border)}
+  .feed-empty{margin:auto; display:flex; flex-direction:column; align-items:center; gap:8px;
+    color:var(--muted); font-size:14px; opacity:.7; text-align:center; padding:30px 20px}
+  .feed-empty .ico{font-size:48px; opacity:.5; line-height:1}
+  .feed-row{display:flex; gap:10px; align-items:flex-start}
+  .feed-body{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 12px; max-width:80%}
+  .feed-name{font-size:12px; color:var(--muted); margin-bottom:2px; font-weight:700}
+  .feed-text{font-size:15px; line-height:1.4; word-break:break-word}
+  .feed-row.skip .feed-body{opacity:.6; font-style:italic}
+  .action{flex:0 0 auto; padding-top:12px; border-top:1px solid var(--border); margin-top:2px}
+
+  /* 右栏：排行榜 + 操作（排行榜填满，操作固定底部） */
+  .ops-col{width:260px; flex:0 0 260px; display:flex; flex-direction:column; gap:12px;
+    padding:14px; border-radius:14px; background:rgba(28,22,52,.55); border:1px solid var(--border); overflow:hidden}
+  .ops-card{flex:1; min-height:0; display:flex; flex-direction:column; gap:8px;
+    border:1px solid var(--border); border-radius:12px; padding:12px; background:rgba(20,16,40,.4); overflow:hidden}
+  .ops-card .col-h{margin-bottom:4px}
+  .ops-card .lb-list{flex:1; min-height:0; overflow-y:auto; margin-top:4px; max-height:none}
+  .ops-actions{flex:0 0 auto; display:flex; flex-direction:column; gap:8px}
+  .lb-row{display:flex; align-items:center; gap:8px; font-size:13px; padding:6px 8px; border-radius:10px; background:var(--card)}
+  .lb-row.me{border:1px solid var(--accent); background:rgba(139,92,246,.18)}
+  .lb-rank{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;background:var(--card2);border:1px solid var(--border);flex-shrink:0}
+  .lb-rank.top1{background:linear-gradient(135deg,#fde68a,#f59e0b);color:#3a2a00}
+  .lb-rank.top2{background:linear-gradient(135deg,#e5e7eb,#9ca3af);color:#1f2937}
+  .lb-rank.top3{background:linear-gradient(135deg,#fdba74,#c2754a);color:#3a1d00}
+  .lb-name{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .lb-stat{color:var(--muted);flex-shrink:0;font-size:12px}
+  .lb-list{display:flex; flex-direction:column; gap:6px}
+  .lb-row{display:flex; align-items:center; gap:8px; font-size:13px; padding:6px 8px; border-radius:10px; background:var(--card)}
+  .action .status-line{font-size:14px; color:var(--muted); margin-bottom:10px}
+  .input-row{display:flex; gap:10px}
+  .input-row input{flex:1}
+  .vote-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px}
+
+  /* 词语浮层 */
+  .word-panel{position:fixed; left:50%; top:64px; transform:translateX(-50%); z-index:120;
+    background:rgba(28,22,52,.96); border:1px solid var(--border); border-radius:16px; padding:16px 22px;
+    box-shadow:var(--shadow); backdrop-filter:blur(12px); min-width:280px; text-align:center}
+  .wp-head{display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:10px}
+  .wp-head .avatar{width:34px;height:34px;font-size:15px}
+  .wp-name{font-size:14px; font-weight:700; color:var(--text)}
+  .wp-role{font-size:13px; font-weight:800; letter-spacing:2px; margin-bottom:6px}
+  .wp-word{font-size:34px; font-weight:900; letter-spacing:6px}
+  .wp-role.civ{color:var(--civ)} .wp-word.civ{color:var(--civ)}
+  .wp-role.uc{color:var(--uc)} .wp-word.uc{color:var(--uc)}
+  .wp-role.white{color:var(--white)} .wp-word.white{color:var(--white)}
+
+  /* 投票弹窗 */
+  .modal{position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+    background:rgba(10,8,30,.6); backdrop-filter:blur(6px); padding:18px}
+  .modal-box{width:100%; max-width:520px; max-height:82vh; overflow-y:auto; background:rgba(28,22,52,.97);
+    border:1px solid var(--border); border-radius:18px; padding:18px; box-shadow:var(--shadow); position:relative}
+  .modal-title{font-size:17px; font-weight:800; margin:0 0 4px}
+  .modal-close{position:absolute; top:12px; right:12px; width:32px;height:32px;border-radius:9px;
+    background:var(--card); border:1px solid var(--border); color:var(--text); font-size:15px}
+  .vote-btn{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px;
+    background:var(--card); border:1px solid var(--border); color:var(--text); text-align:left; width:100%}
+  .vote-btn:hover:not(:disabled){background:rgba(124,58,237,.25)}
+  .vote-btn.chosen{outline:2px solid var(--accent2); background:rgba(34,211,238,.15)}
+  .vote-btn:disabled{cursor:default; opacity:.85}
+  .vt{flex:1; min-width:0}
+  .vn{font-weight:700; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .vc{font-size:12px; color:var(--muted)}
+  .vote-bar{height:6px; background:rgba(255,255,255,.1); border-radius:4px; margin-top:5px; overflow:hidden}
+  .vote-bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2))}
+
+  /* 出局印章 */
+  .stamp{position:fixed; inset:0; z-index:180; display:flex; align-items:center; justify-content:center; pointer-events:none}
+  .stamp.shake{animation:shake .5s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+  .stamp-card{background:rgba(40,16,16,.92); border:3px solid var(--bad); border-radius:20px; padding:26px 40px; text-align:center; box-shadow:var(--shadow)}
+  .stamp-tag{font-size:40px; font-weight:900; color:var(--bad); letter-spacing:6px; transform:rotate(-6deg); border:4px solid var(--bad); display:inline-block; padding:4px 18px; border-radius:12px}
+  .stamp-name{margin-top:14px; font-size:18px; font-weight:800}
+  .stamp-info{margin-top:8px; font-size:13px; color:#ffd9d9}
+
+  /* 终局 */
+  #result{align-items:center; justify-content:flex-start; padding:24px 16px; overflow-y:auto}
+  .result-wrap{width:100%; max-width:760px; display:flex; flex-direction:column; gap:16px}
+  .res-banner{font-size:28px; font-weight:900; text-align:center; padding:22px; border-radius:18px;
+    background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(34,211,238,.25)); border:1px solid var(--border)}
+  .words-reveal{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .wr-item{border-radius:16px; padding:18px; text-align:center; border:2px solid}
+  .wr-item.civ{border-color:var(--civ); background:rgba(96,165,250,.12)}
+  .wr-item.uc{border-color:var(--uc); background:rgba(248,113,113,.12)}
+  .wr-item.white{border-color:var(--white); background:rgba(251,191,36,.12)}
+  .wr-label{font-size:13px; font-weight:800; letter-spacing:1px}
+  .wr-word{font-size:30px; font-weight:900; letter-spacing:4px; margin-top:6px}
+  .res-roster{display:flex; flex-direction:column; gap:8px}
+  .rr{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; background:var(--card2); border:1px solid var(--border)}
+  .rr.win{outline:2px solid var(--ok); background:rgba(52,211,153,.12)}
+  .rr .rrole{font-size:12px; font-weight:800; padding:2px 8px; border-radius:999px}
+  .rrole.civ{color:var(--civ); background:rgba(96,165,250,.18)}
+  .rrole.uc{color:var(--uc); background:rgba(248,113,113,.18)}
+  .rrole.white{color:var(--white); background:rgba(251,191,36,.18)}
+
+  .toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); z-index:300;
+    background:rgba(20,16,40,.96); border:1px solid var(--border); color:var(--text); padding:12px 18px;
+    border-radius:12px; font-size:14px; opacity:0; transition:.25s; box-shadow:var(--shadow); max-width:90vw; text-align:center}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:860px){
+    .game-body{flex-direction:column; padding:10px}
+    .players-col{width:100%; flex:0 0 auto; max-height:260px; flex-direction:row; overflow:hidden; gap:14px}
+    .players-col .col-h{margin-bottom:4px}
+    .players-col .plist{flex:1; flex-direction:row; overflow-x:auto; overflow-y:hidden; padding-bottom:4px}
+    .players-col .setup-col{flex:0 0 auto; min-width:200px; border-top:none; border-left:1px dashed var(--border); padding-left:14px; padding-top:0; margin-top:0}
+    .ops-col{width:100%; flex:0 0 auto; max-height:none}
+    .ops-card{flex:1}
+    .words-reveal{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">谁是卧底</span>
+    <div id="topGameInfo" class="top-game-info hidden">
+      <span class="gh-room" id="ghRoom">—</span>
+      <span class="pill gh-round hidden" id="ghRound">第 1 轮</span>
+      <span class="gh-phase describe hidden" id="ghPhase">描述</span>
+      <span class="muted gh-turn hidden" id="ghTurn">—</span>
+    </div>
+    <span class="spacer"></span>
+    <span class="conn"><span id="connDot" class="dot"></span><span id="connText">连接中…</span></span>
+    <button id="muteBtn" class="icon-btn" title="静音">🔊</button>
+    <button id="leaveBtnGame" class="icon-btn hidden" title="离开">✕</button>
+  </header>
+
+  <!-- ===== 大厅 / 加入 ===== -->
+  <main id="lobby" class="view">
+    <div class="lobby-wrap">
+      <div class="card join-card">
+        <h2>加入房间</h2>
+        <div class="field">
+          <label>昵称</label>
+          <input id="nickInput" type="text" placeholder="你的昵称" maxlength="20" readonly title="昵称请在个人资料中修改" />
+        </div>
+        <div class="field">
+          <label>房间号</label>
+          <input id="roomInput" type="text" placeholder="输入房间号，或留空随机创建" />
+        </div>
+        <button id="joinBtn" class="btn" style="width:100%">进入房间</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== 游戏（统一三栏：左玩家/中词+聊天/右排行榜+操作） ===== -->
+  <main id="game" class="view hidden">
+    <div class="game-header"></div>
+    <div class="game-body">
+      <!-- 左栏：玩家列表 + 设置 -->
+      <aside class="players-col">
+        <div class="col-h">玩家 (<span id="plCount">0</span>)</div>
+        <div id="playerListGame" class="plist"></div>
+        <div class="setup-col">
+          <button id="botAddBtn" class="btn ghost" style="width:100%">🤖 加机器人</button>
+          <button id="botClearBtn" class="btn ghost" style="width:100%">清空机器人</button>
+          <label class="setup-row">卧底数
+            <select id="ucSelect">
+              <option value="1">1 卧底</option>
+              <option value="2">2 卧底</option>
+              <option value="3">3 卧底</option>
+            </select>
+          </label>
+          <label class="setup-row"><input id="whiteChk" type="checkbox" /> 含白板间谍（无词）</label>
+          <div class="setup-tip muted">仅房主可改，开局后锁定</div>
+        </div>
+      </aside>
+
+      <!-- 中栏：词语 + 聊天 -->
+      <section class="main-col">
+        <div id="wordPanelInline" class="word-panel-inline">
+          <span class="wp-avatar" id="wpAvatarInline"></span>
+          <div class="wp-info">
+            <div class="wp-role" id="wpRoleInline">—</div>
+            <div class="wp-word" id="wpWordInline">等待游戏开始…</div>
+          </div>
+          <button id="wordToggleBtn" class="btn ghost" style="margin-left:auto">👁 隐藏</button>
+        </div>
+        <div id="resultBanner" class="result-banner hidden"></div>
+        <div class="feed" id="feed"></div>
+        <div class="action" id="actionArea"></div>
+      </section>
+
+      <!-- 右栏：排行榜 + 操作 -->
+      <aside class="ops-col">
+        <div class="ops-card">
+          <div class="col-h">🏆 排行榜</div>
+          <div id="lbList" class="lb-list"><div class="muted">加载中…</div></div>
+        </div>
+        <div class="ops-actions">
+          <button id="startBtn" class="btn" style="width:100%">开始游戏</button>
+          <button id="restartBtn" class="btn ghost hidden" style="width:100%">重新开始</button>
+          <button id="nextBtn" class="btn ghost hidden" style="width:100%">下一局</button>
+          <button id="leaveBtnOps" class="btn danger ghost" style="width:100%">离开房间</button>
+        </div>
+      </aside>
+    </div>
+
+    <div id="voteModal" class="modal hidden">
+      <div class="modal-box">
+        <button id="voteModalClose" class="modal-close" aria-label="关闭">✕</button>
+        <h3 class="modal-title">投出你的一票</h3>
+        <p class="muted" style="margin:6px 0 12px">选一个最可疑的玩家</p>
+        <div class="vote-grid" id="voteModalList"></div>
+        <div class="muted" id="voteModalTip" style="margin-top:12px"></div>
+        <button id="voteEndBtn" class="btn hidden" style="width:100%;margin-top:14px">结束投票并结算</button>
+      </div>
+    </div>
+
+    <div id="stamp" class="stamp hidden">
+      <div class="stamp-card">
+        <div class="stamp-tag">出局</div>
+        <div class="stamp-name" id="stampName">—</div>
+        <div class="stamp-info" id="stampInfo"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ===== 工具 =====
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id){ var e=$(id); if(e) e.classList.remove('hidden'); }
+  function hide(id){ var e=$(id); if(e) e.classList.add('hidden'); }
+  function escapeHtml(s){ var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
+  function displayName(name){ return String(name||'玩家').replace(/^AI(?:玩家)?[ _-]*/i,'') || '玩家'; }
+  function colorFor(name){ var h=0; name=name||'?'; for(var i=0;i<name.length;i++) h=(h*31+name.charCodeAt(i))%360; return 'hsl('+h+',62%,55%)'; }
+  function initials(name){ name=name||'?'; return escapeHtml(name.slice(0,1)); }
+  // 头像配置：自建 level 映射（与主站 js/lobby.js 规则一致）
+  // 真实路径为 /sky/server/face/{level}/{id}.bmp，level 由后端 avatars/config 下发
+  var avatarLevelMap = {};
+  function fetchAvatarConfig(){
+    var token = S.token || localStorage.getItem('skyToken') || '';
+    fetch((window.API_BASE||'/sky/api')+'/avatars/config?_t='+Date.now(), {
+      headers: token ? {'Authorization':'Bearer '+token} : {}
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if (res && res.code===200 && res.data && res.data.avatarLevels){
+        var lv=res.data.avatarLevels, map={};
+        for (var k in lv){ if (lv.hasOwnProperty(k) && Array.isArray(lv[k].ids)) lv[k].ids.forEach(function(id){ map[id]=parseInt(k,10); }); }
+        avatarLevelMap=map;
+        // 配置到位后，若已进房则刷新含头像的渲染
+        if (S.joined){ renderPlayersGame(); renderWordInline(); }
+      }
+    })
+    .catch(function(){});
+  }
+  function avatarUrl(aid){
+    if (!aid) return '';
+    if (window.getAvatarUrl) return window.getAvatarUrl(aid); // 主站内嵌场景优先
+    var level = avatarLevelMap[aid];
+    if (level===undefined || level===null) level = 1;
+    return '/sky/server/face/'+level+'/'+aid+'.bmp';
+  }
+  function avatarHtml(p){
+    if (p && p.peerId===S.myPeerId && S.myAvatar){
+      return '<span class="avatar"><img src="'+avatarUrl(S.myAvatar)+'" alt="'+escapeHtml(displayName(p.nickname||''))+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></span>';
+    }
+    var name = p ? displayName(p.nickname||'') : '';
+    return '<span class="avatar" style="background:'+colorFor(name)+'">'+initials(name)+'</span>';
+  }
+  function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove('show'); },2200); }
+
+  // ===== 状态（单一数据源）=====
+  var S = {
+    connected:false, token:'', roomId:null, nickname:'',
+    joined:false, myPeerId:null, isHost:false,
+    players:[], state:null, phase:null, round:0,
+    turnOrder:[], currentTurn:null,
+    myRole:null, myWord:null,
+    eliminated:[], words:null, winner:null,
+    votes:{}, config:{ undercoverCount:1, hasWhite:false },
+    feed:[], voteModalOpen:false, elim:null, wordHidden:true
+  };
+
+  // ===== 网络 =====
+  var ws = null, reconnectTimer = null, pingTimer = null, voteOpenTimer = null;
+
+  function getToken(){
+    var t = localStorage.getItem('skyToken');
+    if (t) return Promise.resolve(t);
+    // 同一个浏览器使用固定的 clientId，确保游客 userId 在多次登录中保持稳定
+    var cid = localStorage.getItem('skyGuestId');
+    if (!cid){
+      cid = 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('skyGuestId', cid);
+    }
+    return fetch((window.API_BASE||'/sky/api')+'/auth/guest-login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ clientId: cid })
+    })
+      .then(function(r){return r.json();})
+      .then(function(d){ var tk=d&&d.data&&d.data.token; if(tk) localStorage.setItem('skyToken',tk); return tk||''; })
+      .catch(function(){return '';});
+  }
+  function wsUrl(){
+    var proto = location.protocol==='https:'?'wss:':'ws:';
+    var gport = new URLSearchParams(location.search).get('gport');
+    if (gport) return proto+'//'+location.hostname+':'+gport+'/ws/undercover';
+    return proto+'//'+location.host+'/ws/undercover';
+  }
+  function connect(){
+    if (!S.token) { toast('登录失败'); return; }
+    var url = wsUrl();
+    try { ws = new WebSocket(url); } catch(e){ scheduleReconnect(); return; }
+    ws.onopen = function(){
+      S.connected=true; setConn(true);
+      joinRoom();
+    };
+    ws.onmessage = function(ev){
+      var msg; try{ msg=JSON.parse(ev.data); }catch(e){ return; }
+      handle(msg);
+    };
+    ws.onclose = function(){ S.connected=false; setConn(false); scheduleReconnect(); };
+    ws.onerror = function(){ try{ws.close();}catch(e){} };
+  }
+  function scheduleReconnect(){
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(function(){ reconnectTimer=null; connect(); }, 1500);
+  }
+  function setConn(ok){
+    $('connDot').className = 'dot'+(ok?' on':'');
+    $('connText').textContent = ok?'已连接':'未连接';
+  }
+  function send(msg){
+    if (ws && ws.readyState===1) ws.send(JSON.stringify(msg));
+  }
+  function joinRoom(){
+    if (!S.roomId) return; // 未进房（已离开）时仅保持连接，不主动加入
+    send({ type:'ug_join', roomId:S.roomId, token:S.token, nickname:S.nickname });
+  }
+  function startPing(){
+    if (pingTimer) return;
+    pingTimer = setInterval(function(){ send({type:'ug_ping'}); }, 20000);
+  }
+
+  // ===== 消息分发 =====
+  function handle(msg){
+    switch(msg.type){
+      case 'ug_joined': h_joined(msg); break;
+      case 'ug_player_update': h_playerUpdate(msg); break;
+      case 'ug_player_left': h_playerUpdate(msg); break;
+      case 'ug_config_update': S.config=msg.config||S.config; syncHostControls(); if(S.joined) renderOps(); break;
+      case 'ug_role': S.myRole=msg.role; S.myWord=msg.word; S.wordHidden=false; renderWordInline(); break;
+      case 'ug_game_start': h_gameStart(msg); break;
+      case 'ug_turn': S.currentTurn=msg.currentTurn; S.round=msg.round||S.round; renderGameHeader(); renderPlayersGame(); renderAction(); break;
+      case 'ug_describe': h_describe(msg); break;
+      case 'ug_phase': h_phase(msg); break;
+      case 'ug_vote_update': S.votes=msg.votes||{}; if(S.voteModalOpen) renderVoteModal(); renderAction(); break;
+      case 'ug_eliminated': h_eliminated(msg); break;
+      case 'ug_round': h_round(msg); break;
+      case 'ug_game_over': h_gameOver(msg); break;
+      case 'ug_reset': h_reset(msg); break;
+      case 'ug_error': toast('⚠️ '+(msg.message||'出错')); break;
+      case 'ug_pong': break;
+      default: break;
+    }
+  }
+
+  function h_joined(msg){
+    S.joined=true;
+    S.roomId = msg.roomId || S.roomId;
+    S.myPeerId = (msg.you&&msg.you.peerId)||S.myPeerId;
+    S.isHost = !!(msg.you&&msg.you.isHost);
+    S.players = msg.players||[];
+    S.state = msg.state||'waiting';
+    S.phase = msg.phase||'waiting';
+    S.round = msg.round||0;
+    S.config = msg.config||S.config;
+    S.turnOrder = msg.turnOrder||[];
+    S.currentTurn = msg.currentTurn||null;
+    S.votes = msg.votes||{};
+    S.eliminated = msg.eliminated||[];
+    if (msg.yourRole){ S.myRole=msg.yourRole; S.myWord=msg.yourWord; S.wordHidden=false; }
+    if (msg.words) S.words=msg.words;
+    if (msg.winner) S.winner=msg.winner;
+    // 重新进入时恢复描述流（重连场景）
+    if (msg.submissions && msg.submissions.length){ S.feed=msg.submissions.map(function(x){return {peerId:x.peerId,nickname:x.nickname,text:x.text};}); }
+    if (S.state!=='playing' || S.phase!=='vote') closeVoteModal();
+    route();
+    renderPlayersGame();
+    fetchLeaderboard();
+    if (S.state==='finished'){ renderResultBanner(); fetchLeaderboard(); }
+    else if (S.state==='playing'){
+      renderWordInline(); renderFeedFull(); renderAction();
+      if (S.phase==='vote'){ scheduleVoteModal(); }
+    }
+      }
+  function h_playerUpdate(msg){
+    if (msg.players){ S.players=msg.players; }
+    if (msg.newHost!=null){
+      var me=S.players.find(function(p){return p.peerId===S.myPeerId;});
+      S.isHost = (me&&me.isHost)||false;
+    }
+    if (S.joined){ renderGame(); }
+  }
+  function h_gameStart(msg){
+    S.state='playing'; S.phase='describe';
+    S.players=msg.players||S.players;
+    S.turnOrder=msg.turnOrder||[];
+    S.currentTurn=msg.currentTurn||null;
+    S.round=msg.round||1;
+    S.config=msg.config||S.config;
+    S.feed=[]; S.votes={}; S.eliminated=[]; S.winner=null; S.elim=null;
+    closeVoteModal(); hide('stamp');
+    route(); renderFeedFull(); renderGameHeader(); renderPlayersGame(); renderAction();
+  }
+  function h_describe(msg){
+    var skip = (msg.text==='（已跳过）');
+    S.feed.push({ peerId:msg.peerId, nickname:msg.nickname, text:msg.text, skip:skip });
+    appendFeedRow(S.feed[S.feed.length-1]);
+  }
+  function scheduleVoteModal(){
+    S.voteModalOpen=true; S._voteAutoPending=true;
+    renderVoteModal();
+    if (voteOpenTimer) clearTimeout(voteOpenTimer);
+    // 延迟 3.2s 再弹出投票框，给玩家时间阅读最后一个人的描述
+    voteOpenTimer=setTimeout(function(){
+      if (S.phase==='vote' && S.voteModalOpen && S._voteAutoPending){ S._voteAutoPending=false; show('voteModal'); }
+    }, 3200);
+    toast('🗳️ 投票阶段：先看看大家的描述，稍后弹出投票框');
+  }
+  function closeVoteModal(){
+    if (voteOpenTimer){ clearTimeout(voteOpenTimer); voteOpenTimer=null; }
+    S._voteAutoPending=false;
+    S.voteModalOpen=false;
+    hide('voteModal');
+  }
+  function h_phase(msg){
+    S.phase=msg.phase; S.round=msg.round||S.round; S.turnOrder=msg.turnOrder||S.turnOrder;
+    S.currentTurn=msg.currentTurn||null; S.votes=msg.votes||{};
+    if (msg.phase==='vote'){ scheduleVoteModal(); }
+    else closeVoteModal();
+    renderGameHeader(); renderAction();
+  }
+  function h_eliminated(msg){
+    S.elim = msg;
+    S.eliminated = S.eliminated||[];
+    if (!S.eliminated.find(function(e){return e.peerId===msg.peerId;})) S.eliminated.push({peerId:msg.peerId,nickname:msg.nickname,role:msg.role,word:msg.word});
+    closeVoteModal();
+    showStamp(msg);
+    playSfx('out');
+    renderPlayersGame(); renderAction();
+  }
+  function h_round(msg){
+    S.phase='describe'; S.round=msg.round; S.turnOrder=msg.turnOrder||S.turnOrder;
+    S.currentTurn=msg.currentTurn||null; S.votes=msg.votes||{};
+    S.eliminated=msg.eliminated||S.eliminated;
+    if (msg.players) S.players=msg.players;
+    S.elim=null; hide('stamp'); closeVoteModal();
+    renderGameHeader(); renderPlayersGame(); renderFeedFull(); renderAction();
+  }
+  function h_gameOver(msg){
+    S.state='finished'; S.phase='result'; S.winner=msg.winner;
+    S.players=msg.players||S.players; S.eliminated=msg.eliminated||S.eliminated; S.words=msg.words||S.words;
+    S.elim=null; hide('stamp'); closeVoteModal();
+    route();
+    renderResultBanner(); renderOps(); renderPlayersGame();
+    fetchLeaderboard();
+    toast(S.winner==='undercover'?'🕵️ 卧底阵营胜利！':(S.winner==='civilian'?'🔵 平民阵营胜利！':(S.winner==='white'?'⚪ 白板间谍胜利！':'🏁 本局已结束')));
+  }
+  function h_reset(msg){
+    S.state='waiting'; S.phase='waiting'; S.players=msg.players||S.players;
+    S.config=msg.config||S.config; S.round=0; S.feed=[]; S.votes={}; S.eliminated=[];
+    S.winner=null; S.myRole=null; S.myWord=null; S.elim=null; S.wordHidden=true;
+    hide('stamp'); closeVoteModal();
+    route();
+    renderWordInline(); renderResultBanner(); renderOps();
+    renderFeedFull();
+  }
+
+  // ===== 视图路由 =====
+  function route(){
+    if (!S.joined){ show('lobby'); hide('game'); hide('result'); hide('topGameInfo'); hide('leaveBtnGame'); return; }
+    // joined：waiting / playing / finished 统一进 game 三栏布局
+    hide('lobby'); hide('result'); show('game'); show('topGameInfo'); show('leaveBtnGame');
+    renderGameHeader();
+    renderGame();
+  }
+
+  // ===== 游戏视图统一渲染（三栏） =====
+  function renderGame(){
+    var mainCol=document.querySelector('#game .main-col');
+    if(mainCol) mainCol.classList.toggle('finished',S.state==='finished');
+    renderPlayersGame();   // 左栏玩家列表
+    renderWordInline();    // 中栏词面板
+    renderOps();           // 右栏操作按钮
+    renderResultBanner();  // 中栏结果横幅（仅 finished）
+  }
+
+  // 中栏词面板（常驻，waiting 显示占位，playing 显示词）
+  function renderWordInline(){
+    var box=$('wordPanelInline'); if(!box) return;
+    var av=$('wpAvatarInline'), role=$('wpRoleInline'), word=$('wpWordInline'), btn=$('wordToggleBtn');
+    av.innerHTML = S.myAvatar
+      ? '<img src="'+avatarUrl(S.myAvatar)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">'
+      : '<span style="width:100%;height:100%;border-radius:50%;background:'+colorFor(S.nickname||'?')+';display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff">'+initials(S.nickname)+'</span>';
+    if (S.state==='playing' && S.myWord){
+      role.textContent = S.myRole==='undercover' ? '🕵️ 卧底' : (S.myRole==='white' ? '⚪ 白板间谍' : '🔵 平民');
+      word.textContent = S.wordHidden ? '👁 点此显示我的词' : S.myWord;
+      word.classList.remove('wait');
+      word.classList.toggle('blur', S.wordHidden);
+      btn.textContent = S.wordHidden ? '👁 显示' : '👁 隐藏';
+      btn.disabled = false;
+    } else if (S.state==='finished'){
+      var endTitle = S.winner==='undercover' ? '🕵️ 卧底阵营胜利' : (S.winner==='civilian' ? '🔵 平民阵营胜利' : (S.winner==='white' ? '⚪ 白板间谍胜利' : '🏁 本局已结束'));
+      role.textContent = '本局已结束';
+      word.textContent = endTitle;
+      word.classList.remove('wait','blur');
+      btn.textContent = '✓ 已结算';
+      btn.disabled = true;
+    } else {
+      role.textContent = '—';
+      word.textContent = '等待游戏开始…';
+      word.classList.add('wait');
+      word.classList.remove('blur');
+      btn.textContent = '👁 隐藏';
+      btn.disabled = false;
+    }
+  }
+
+  // 右栏操作按钮（按状态显示，仅房主可见）
+  function renderOps(){
+    var start=$('startBtn'), restart=$('restartBtn'), next=$('nextBtn');
+    start.classList.add('hidden'); restart.classList.add('hidden'); next.classList.add('hidden');
+    if (!S.isHost) return; // 非房主看不到操作按钮，仅常驻「离开房间」
+    if (S.state==='waiting'){ start.classList.remove('hidden'); start.disabled = S.players.length<3; }
+    else if (S.state==='playing'){ restart.classList.remove('hidden'); }
+    else if (S.state==='finished'){ next.classList.remove('hidden'); }
+  }
+
+  // 中栏结果横幅（仅 finished 时显示）
+  function renderResultBanner(){
+    var b=$('resultBanner'); if(!b) return;
+    if (S.state!=='finished'){ b.classList.add('hidden'); b.className='result-banner hidden'; return; }
+    var winnerName = S.winner==='undercover' ? '🕵️ 卧底阵营胜利' : (S.winner==='civilian' ? '🔵 平民阵营胜利' : (S.winner==='white' ? '⚪ 白板间谍胜利' : '🏁 本局已结束'));
+    var winClass = S.winner==='undercover' ? 'win-uc' : (S.winner==='civilian' ? 'win-civ' : (S.winner==='white' ? 'win-white' : ''));
+    var reason = S.winner==='undercover' ? '卧底人数已达到或超过其他存活玩家' : (S.winner==='civilian' ? '所有卧底都已被投出' : (S.winner==='white' ? '白板间谍成功活到最后两人' : '等待服务器结算结果'));
+    var html = '<div class="rb-title">'+winnerName+'</div><div class="rb-sub">'+reason+'</div>';
+    var roleNames={civilian:'平民',undercover:'卧底',white:'白板'};
+    var winners = S.winner==='undercover' ? ['undercover'] : (S.winner==='civilian' ? ['civilian'] : (S.winner==='white' ? ['white'] : []));
+    var all=[];
+    (S.players||[]).forEach(function(p){ all.push({name:displayName(p.nickname||'玩家'),role:p.role||null,peerId:p.peerId}); });
+    (S.eliminated||[]).forEach(function(e){ if(!all.some(function(p){return p.peerId===e.peerId;})) all.push({name:displayName(e.nickname||'玩家'),role:e.role||null,peerId:e.peerId}); });
+    var winPlayers=all.filter(function(p){return winners.indexOf(p.role)>=0;});
+    var losePlayers=all.filter(function(p){return winners.indexOf(p.role)<0;});
+    function playerChips(list){ return list.length ? list.map(function(p){return '<span class="rb-player">'+escapeHtml(p.name)+'<small>'+escapeHtml(roleNames[p.role]||'身份揭晓')+'</small></span>';}).join('') : '<span class="muted">暂无明确名单</span>'; }
+    html += '<div class="rb-outcomes"><div class="rb-outcome winners"><div class="rb-outcome-title">🏆 获胜玩家（'+winPlayers.length+'）</div><div class="rb-player-list">'+playerChips(winPlayers)+'</div></div><div class="rb-outcome losers"><div class="rb-outcome-title">✕ 失败玩家（'+losePlayers.length+'）</div><div class="rb-player-list">'+playerChips(losePlayers)+'</div></div></div>';
+    if (all.length){
+      html += '<div class="rb-roles">';
+      all.forEach(function(p){ html += '<span class="rb-role'+(winners.indexOf(p.role)>=0?' win':'')+'">'+escapeHtml(p.name)+'：'+escapeHtml(roleNames[p.role]||'身份揭晓')+'</span>'; });
+      html += '</div>';
+    }
+    if (S.words){
+      function wordText(v){ return Array.isArray(v) ? v.join('/') : (v==null || v==='' ? '—' : String(v)); }
+      html += '<div class="rb-words">平民词：'+escapeHtml(wordText(S.words.civilian))+'　｜　卧底词：'+escapeHtml(wordText(S.words.undercover))+'</div>';
+    }
+    b.className='result-banner '+winClass;
+    b.innerHTML = html;
+    b.classList.remove('hidden');
+  }
+
+  // 同步设置面板里的当前值（每次状态变化后调用）
+  function syncHostControls(){
+    var uc=$('ucSelect'), wc=$('whiteChk'); if(!uc||!wc) return;
+    uc.value = String(S.config.undercoverCount||1);
+    wc.checked = !!S.config.hasWhite;
+  }
+  function renderPlayers(container, inGame){
+    container.innerHTML='';
+    S.players.forEach(function(p){
+      var me = p.peerId===S.myPeerId;
+      var turn = inGame && p.peerId===S.currentTurn && S.phase==='describe';
+      var dead = p.eliminated;
+      var row = document.createElement('div');
+      row.className='pitem'+(me?' you':'')+(turn?' turn':'')+(dead?' dead':'');
+      var tags=[];
+      if (p.isHost) tags.push('👑');
+      if (dead) tags.push('✕');
+      row.innerHTML =
+        avatarHtml(p)+
+        '<span class="pname">'+escapeHtml(displayName(p.nickname))+(me?' (你)':'')+'</span>'+
+        (tags.length?'<span class="ptag">'+tags.join(' ')+'</span>':'');
+      container.appendChild(row);
+    });
+  }
+
+  // ===== 游戏渲染 =====
+  function renderGameHeader(){
+    $('ghRoom').textContent = S.roomId||'—';
+    var inGame = (S.state==='playing');
+    // waiting 阶段：隐藏 phase badge / 轮到提示 / 我的词按钮；仅显示房间号 + 离开
+    var pids=['ghRound','ghPhase','ghTurn','wordBtn'];
+    for (var i=0;i<pids.length;i++) (function(id){ var e=$(id); if(e) e.style.display = inGame?'':'none'; })(pids[i]);
+    if (!inGame){ $('ghTurn').textContent=''; return; }
+    $('ghRound').textContent = '第 '+(S.round||1)+' 轮';
+    var ph=$('ghPhase'); var map={describe:['描述','describe'],vote:['投票','vote'],reveal:['结算','reveal']};
+    var m=map[S.phase]||['—','describe']; ph.textContent=m[0]; ph.className='gh-phase '+m[1];
+    var turnName='—';
+    if (S.currentTurn){ var tp=S.players.find(function(p){return p.peerId===S.currentTurn;}); turnName=tp?displayName(tp.nickname):'?'; }
+    if (S.phase==='vote') $('ghTurn').textContent='投票阶段';
+    else if (S.phase==='reveal') $('ghTurn').textContent='结算中…';
+    else $('ghTurn').textContent='轮到：'+turnName;
+  }
+  function renderPlayersGame(){ var pc=$('plCount'); if(pc) pc.textContent = S.players.length; renderPlayers($('playerListGame'), true); }
+
+  function feedRowHtml(item){
+    return avatarHtml(item)+
+      '<div class="feed-body"><div class="feed-name">'+escapeHtml(displayName(item.nickname))+'</div>'+
+      '<div class="feed-text">'+escapeHtml(item.text)+'</div></div>';
+  }
+  function appendFeedRow(item){
+    var feed=$('feed');
+    var row=document.createElement('div');
+    row.className='feed-row'+(item.skip?' skip':'');
+    row.innerHTML=feedRowHtml(item);
+    feed.appendChild(row);
+    feed.scrollTop=feed.scrollHeight;
+  }
+  function renderFeedFull(){
+    var feed=$('feed'); feed.innerHTML='';
+    if (!S.feed.length){
+      var ico, txt;
+      if (S.state==='waiting'){ ico='🎮'; txt='等待房主开始游戏…'; }
+      else if (S.state==='finished'){ ico='🏁'; txt='本局已结束，等待房主开下一局'; }
+      else if (S.phase==='vote'){ ico='🗳️'; txt='点击弹窗选择你怀疑的玩家'; }
+      else { ico='💭'; txt='描述即将开始…'; }
+      feed.innerHTML = '<div class="feed-empty"><div class="ico">'+ico+'</div><div>'+txt+'</div></div>';
+      return;
+    }
+    S.feed.forEach(function(item){ var row=document.createElement('div'); row.className='feed-row'+(item.skip?' skip':''); row.innerHTML=feedRowHtml(item); feed.appendChild(row); });
+    feed.scrollTop=feed.scrollHeight;
+  }
+
+  function renderAction(){
+    var a=$('actionArea'); a.innerHTML='';
+    var me=S.players.find(function(p){return p.peerId===S.myPeerId;});
+    var dead = !!(me&&me.eliminated);
+    if (dead){ a.innerHTML='<div class="status-line">你已出局，旁观即可 👀</div>'; return; }
+
+    if (S.phase==='vote'){
+      var voted=S.votes[S.myPeerId];
+      if (voted){
+        var tgt=S.players.find(function(p){return p.peerId===voted;});
+        a.innerHTML='<div class="status-line">✅ 你已投给 <b style="color:var(--ok)">'+escapeHtml(displayName((tgt&&tgt.nickname)||'?'))+'</b>，等待其他人…</div>';
+      } else {
+        var b=document.createElement('button'); b.className='btn'; b.textContent='🗳️ 投票';
+        b.onclick=function(){ S.voteModalOpen=true; S._voteAutoPending=false; show('voteModal'); renderVoteModal(); };
+        a.appendChild(b);
+      }
+      if (S.isHost){
+        var eb=document.createElement('button'); eb.className='btn danger ghost'; eb.style.marginLeft='10px'; eb.textContent='结束投票并结算';
+        eb.onclick=function(){ send({type:'ug_end_vote'}); };
+        a.appendChild(eb);
+      }
+      return;
+    }
+    if (S.phase==='reveal'){ a.innerHTML='<div class="status-line">结算中…</div>'; return; }
+
+    // describe 阶段
+    var myTurn = S.currentTurn===S.myPeerId;
+    if (myTurn){
+      var wrap=document.createElement('div');
+      wrap.innerHTML='<div class="status-line">轮到你描述啦，说点什么让大家猜不出你的词～</div>';
+      var ir=document.createElement('div'); ir.className='input-row';
+      var inp=document.createElement('input'); inp.type='text'; inp.maxLength=100; inp.placeholder='用一句话描述你的词';
+      var sb=document.createElement('button'); sb.className='btn'; sb.textContent='提交';
+      var submit=function(){ var v=inp.value.trim(); if(!v) return; send({type:'ug_submit',text:v}); inp.value=''; playSfx('turn'); };
+      sb.onclick=submit; inp.onkeydown=function(e){ if(e.key==='Enter') submit(); };
+      ir.appendChild(inp); ir.appendChild(sb); wrap.appendChild(ir);
+      a.appendChild(wrap);
+      setTimeout(function(){ inp.focus(); }, 50);
+    } else {
+      var name='?'; if (S.currentTurn){ var tp=S.players.find(function(p){return p.peerId===S.currentTurn;}); name=tp?displayName(tp.nickname):'?'; }
+      a.innerHTML='<div class="status-line">等待 <b>'+escapeHtml(name)+'</b> 描述…</div>';
+      if (S.isHost){
+        var sk=document.createElement('button'); sk.className='btn ghost'; sk.style.marginTop='10px'; sk.textContent='跳过当前玩家';
+        sk.onclick=function(){ send({type:'ug_skip'}); };
+        a.appendChild(sk);
+      }
+    }
+  }
+
+  function renderVoteModal(){
+    var modal=$('voteModal'); if(!modal) return;
+    if (!S || S.phase!=='vote'){ hide('voteModal'); S.voteModalOpen=false; return; }
+    var list=$('voteModalList'), tip=$('voteModalTip');
+    var me=S.players.find(function(p){return p.peerId===S.myPeerId;});
+    var isDead=!!(me&&me.eliminated);
+    var myVote=S.votes[S.myPeerId];
+    var cntMap={}; Object.keys(S.votes).forEach(function(k){ var t=S.votes[k]; cntMap[t]=(cntMap[t]||0)+1; });
+    var maxCnt=1; Object.keys(cntMap).forEach(function(k){ if(cntMap[k]>maxCnt) maxCnt=cntMap[k]; });
+    list.innerHTML='';
+    if (isDead){
+      list.innerHTML='<div class="muted" style="grid-column:1/-1;text-align:center">你已淘汰，旁观投票 👀</div>';
+      S.players.forEach(function(p){
+        if (p.eliminated) return;
+        var cnt=cntMap[p.peerId]||0;
+        list.appendChild(voteRow(p,cnt,maxCnt,false,false));
+      });
+      tip.innerHTML='';
+    } else {
+      S.players.forEach(function(p){
+        if (p.eliminated||p.peerId===S.myPeerId) return;
+        var cnt=cntMap[p.peerId]||0;
+        list.appendChild(voteRow(p,cnt,maxCnt,true,myVote===p.peerId));
+      });
+      if (myVote){ var tgt=S.players.find(function(p){return p.peerId===myVote;}); tip.innerHTML='✅ 你已投给 <b>'+escapeHtml(displayName((tgt&&tgt.nickname)||'?'))+'</b>'; }
+      else tip.innerHTML='存活 '+(S.players.filter(function(p){return !p.eliminated;}).length)+' 人，请投出最可疑的';
+    }
+    $('voteEndBtn').classList.toggle('hidden', !S.isHost);
+  }
+  function voteRow(p,cnt,maxCnt,clickable,chosen){
+    var b=document.createElement(clickable?'button':'div');
+    b.className='vote-btn'+(chosen?' chosen':'');
+    if (clickable && !chosen) b.disabled=false;
+    if (clickable){
+      b.onclick=function(){
+        if (S.votes[S.myPeerId]) return;
+        send({type:'ug_vote',targetPeerId:p.peerId});
+        playSfx('vote'); toast('✓ 投票已提交，等待其他人…');
+        hide('voteModal'); S.voteModalOpen=false; S._voteAutoPending=false;
+      };
+    }
+    b.innerHTML=
+      avatarHtml(p)+
+      '<span class="vt"><span class="vn">'+escapeHtml(displayName(p.nickname))+'</span>'+
+      '<span class="vc">已投 '+cnt+' 票</span>'+
+      '<span class="vote-bar"><i style="width:'+Math.round(cnt/maxCnt*100)+'%"></i></span></span>';
+    return b;
+  }
+
+  function showStamp(msg){
+    $('stampName').textContent=msg.nickname||'玩家';
+    var roleName={civilian:'平民',undercover:'卧底',white:'白板'}[msg.role]||'玩家';
+    var word=msg.word?('词：'+msg.word):(msg.role==='white'?'无词':'');
+    var counts=msg.counts||{};
+    var lines=Object.keys(counts).map(function(id){
+      var pl=S.players.find(function(p){return p.peerId===id;}); return (pl?pl.nickname:id)+' '+counts[id]+'票';
+    });
+    $('stampInfo').textContent=roleName+(msg.word||msg.role==='white'?'（'+word+'）':'')+(lines.length?(' ｜ '+lines.join('，')):'');
+    var st=$('stamp'); st.classList.remove('hidden'); st.classList.add('shake');
+    setTimeout(function(){ st.classList.remove('shake'); }, 600);
+    setTimeout(function(){ hide('stamp'); }, 3400);
+  }
+
+  // ===== 排行榜 =====
+  function fetchLeaderboard(){
+    fetch((window.API_BASE||'/sky/api')+'/undercover/leaderboard?_t='+Date.now())
+      .then(function(r){return r.json();})
+      .then(function(res){
+        var list=(res && Array.isArray(res.data) ? res.data : (res && res.data && res.data.list)) || [];
+        var box=$('lbList'); if(!box) return; box.innerHTML='';
+        if(!list.length){ box.innerHTML='<div class="muted">暂无数据</div>'; return; }
+        var meName=displayName(S.nickname||'');
+        list.forEach(function(r,i){
+          var row=document.createElement('div'); row.className='lb-row';
+          if (meName && displayName(r.nickname||'')===meName) row.className+=' me';
+          var medal = i<3 ? ('top'+(i+1)) : '';
+          row.innerHTML='<span class="lb-rank '+medal+'">'+(i+1)+'</span>'+
+            '<span class="lb-name">'+escapeHtml(displayName(r.nickname||'玩家'))+'</span>'+
+            '<span class="lb-stat">胜 '+r.wins+' / '+r.games+'</span>';
+          box.appendChild(row);
+        });
+      })
+      .catch(function(){ toast('⚠️ 排行榜加载失败'); });
+  }
+
+  // ===== 离开 / 开始 =====
+  function leaveRoom(){
+    send({type:'ug_leave'});
+    S.joined=false; S.roomId=null; S.myPeerId=null; S.isHost=false; S.players=[];
+    S.state=null; S.phase=null; S.feed=[]; S.votes={}; S.eliminated=[]; S.myRole=null; S.myWord=null;
+    hide('game'); hide('result'); show('lobby'); hide('voteModal');
+    toast('已离开房间');
+  }
+  function startGame(){
+    send({type:'ug_start', undercoverCount:S.config.undercoverCount, hasWhite:S.config.hasWhite});
+  }
+
+  // ===== 提示音 =====
+  var SFX={}, muted=localStorage.getItem('uc_muted')==='1';
+  function loadSfx(){
+    var names={vote:'好友消息.mp3',turn:'好友进入房间.mp3',start:'好友上线.mp3',out:'添加好友.mp3',win:'好友上线.mp3'};
+    var prefix=location.pathname.indexOf('/sky/')===0?'/sky':'';
+    Object.keys(names).forEach(function(k){
+      try{ var a=new Audio(prefix+'/wave/'+encodeURIComponent(names[k])); a.preload='auto'; SFX[k]=a; }catch(e){}
+    });
+    updateMuteBtn();
+  }
+  function playSfx(name){ if(muted) return; var a=SFX[name]; if(!a) return; try{ a.currentTime=0; var p=a.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+  function updateMuteBtn(){ $('muteBtn').textContent=muted?'🔇':'🔊'; }
+
+  // ===== 初始化 =====
+  function init(){
+    loadSfx();
+    var urlRoom=new URLSearchParams(location.search).get('room');
+    if (urlRoom) $('roomInput').value=urlRoom;
+    var savedNick=localStorage.getItem('skyNickname');
+    if (savedNick) $('nickInput').value=savedNick;
+    S.myAvatar=localStorage.getItem('skyAvatar')||'';
+    fetchAvatarConfig();
+
+    $('joinBtn').onclick=function(){
+      var room=($('roomInput').value.trim())||('R'+Math.random().toString(36).slice(2,7).toUpperCase());
+      var nick=($('nickInput').value.trim())||('旅人'+Math.floor(Math.random()*1000));
+      S.roomId=room; S.nickname=nick; localStorage.setItem('skyNickname',nick);
+      if (ws && ws.readyState===1) joinRoom(); else connect();
+    };
+    $('ucSelect').onchange=function(){ S.config.undercoverCount=parseInt(this.value,10); send({type:'ug_config',undercoverCount:S.config.undercoverCount}); };
+    $('whiteChk').onchange=function(){ S.config.hasWhite=this.checked; send({type:'ug_config',hasWhite:S.config.hasWhite}); };
+    $('botAddBtn').onclick=function(){ send({type:'ug_add_bot'}); };
+    $('botClearBtn').onclick=function(){ send({type:'ug_remove_bots'}); };
+    $('startBtn').onclick=startGame;
+    $('restartBtn').onclick=function(){ send({type:'ug_restart'}); };
+    $('nextBtn').onclick=function(){ send({type:'ug_restart'}); };
+    $('leaveBtnGame').onclick=leaveRoom;
+    $('leaveBtnOps').onclick=leaveRoom;
+    $('wordToggleBtn').onclick=function(){ S.wordHidden=!S.wordHidden; renderWordInline(); };
+    $('voteModalClose').onclick=function(){ hide('voteModal'); S.voteModalOpen=false; };
+    $('voteEndBtn').onclick=function(){ send({type:'ug_end_vote'}); };
+    $('muteBtn').onclick=function(){ muted=!muted; localStorage.setItem('uc_muted',muted?'1':'0'); updateMuteBtn(); };
+
+    route();
+        getToken().then(function(tk){ S.token=tk||''; if(!S.token){ toast('登录失败，请刷新'); return; } connect(); startPing();
+      // 排行榜每 8 秒自动刷新，保证战绩实时可见
+      setInterval(function(){ if(S.joined) fetchLeaderboard(); }, 8000);
+      fetchLeaderboard();
+    });
+  }
+
+  init();
+})();
+</script>
+  <script src="/sky/js/context-menu.js?v=20260914a"></script>
+</body>
+</html>

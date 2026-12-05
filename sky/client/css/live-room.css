@@ -1,0 +1,621 @@
+/* ===== 直播间（桌面布局模板）页面样式 =====
+   布局：
+     +-------------------------------------------------------+
+     | 左上房间名 / 直播状态            TURN / 在线人数         |
+     |-------------------------------------------------------|
+     |                           |  用户列表（右上）            |
+     |        大屏幕（视频）       |----------------------------|
+     |                           |  聊天区（右下）              |
+     |-------------------------------------------------------|
+     |  礼物面板（下方展开显示）     |                            |
+     +-------------------------------------------------------+
+   依赖：room-common.css（主题变量 / 玻璃卡片 / 聊天区）
+        room-friends.css（好友 + 礼物面板）
+        preferences.css（偏好设置弹窗）
+        room-bgm.css（背景音乐面板）
+        candle-rain.css（烛火雨）
+        voice-room.css（抽屉 / 列表项 / 控制按钮等通用组件） */
+
+body#lr-page {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lr-app {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  /* 主容器必须浮在 .stars-bg（fixed + z-index:0 的不透明背景层）之上，
+     否则普通文档流内容会被背景图整体盖住，只有自带定位 / backdrop-filter
+     的元素（大屏、礼物面板、聊天工具栏）能显示 */
+  position: relative;
+  z-index: 1;
+}
+
+/* ==================== 左侧：房间名 / 大屏 / 礼物 ==================== */
+.lr-stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---------- 顶部信息栏（左上角房间名称） ---------- */
+.lr-topbar {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px;
+  background: rgba(10, 14, 39, 0.86);
+  border-bottom: 1px solid var(--vr-line, rgba(255, 255, 255, 0.08));
+}
+
+.lr-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lr-room-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 46vw;
+  /* 固定实体颜色：不再用「渐变 + 文字填充透明」，避免部分环境下文字整体不可见 */
+  color: #a8edea;
+  text-shadow: 0 0 10px rgba(168, 237, 234, 0.35), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.lr-live-state {
+  flex: none;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 10px;
+  color: rgba(232, 234, 246, 0.6);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.lr-live-state.live {
+  color: #fff;
+  background: linear-gradient(90deg, #ef4444, #f97316);
+  border-color: transparent;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+}
+
+.lr-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  gap: 12px;
+  flex: none;
+}
+
+/* ---------- 大屏幕 ---------- */
+.lr-screen {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  margin: 10px 12px 0;
+  border-radius: 14px;
+  overflow: hidden;
+  /* 开播后 JS 会按视频真实宽高比收缩宽度，切换时平滑过渡 */
+  transition: width 0.2s ease;
+  background: radial-gradient(120% 120% at 50% 0%, #10142c 0%, #05060f 70%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lr-screen video {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* 开播后大屏按视频比例收缩（JS 设宽度），在左侧区域内水平居中，不再撑满产生两侧黑边 */
+.lr-screen.is-live { align-self: center; }
+.lr-screen.is-live video { display: block; }
+.lr-screen.is-live .lr-screen-empty { display: none; }
+
+.lr-screen-empty {
+  padding-bottom: 62px; /* 避让底部控制条 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: rgba(232, 234, 246, 0.45);
+  user-select: none;
+}
+
+.lr-screen-empty-icon { font-size: 45px; opacity: 0.7; }
+.lr-screen-empty-text { font-size: 14px; letter-spacing: 1px; }
+.lr-screen-empty-tip { font-size: 11px; color: rgba(232, 234, 246, 0.32); }
+
+/* 直播中角标 */
+.lr-live-badge {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(239, 68, 68, 0.9);
+  backdrop-filter: blur(6px);
+  z-index: 3;
+}
+
+.lr-live-badge.show { display: flex; }
+.lr-live-badge > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: lrPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes lrPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* 大屏底部控制条 */
+.lr-screen-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 40px;
+  background: rgba(10, 14, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  z-index: 4;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lr-screen-bar::-webkit-scrollbar { display: none; }
+
+/* 底部控制条自动隐藏 */
+.lr-screen-bar {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.lr-screen-bar.bar-auto-hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(18px);
+  pointer-events: none;
+}
+
+.lr-screen-bar .vr-ctrl {
+  background: transparent;
+  border: none;
+  min-width: 62px;
+  padding: 4px 6px;
+}
+
+.lr-screen-bar .vr-ctrl:disabled,
+.lr-screen-bar .vr-ctrl.locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* 观众提示条 */
+.lr-audience-tip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  color: rgba(232, 234, 246, 0.7);
+  background: rgba(10, 14, 39, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  z-index: 3;
+}
+
+/* ---------- 下方：展开显示的礼物面板 ---------- */
+.lr-gifts {
+  flex: none;
+  height: 236px;
+  margin: 10px 12px 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(10, 14, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+}
+
+/* 覆盖 room-friends.css 里礼物面板的浮层定位，改为常驻铺满 */
+.lr-gifts #giftPanel {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: auto !important;
+  z-index: auto !important;
+}
+
+.lr-gifts-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a8edea;
+  margin-right: 4px;
+}
+
+.lr-gifts .gift-panel-header {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  row-gap: 4px;
+  padding: 8px 12px;
+}
+
+.lr-gifts .gift-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+}
+
+/* ==================== 右侧：用户列表 + 聊天 ==================== */
+.lr-side {
+  flex: none;
+  width: 440px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--vr-line, rgba(255, 255, 255, 0.08));
+  background: rgba(8, 11, 30, 0.72);
+}
+
+.lr-panel-head {
+  flex: none;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #a8edea;
+  border-bottom: 1px solid var(--vr-line, rgba(255, 255, 255, 0.08));
+}
+
+.lr-panel-sub { font-size: 11px; font-weight: 400; color: var(--vr-text-dim); }
+
+/* ---------- 右上：用户列表 ---------- */
+.lr-users {
+  flex: 0 0 42%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lr-user-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lr-user-list::-webkit-scrollbar { width: 5px; }
+.lr-user-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+
+.lr-user-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.lr-user-item:hover { background: rgba(255, 255, 255, 0.07); }
+
+.lr-user-item.is-me {
+  border-color: rgba(124, 77, 255, 0.45);
+  background: rgba(124, 77, 255, 0.12);
+}
+
+.lr-user-item.is-anchor {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.lr-user-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  color: #cdd3e6;
+}
+
+.lr-user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 固定两行：第一行昵称，第二行徽章（LV / 房主 / 称号 / P2P） */
+.lr-user-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.lr-user-name {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #e8eaf6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lr-user-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+/* 徽章作为整体参与折行，不被压缩、不从内部断字 */
+.lr-user-badges > .chat-badge,
+.lr-user-badges > .st-badge {
+  flex: none;
+  margin-right: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.lr-user-flags {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: rgba(232, 234, 246, 0.5);
+}
+
+.lr-user-flags .lr-flag-on { color: #34d399; }
+
+.lr-user-empty {
+  padding: 14px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--vr-text-dim);
+}
+
+/* ---------- 右下：聊天区 ---------- */
+.lr-chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--vr-line, rgba(255, 255, 255, 0.08));
+}
+
+.lr-chat .chat-messages-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.lr-chat .chat-toolbar,
+.lr-chat .chat-input-wrapper { flex: none; }
+
+/* ---------- 公屏消息：昵称常驻在消息上方（与大厅一致），避免发言后只剩内容看不到昵称 ---------- */
+.lr-chat .chat-message:not(.ep-msg-active):not(.gift-msg) {
+  /* 去掉入场淡入动画：个别环境下会停在 opacity:0，导致消息/昵称整体不可见 */
+  animation: none;
+}
+
+/* 昵称与消息内容按文本流连续排布：消息紧接昵称同行开始，一行放不下时在行尾直接断开，下一行从最左侧继续 */
+.lr-chat .chat-message:not(.system-msg):not(.gift-msg):not(.notice-msg) {
+  display: block;
+  line-height: 1.7;
+  /* break-all：无空格的长串（长数字 / 长链接 / 长英文）也在行尾直接断开，
+     否则浏览器会先把整串移到下一行，导致昵称独占第一行 */
+  word-break: break-all;
+}
+
+.lr-chat .chat-message .msg-nickname {
+  display: inline;
+  margin-right: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-gold, #ffd700);
+  text-shadow: 0 0 6px rgba(255, 215, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.lr-chat .chat-message.me .msg-nickname {
+  color: var(--accent-color, #00e5ff);
+  text-shadow: 0 0 6px rgba(0, 229, 255, 0.5), 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* 去掉气泡：消息内容以纯文本紧接昵称排布，超出宽度时在行内自然折行，下一行从最左侧继续
+   （room-common.css 的媒体查询里用 !important 设了背景/边框，这里同样用 !important 覆盖） */
+.lr-chat .chat-message .msg-text,
+.lr-chat .chat-message.me .msg-text,
+.lr-chat .chat-message.private-msg .msg-text,
+.lr-chat .chat-message.subtitle-msg .msg-text {
+  display: inline;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* ---------- 温馨提示：与大厅一致的「头像 + 名称 + 气泡」样式 ---------- */
+.lr-chat .chat-message.notice-msg {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.lr-notice-avatar {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(168, 237, 234, 0.12);
+  border: 1px solid rgba(168, 237, 234, 0.35);
+  color: #a8edea;
+}
+
+.lr-notice-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lr-notice-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lr-notice-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a8edea;
+}
+
+.lr-notice-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(168, 237, 234, 0.15);
+  color: #a8edea;
+}
+
+.lr-notice-text {
+  align-self: flex-start;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(226, 232, 240, 0.95);
+  padding: 7px 11px;
+  border-radius: 4px 12px 12px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(168, 237, 234, 0.18);
+  word-break: break-word;
+}
+
+/* ==================== 观众态提示 ==================== */
+.lr-audience-hint {
+  padding: 6px 12px;
+  font-size: 11px;
+  color: rgba(232, 234, 246, 0.45);
+  text-align: center;
+  border-top: 1px solid var(--vr-line, rgba(255, 255, 255, 0.08));
+}
+
+/* ==================== 抽屉（声音控制 / 更多 / 用户）桌面端宽度约束 ====================
+   桌面端不做移动端那种「底部全宽抽屉」，改为底部居中卡片，宽度不占满屏幕 */
+body#lr-page .vr-sheet-body {
+  width: min(460px, calc(100% - 48px));
+  max-width: 460px;
+  margin: 0 auto;
+  border-radius: 18px 18px 0 0;
+}
+
+/* ==================== 窄屏 / 移动端适配 ==================== */
+@media (max-width: 900px) {
+  html, body { overflow: auto; }
+
+  .lr-app {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .lr-stage { height: auto; }
+
+  .lr-screen {
+    height: 42vh;
+    min-height: 220px;
+    flex: none;
+    align-self: stretch; /* 移动端大屏始终占满宽度，不按视频比例收缩 */
+  }
+
+  .lr-gifts {
+    height: 30vh;
+    min-height: 170px;
+  }
+
+  .lr-side {
+    width: 100%;
+    height: auto;
+    border-left: none;
+    border-top: 1px solid var(--vr-line, rgba(255, 255, 255, 0.08));
+  }
+
+  .lr-users { flex: none; height: 34vh; min-height: 170px; }
+
+  .lr-chat {
+    flex: none;
+    height: 52vh;
+    min-height: 300px;
+  }
+
+  .lr-room-title { max-width: 44vw; font-size: 15px; }
+
+  /* 移动端仍是底部全宽抽屉 */
+  body#lr-page .vr-sheet-body { width: 100%; max-width: none; margin: 0; border-radius: 20px 20px 0 0; }
+}

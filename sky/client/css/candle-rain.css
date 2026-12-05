@@ -1,0 +1,180 @@
+/* ============================================================
+ * 烛火雨（Candle Rain）样式
+ * 光遇暖金烛火 + 玻璃拟态，暗色主题下可读
+ * ============================================================ */
+
+/* ---------- 发起弹窗 ---------- */
+#crCreateOverlay {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(8px);
+  opacity: 0; pointer-events: none; transition: opacity .25s ease;
+}
+#crCreateOverlay.active { opacity: 1; pointer-events: auto; }
+
+.cr-create-panel {
+  width: 380px; max-width: 90vw; padding: 28px 26px 22px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(40,36,60,0.92), rgba(28,24,42,0.95));
+  border: 1px solid rgba(255,215,0,0.25);
+  box-shadow: 0 12px 48px rgba(0,0,0,0.5), 0 0 60px rgba(255,180,60,0.12);
+  color: #fff; font-size: 14px;
+}
+.cr-create-panel h3 {
+  margin: 0 0 6px; font-size: 18px; text-align: center;
+  background: linear-gradient(90deg, #FFD700, #FFA500);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.cr-create-panel .cr-sub {
+  text-align: center; color: rgba(255,255,255,0.5); font-size: 12px; margin-bottom: 20px;
+}
+.cr-field { margin-bottom: 14px; }
+.cr-field label { display: block; margin-bottom: 6px; color: rgba(255,255,255,0.7); font-size: 13px; }
+.cr-field input[type="number"] {
+  width: 100%; box-sizing: border-box; padding: 11px 14px;
+  border-radius: 10px; border: 1px solid rgba(255,215,0,0.2);
+  background: rgba(255,255,255,0.06); color: #fff; font-size: 15px;
+}
+.cr-field input[type="number"]:focus { outline: none; border-color: rgba(255,215,0,0.5); }
+.cr-type-row { display: flex; gap: 10px; }
+.cr-type-opt {
+  flex: 1; padding: 10px; border-radius: 10px; cursor: pointer; text-align: center;
+  border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04);
+  transition: all .2s; font-size: 13px;
+}
+.cr-type-opt input { display: none; }
+.cr-type-opt.sel {
+  border-color: rgba(255,215,0,0.6); background: rgba(255,215,0,0.12);
+  box-shadow: 0 0 16px rgba(255,180,60,0.2);
+}
+.cr-type-opt:has(input:checked) {
+  border-color: rgba(255,215,0,0.6); background: rgba(255,215,0,0.12);
+  box-shadow: 0 0 16px rgba(255,180,60,0.2);
+}
+.cr-preview {
+  margin: 6px 0 16px; padding: 10px 12px; border-radius: 8px;
+  background: rgba(255,255,255,0.05); font-size: 13px; text-align: center;
+}
+.cr-actions { display: flex; gap: 10px; }
+.cr-btn {
+  flex: 1; padding: 12px; border-radius: 10px; border: none; cursor: pointer;
+  font-size: 14px; font-weight: 600; transition: all .2s;
+}
+.cr-btn-cancel { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+.cr-btn-confirm {
+  background: linear-gradient(135deg, #FFD700, #FFA500); color: #2a1d00;
+  box-shadow: 0 4px 18px rgba(255,180,60,0.35);
+}
+.cr-btn-confirm:hover { filter: brightness(1.1); }
+.cr-btn-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ---------- 飘落层 ---------- */
+.candle-rain-layer {
+  position: fixed; inset: 0; z-index: 9000;
+  pointer-events: none; overflow: hidden;
+}
+
+.cr-info-bar {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(40,36,60,0.85), rgba(28,24,42,0.9));
+  border: 1px solid rgba(255,215,0,0.3);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 28px rgba(0,0,0,0.4), 0 0 40px rgba(255,180,60,0.15);
+  color: #fff; font-size: 13px; white-space: nowrap;
+  max-width: 94vw; flex-wrap: wrap; justify-content: center;
+  pointer-events: none; animation: crBarIn .4s ease;
+}
+.cr-info-flame { font-size: 20px; animation: crFlicker 1.2s ease-in-out infinite; }
+.cr-info-text b { color: #FFD700; }
+.cr-info-timer { color: rgba(255,215,0,0.85); font-weight: 600; }
+
+@keyframes crBarIn { from { opacity: 0; transform: translateX(-50%) translateY(-12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes crFlicker { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+
+/* 信息条内兜底领取按钮（信息条 pointer-events:none，按钮需单独开启） */
+.cr-grab-btn {
+  pointer-events: auto;
+  padding: 6px 16px; border-radius: 14px; border: none; cursor: pointer;
+  font-size: 13px; font-weight: 700; color: #2a1d00; white-space: nowrap;
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+  box-shadow: 0 2px 12px rgba(255,180,60,0.4);
+  transition: filter .2s, opacity .2s;
+  animation: crBtnPulse 1.6s ease-in-out infinite;
+}
+.cr-grab-btn:hover { filter: brightness(1.12); }
+.cr-grab-btn:active { filter: brightness(0.95); }
+.cr-grab-btn:disabled { cursor: default; }
+.cr-grab-btn-pending { opacity: 0.6; animation: none; }
+.cr-grab-btn-done {
+  background: rgba(255,255,255,0.14); color: #FFD700;
+  box-shadow: none; animation: none; cursor: default;
+}
+@keyframes crBtnPulse { 0%,100% { box-shadow: 0 2px 12px rgba(255,180,60,0.4); } 50% { box-shadow: 0 2px 20px rgba(255,180,60,0.7); } }
+
+/* 单个烛火 */
+.cr-flame {
+  position: absolute; top: -60px; width: 56px; height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; pointer-events: auto;
+  animation: crFall linear forwards;
+  will-change: transform, top;
+}
+.cr-flame-icon { font-size: 34px; z-index: 2; filter: drop-shadow(0 0 6px rgba(255,180,60,0.6)); }
+.cr-flame-glow {
+  position: absolute; inset: -8px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,200,80,0.4), transparent 70%);
+  animation: crGlow 1.5s ease-in-out infinite;
+}
+.cr-flame:hover .cr-flame-glow { background: radial-gradient(circle, rgba(255,220,120,0.7), transparent 70%); }
+.cr-flame:hover .cr-flame-icon { transform: scale(1.2); transition: transform .15s; }
+.cr-flame-grabbed { animation: crBurst .5s ease forwards !important; }
+
+@keyframes crFall {
+  0% { top: -60px; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 105vh; opacity: 0; }
+}
+@keyframes crGlow { 0%,100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 0.9; transform: scale(1.1); } }
+@keyframes crBurst {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+/* 飘出数字 */
+.cr-fly-number {
+  position: fixed; z-index: 9100; transform: translateX(-50%);
+  font-size: 26px; font-weight: 800; color: #FFD700;
+  text-shadow: 0 0 12px rgba(255,180,60,0.8), 0 2px 4px rgba(0,0,0,0.4);
+  pointer-events: none; animation: crFlyUp 1.5s ease forwards;
+}
+@keyframes crFlyUp {
+  0% { transform: translateX(-50%) translateY(0) scale(0.6); opacity: 0; }
+  20% { transform: translateX(-50%) translateY(-10px) scale(1.2); opacity: 1; }
+  100% { transform: translateX(-50%) translateY(-80px) scale(1); opacity: 0; }
+}
+
+/* 飘屏（右侧滚动） */
+.cr-barrage {
+  position: fixed; top: 80px; right: 24px; z-index: 8900;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none; max-width: 260px;
+}
+.cr-barrage-item {
+  padding: 8px 14px; border-radius: 16px;
+  background: linear-gradient(135deg, rgba(40,36,60,0.82), rgba(28,24,42,0.88));
+  border: 1px solid rgba(255,215,0,0.2);
+  backdrop-filter: blur(8px); color: #fff; font-size: 13px;
+  animation: crBarItemIn .4s ease, crBarItemOut .4s ease 3.6s forwards;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+.cr-barrage-name { color: #FFD700; font-weight: 600; }
+.cr-barrage-tag { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.6); }
+.cr-barrage-amt { color: #FFA500; font-weight: 700; }
+@keyframes crBarItemIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes crBarItemOut { to { opacity: 0; transform: translateX(40px); } }
+
+/* ---------- 娱乐中心卡片 ---------- */
+.ec-card.cr-card .ec-card-icon { background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,165,0,0.1)); }

@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="zh-CN" permissions="display-capture">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>屏幕共享与录制 - 稳定版</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* 统一为 ai/public 调色板 */
+            --bg-dark: #05070e;
+            --panel-bg: rgba(22, 34, 58, 0.32);
+            --accent-cyan: #5fb8ff;
+            --accent-blue: #3a7bff;
+            --text-primary: #eaf2ff;
+            --text-secondary: #90a4c4;
+            --border-glow: rgba(120, 170, 255, 0.22);
+        }
+
+        /* 美化滚动条：悬浮胶囊风格（与项目 common.css 一致） */
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-blue) rgba(255, 255, 255, 0.06);
+        }
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            transition: background-color 0.25s ease;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-cyan);
+        }
+        ::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            position: relative;
+            overflow-x: auto;
+        }
+
+
+
+
+
+
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #fff, var(--accent-cyan));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-glow);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            margin-bottom: 2rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 26px;
+            font-weight: 600;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1rem;
+            background: rgba(20, 30, 45, 0.9);
+            color: white;
+            border: 1px solid transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1e2a3a, #0f172a);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,212,255,0.2); }
+        .btn-danger { background: rgba(231,76,60,0.8); border-color: #ff4757; }
+        .btn-danger:hover:not(:disabled) { background: #e74c3c; transform: translateY(-2px); }
+        .btn-success { background: rgba(46,204,113,0.8); border-color: #2ecc71; }
+        .btn-success:hover:not(:disabled) { background: #27ae60; transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .status-hint {
+            margin-top: 16px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .preview-area {
+            margin-top: 24px;
+            display: none;
+        }
+        .preview-area.show { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .preview-title { font-size: 1rem; font-weight: 600; color: var(--accent-cyan); }
+        .preview-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+        .control-btn {
+            padding: 6px 14px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border-glow);
+            border-radius: 40px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .control-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+        .control-btn.danger:hover { border-color: #ff4757; background: rgba(231,76,60,0.1); }
+
+        .video-container {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(0,212,255,0.3);
+        }
+        #previewVideo { width: 100%; height: 100%; object-fit: contain; }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 30px;
+            background: rgba(0,0,0,0.6);
+        }
+        .status-badge.live { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+        .status-badge.recording { background: rgba(231,76,60,0.2); color: #ff4757; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.4; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.2); } }
+        .record-timer { font-family: monospace; font-weight: bold; color: #ff4757; }
+
+        .recordings-list { margin-top: 24px; display: none; }
+        .recordings-list.show { display: block; }
+
+        .recording-item {
+            background: rgba(20, 28, 40, 0.8);
+            border-radius: 20px;
+            padding: 1rem;
+            margin-bottom: 16px;
+            backdrop-filter: blur(4px);
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .recording-item:hover { border-color: var(--accent-cyan); }
+        .recording-item.playing { background: rgba(0,212,255,0.1); border-color: var(--accent-cyan); }
+
+        .recording-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .recording-name { font-weight: 600; }
+        .recording-meta { font-size: 0.75rem; color: var(--text-secondary); }
+        .action-btn {
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            color: white;
+        }
+        .replay-btn { background: #8e44ad; }
+        .save-btn { background: #27ae60; }
+        .delete-btn { background: #c0392b; }
+        .action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .playback-panel {
+            margin-top: 16px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 16px;
+            padding: 12px;
+            display: none;
+        }
+        .playback-panel.show { display: block; }
+        .playback-video-wrapper {
+            position: relative;
+            aspect-ratio: 16/9;
+            background: black;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .playback-video { width: 100%; height: 100%; object-fit: contain; cursor: pointer; background: #000; }
+        .playback-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.6);
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 5;
+        }
+        .overlay-play-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            border: none;
+            font-size: 28px;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .overlay-play-btn:hover { transform: scale(1.1); }
+        .playback-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 12px 0;
+        }
+        .playback-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .playback-btn:hover { background: var(--accent-cyan); transform: scale(1.05); }
+        .playback-progress {
+            flex: 1;
+            height: 6px;
+            background: #2c3e4e;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+        }
+        .playback-progress-fill { height: 100%; width: 0%; background: var(--accent-cyan); border-radius: 10px; }
+        .playback-progress-handle {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            left: 0%;
+            pointer-events: none;
+        }
+        .playback-time { font-family: monospace; font-size: 0.8rem; min-width: 100px; }
+        .speed-select, .volume-slider { background: #1e2a36; color: white; border-radius: 20px; padding: 4px 8px; border: 1px solid var(--accent-cyan); cursor: pointer; }
+        .option-btn {
+            background: #2c3e4e;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .option-btn:hover { background: var(--accent-cyan); color: black; }
+        .option-btn.active { background: var(--accent-cyan); color: black; }
+        .error-box, .success-box {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 16px;
+            display: none;
+        }
+        .error-box.show, .success-box.show { display: block; }
+        .error-box { background: rgba(231,76,60,0.2); color: #ff8888; border: 1px solid #e74c3c; }
+        .success-box { background: rgba(46,204,113,0.2); color: #88ffaa; border: 1px solid #2ecc71; }
+    </style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="particles" id="particles"></div>
+<div class="scan-line"></div>
+
+<div class="container">
+    <div class="header">
+        <h1>📹 屏幕共享与录制</h1>
+        <p>选择窗口或屏幕，录制后支持回放、调速、保存 | 稳定可靠</p>
+    </div>
+    <div class="panel">
+        <div class="btn-group">
+            <button class="btn btn-primary" id="startBtn">选择录制窗口</button>
+            <button class="btn btn-danger" id="recordBtn" disabled>开始录制</button>
+            <button class="btn btn-success" id="downloadBtn" disabled>保存全部录像</button>
+        </div>
+        <p class="status-hint">点击上方按钮授权屏幕，录制完成后点击"回放"即可预览</p>
+    </div>
+
+    <div class="preview-area" id="previewArea">
+        <div class="preview-header">
+            <span class="preview-title">🔴 实时预览</span>
+            <div class="preview-controls">
+                <button class="control-btn" id="muteBtn"><span>🔊</span> <span class="mute-text">静音</span></button>
+                <button class="control-btn" id="fullscreenBtn">⛶ 全屏</button>
+                <button class="control-btn danger" id="stopBtn">⏹ 停止预览</button>
+            </div>
+        </div>
+        <div class="video-container">
+            <video id="previewVideo" autoplay playsinline muted></video>
+        </div>
+        <div class="status-bar">
+            <div class="status-badge live" id="statusBadge"><span class="dot"></span> 实时预览中</div>
+            <div class="record-timer" id="recordTimer"></div>
+        </div>
+    </div>
+
+    <div class="recordings-list" id="recordingsList">
+        <div class="recordings-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <span>📼 录像列表</span>
+            <span class="recordings-count" id="recordingsCount">共 0 段录像</span>
+        </div>
+        <div id="recordingsContainer"></div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+    <div class="success-box" id="successBox"></div>
+</div>
+
+<script>
+    (function(){
+        // 粒子背景
+        const particlesContainer = document.getElementById('particles');
+        for (let i=0;i<25;i++) {
+            let p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDelay = Math.random() * 10 + 's';
+            p.style.animationDuration = (5 + Math.random() * 10) + 's';
+            particlesContainer.appendChild(p);
+        }
+
+        // DOM 元素
+        const startBtn = document.getElementById('startBtn');
+        const recordBtn = document.getElementById('recordBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const previewAreaDiv = document.getElementById('previewArea');
+        const previewVideo = document.getElementById('previewVideo');
+        const stopShareBtn = document.getElementById('stopBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const errorBox = document.getElementById('errorBox');
+        const successBox = document.getElementById('successBox');
+        const statusBadge = document.getElementById('statusBadge');
+        const recordTimerSpan = document.getElementById('recordTimer');
+        const muteText = document.querySelector('.mute-text');
+        const recordingsContainer = document.getElementById('recordingsContainer');
+        const recordingsCountSpan = document.getElementById('recordingsCount');
+        const recordingsListDiv = document.getElementById('recordingsList');
+
+        let screenStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recordings = [];
+        let isRecording = false;
+        let recordStartTime = null;
+        let timerInterval = null;
+        
+        // 播放相关
+        let animationFrameId = null;
+
+        function showError(msg) {
+            errorBox.textContent = msg;
+            errorBox.classList.add('show');
+            setTimeout(() => errorBox.classList.remove('show'), 5000);
+        }
+        function showSuccess(msg) {
+            successBox.textContent = msg;
+            successBox.classList.add('show');
+            setTimeout(() => successBox.classList.remove('show'), 3000);
+        }
+        function formatTime(seconds) {
+            if (isNaN(seconds) || seconds === Infinity) seconds = 0;
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        function formatTimestamp(date) {
+            return `${date.getFullYear()}${String(date.getMonth()+1).padStart(2,'0')}${String(date.getDate()).padStart(2,'0')}_${String(date.getHours()).padStart(2,'0')}${String(date.getMinutes()).padStart(2,'0')}${String(date.getSeconds()).padStart(2,'0')}`;
+        }
+
+        function clearTimerUI() {
+            if (timerInterval) clearInterval(timerInterval);
+            recordTimerSpan.textContent = '';
+        }
+        function startTimerUI() {
+            clearTimerUI();
+            timerInterval = setInterval(() => {
+                if (isRecording && recordStartTime) {
+                    let elapsed = Math.floor((Date.now() - recordStartTime) / 1000);
+                    recordTimerSpan.textContent = `⏺ ${formatTime(elapsed)}`;
+                }
+            }, 200);
+        }
+
+        function stopScreenShare() {
+            if (isRecording) {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+                isRecording = false;
+            }
+            if (screenStream) {
+                screenStream.getTracks().forEach(track => track.stop());
+                screenStream = null;
+            }
+            previewVideo.srcObject = null;
+            previewAreaDiv.classList.remove('show');
+            startBtn.disabled = false;
+            startBtn.textContent = '选择录制窗口';
+            recordBtn.disabled = true;
+            recordBtn.textContent = '开始录制';
+            muteText.textContent = '静音';
+            muteBtn.classList.remove('danger');
+            clearTimerUI();
+            statusBadge.className = 'status-badge live';
+            statusBadge.innerHTML = '<span class="dot"></span> 未共享';
+        }
+
+        async function startScreenShare() {
+            if (screenStream) stopScreenShare();
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { 
+                        width: { ideal: 1920 }, 
+                        height: { ideal: 1080 }, 
+                        frameRate: { ideal: 30 }
+                    },
+                    audio: true
+                });
+                screenStream = stream;
+                previewVideo.srcObject = stream;
+                previewAreaDiv.classList.add('show');
+                startBtn.disabled = true;
+                startBtn.textContent = '屏幕预览中...';
+                recordBtn.disabled = false;
+                const audioTracks = screenStream.getAudioTracks();
+                if (audioTracks.length > 0 && !audioTracks[0].enabled) audioTracks[0].enabled = true;
+                muteText.textContent = '静音';
+                muteBtn.classList.remove('danger');
+                stream.getVideoTracks()[0].addEventListener('ended', () => {
+                    if (screenStream === stream) {
+                        showError('屏幕共享已被您手动停止');
+                        stopScreenShare();
+                    }
+                });
+                statusBadge.className = 'status-badge live';
+                statusBadge.innerHTML = '<span class="dot"></span> 实时预览中';
+                clearTimerUI();
+            } catch (err) {
+                let msg = err.name === 'NotAllowedError' ? '您拒绝了屏幕共享授权' : err.name === 'NotFoundError' ? '未找到可共享的屏幕' : `共享失败: ${err.message}`;
+                showError(msg);
+                startBtn.disabled = false;
+                startBtn.textContent = '选择录制窗口';
+                recordBtn.disabled = true;
+            }
+        }
+
+        // 保存录制 - 稳定版本，不做过早的元数据验证
+        function saveRecordingAndAddToList() {
+            if (recordedChunks.length === 0) {
+                showError('录制内容为空，未保存');
+                return;
+            }
+            
+            // 创建 blob
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const timestamp = new Date();
+            const name = `屏幕录制_${formatTimestamp(timestamp)}`;
+            const url = URL.createObjectURL(blob);
+            
+            // 获取录制时长
+            const recordedDuration = Math.max(1, Math.floor((Date.now() - recordStartTime) / 1000));
+            
+            const recordingObj = {
+                id: Date.now(),
+                blob: blob,
+                url: url,
+                duration: recordedDuration,
+                name: name,
+                width: 1920,
+                height: 1080
+            };
+            
+            recordings.push(recordingObj);
+            recordedChunks = [];
+            renderRecordings();
+            showSuccess(`录制完成！时长 ${formatTime(recordedDuration)}`);
+            downloadBtn.disabled = false;
+        }
+
+        function startRecording() {
+            if (!screenStream) { showError('请先选择录制窗口'); return; }
+            if (isRecording) return;
+            recordedChunks = [];
+            
+            // 选择最佳编码格式
+            let mimeType = 'video/webm';
+            const supported = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus', 
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm'
+            ];
+            for (let type of supported) {
+                if (MediaRecorder.isTypeSupported(type)) { 
+                    mimeType = type; 
+                    break; 
+                }
+            }
+            
+            try {
+                mediaRecorder = new MediaRecorder(screenStream, { mimeType: mimeType });
+            } catch(e) {
+                mediaRecorder = new MediaRecorder(screenStream);
+            }
+            
+            mediaRecorder.ondataavailable = (event) => { 
+                if (event.data && event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+            
+            mediaRecorder.onstop = () => {
+                saveRecordingAndAddToList();
+            };
+            
+            mediaRecorder.onerror = (err) => { 
+                console.error('MediaRecorder error:', err);
+                showError('录制出错，请重试'); 
+                isRecording = false; 
+                recordBtn.textContent = '开始录制'; 
+                clearTimerUI();
+            };
+            
+            // 不传 timeslice 参数，让浏览器在停止时一次性返回完整数据，确保视频完整
+            mediaRecorder.start();
+            isRecording = true;
+            recordStartTime = Date.now();
+            recordBtn.textContent = '停止录制';
+            statusBadge.className = 'status-badge recording';
+            statusBadge.innerHTML = '<span class="dot"></span> 录制中';
+            startTimerUI();
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+            }
+            isRecording = false;
+            recordBtn.textContent = '开始录制';
+            if (screenStream) {
+                statusBadge.className = 'status-badge live';
+                statusBadge.innerHTML = '<span class="dot"></span> 实时预览中';
+            }
+            clearTimerUI();
+        }
+
+        function toggleRecording() {
+            if (!screenStream) { showError('请先选择录制窗口'); return; }
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        // ==================== 播放核心逻辑 ====================
+        function stopPlaybackAnimation() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+        }
+
+        function updateProgressUI(index) {
+            const video = document.getElementById(`pv-${index}`);
+            if (!video) return;
+            const duration = video.duration || 0;
+            const current = video.currentTime || 0;
+            const percent = duration > 0 ? (current / duration) * 100 : 0;
+            const fill = document.getElementById(`fill-${index}`);
+            const handle = document.getElementById(`handle-${index}`);
+            if (fill) fill.style.width = `${percent}%`;
+            if (handle) handle.style.left = `${percent}%`;
+            const timeSpan = document.getElementById(`ptime-${index}`);
+            if (timeSpan) timeSpan.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+        }
+
+        function startAnimation(index) {
+            stopPlaybackAnimation();
+            function animate() {
+                const video = document.getElementById(`pv-${index}`);
+                if (!video || video.paused || video.ended) {
+                    if (video && video.ended) {
+                        const overlay = document.getElementById(`overlay-${index}`);
+                        if (overlay) overlay.style.display = 'flex';
+                        const playBtnIcon = document.querySelector(`#play-btn-${index} span`);
+                        if (playBtnIcon) playBtnIcon.textContent = '▶';
+                    }
+                    stopPlaybackAnimation();
+                    return;
+                }
+                updateProgressUI(index);
+                animationFrameId = requestAnimationFrame(animate);
+            }
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
+        // 事件委托
+        recordingsContainer.addEventListener('click', (e) => {
+            const playBtn = e.target.closest('[data-play-btn]');
+            if (playBtn) {
+                const idx = parseInt(playBtn.getAttribute('data-idx'));
+                const video = document.getElementById(`pv-${idx}`);
+                const overlay = document.getElementById(`overlay-${idx}`);
+                if (video) {
+                    if (video.paused) {
+                        video.play().then(() => {
+                            if (overlay) overlay.style.display = 'none';
+                            const spanBtn = playBtn.querySelector('span');
+                            if (spanBtn) spanBtn.textContent = '⏸';
+                            startAnimation(idx);
+                        }).catch(err => {
+                            console.warn('播放失败:', err);
+                            showError('视频播放失败，请尝试重新录制');
+                        });
+                    } else {
+                        video.pause();
+                        if (overlay) overlay.style.display = 'flex';
+                        const spanBtn = playBtn.querySelector('span');
+                        if (spanBtn) spanBtn.textContent = '▶';
+                        stopPlaybackAnimation();
+                    }
+                }
+                return;
+            }
+            
+            const overlayBtn = e.target.closest('[data-overlay]');
+            if (overlayBtn) {
+                const idx = parseInt(overlayBtn.getAttribute('data-idx'));
+                const video = document.getElementById(`pv-${idx}`);
+                const overlay = document.getElementById(`overlay-${idx}`);
+                const playBtnIcon = document.querySelector(`#play-btn-${idx} span`);
+                if (video && video.paused) {
+                    video.play().then(() => {
+                        if (overlay) overlay.style.display = 'none';
+                        if (playBtnIcon) playBtnIcon.textContent = '⏸';
+                        startAnimation(idx);
+                    }).catch(err => {
+                        console.warn('播放失败:', err);
+                        showError('视频播放失败，请尝试重新录制');
+                    });
+                }
+                return;
+            }
+            
+            const progressBar = e.target.closest('[data-progress]');
+            if (progressBar) {
+                const idx = parseInt(progressBar.getAttribute('data-idx'));
+                const video = document.getElementById(`pv-${idx}`);
+                if (video && video.duration && isFinite(video.duration)) {
+                    const rect = progressBar.getBoundingClientRect();
+                    let percent = (e.clientX - rect.left) / rect.width;
+                    percent = Math.min(Math.max(percent, 0), 1);
+                    video.currentTime = percent * video.duration;
+                    updateProgressUI(idx);
+                }
+                return;
+            }
+            
+            const speedSelect = e.target.closest('[data-speed]');
+            if (speedSelect) {
+                const idx = parseInt(speedSelect.getAttribute('data-idx'));
+                const video = document.getElementById(`pv-${idx}`);
+                if (video) video.playbackRate = parseFloat(speedSelect.value);
+                return;
+            }
+            
+            const volumeSlider = e.target.closest('[data-volume]');
+            if (volumeSlider) {
+                const idx = parseInt(volumeSlider.getAttribute('data-idx'));
+                const video = document.getElementById(`pv-${idx}`);
+                if (video) video.volume = parseInt(volumeSlider.value) / 100;
+                return;
+            }
+            
+            const loopBtn = e.target.closest('[data-loop]');
+            if (loopBtn) {
+                const idx = parseInt(loopBtn.getAttribute('data-idx'));
+                const video = document.getElementById(`pv-${idx}`);
+                if (video) {
+                    video.loop = !video.loop;
+                    loopBtn.classList.toggle('active', video.loop);
+                }
+                return;
+            }
+            
+            const fullBtn = e.target.closest('[data-fullscreen]');
+            if (fullBtn) {
+                const idx = parseInt(fullBtn.getAttribute('data-idx'));
+                const wrapper = document.getElementById(`wrapper-${idx}`);
+                if (wrapper) {
+                    if (!document.fullscreenElement) wrapper.requestFullscreen().catch(()=>{});
+                    else document.exitFullscreen();
+                }
+                return;
+            }
+        });
+
+        window.openPlayback = function(index) {
+            // 关闭其他面板
+            document.querySelectorAll('.playback-panel').forEach((panel, i) => {
+                if (i !== index) panel.classList.remove('show');
+            });
+            document.querySelectorAll('.recording-item').forEach((item, i) => {
+                if (i === index) item.classList.add('playing');
+                else item.classList.remove('playing');
+            });
+            
+            const panel = document.getElementById(`playback-${index}`);
+            if (!panel) return;
+            
+            // 如果已经打开，关闭它
+            if (panel.classList.contains('show')) {
+                const video = document.getElementById(`pv-${index}`);
+                if (video) { 
+                    video.pause(); 
+                    video.currentTime = 0; 
+                }
+                stopPlaybackAnimation();
+                panel.classList.remove('show');
+                document.getElementById(`recording-${index}`)?.classList.remove('playing');
+                return;
+            }
+            
+            panel.classList.add('show');
+            const video = document.getElementById(`pv-${index}`);
+            const volumeSlider = document.getElementById(`vol-${index}`);
+            if (video && volumeSlider) {
+                video.volume = parseInt(volumeSlider.value) / 100;
+            }
+            
+            // 更新进度显示
+            if (video) {
+                // 监听元数据加载完成
+                const onMetadataLoaded = () => {
+                    updateProgressUI(index);
+                    video.removeEventListener('loadedmetadata', onMetadataLoaded);
+                };
+                video.addEventListener('loadedmetadata', onMetadataLoaded);
+                
+                // 如果已经加载，直接更新
+                if (video.readyState >= 1) {
+                    updateProgressUI(index);
+                }
+            }
+            
+            const overlay = document.getElementById(`overlay-${index}`);
+            if (overlay) overlay.style.display = 'flex';
+            
+            // 重置播放按钮图标
+            const playBtnIcon = document.querySelector(`#play-btn-${index} span`);
+            if (playBtnIcon) playBtnIcon.textContent = '▶';
+        };
+
+        window.downloadSingle = function(index) {
+            const rec = recordings[index];
+            if (!rec || !rec.blob) { showError('录像数据不存在'); return; }
+            const url = URL.createObjectURL(rec.blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${rec.name}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 200);
+            showSuccess(`已下载: ${rec.name}.webm`);
+        };
+
+        window.deleteRecording = function(index) {
+            if (index < 0 || index >= recordings.length) return;
+            URL.revokeObjectURL(recordings[index].url);
+            recordings.splice(index, 1);
+            renderRecordings();
+            if (recordings.length === 0) {
+                recordingsListDiv.classList.remove('show');
+                downloadBtn.disabled = true;
+            } else {
+                downloadBtn.disabled = false;
+            }
+            showSuccess('已删除录像');
+        };
+
+        function renderRecordings() {
+            recordingsListDiv.classList.add('show');
+            recordingsCountSpan.textContent = `共 ${recordings.length} 段录像`;
+            recordingsContainer.innerHTML = '';
+            recordings.forEach((rec, idx) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'recording-item';
+                itemDiv.id = `recording-${idx}`;
+                itemDiv.innerHTML = `
+                    <div class="recording-main">
+                        <div class="recording-info">
+                            <span class="recording-name">${escapeHtml(rec.name)}</span>
+                            <span class="recording-meta">时长 ${formatTime(rec.duration)} | ${rec.width}x${rec.height}</span>
+                        </div>
+                        <div class="recording-actions">
+                            <button class="action-btn replay-btn" onclick="openPlayback(${idx})">▶ 回放</button>
+                            <button class="action-btn save-btn" onclick="downloadSingle(${idx})">⬇ 保存</button>
+                            <button class="action-btn delete-btn" onclick="deleteRecording(${idx})">✕ 删除</button>
+                        </div>
+                    </div>
+                    <div class="playback-panel" id="playback-${idx}">
+                        <div class="playback-video-wrapper" id="wrapper-${idx}">
+                            <video class="playback-video" id="pv-${idx}" src="${rec.url}" preload="metadata" playsinline></video>
+                            <div class="playback-overlay" id="overlay-${idx}" style="display: flex;" data-overlay="true" data-idx="${idx}">
+                                <button class="overlay-play-btn" data-overlay="true" data-idx="${idx}">▶</button>
+                            </div>
+                        </div>
+                        <div class="playback-controls">
+                            <button class="playback-btn" id="play-btn-${idx}" data-play-btn="true" data-idx="${idx}"><span>▶</span></button>
+                            <div class="playback-progress" data-progress="true" data-idx="${idx}" id="progress-${idx}">
+                                <div class="playback-progress-fill" id="fill-${idx}"></div>
+                                <div class="playback-progress-handle" id="handle-${idx}"></div>
+                            </div>
+                            <span class="playback-time" id="ptime-${idx}">00:00 / ${formatTime(rec.duration)}</span>
+                        </div>
+                        <div class="playback-options" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px;">
+                            <select class="speed-select" data-speed="true" data-idx="${idx}" id="speed-${idx}">
+                                <option value="0.5">0.5x</option><option value="1" selected>1.0x</option><option value="1.5">1.5x</option><option value="2">2.0x</option>
+                            </select>
+                            <button class="option-btn" data-loop="true" data-idx="${idx}" id="loop-${idx}">🔄 循环</button>
+                            <button class="option-btn" data-fullscreen="true" data-idx="${idx}">⛶ 全屏</button>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span>🔊</span>
+                                <input type="range" class="volume-slider" data-volume="true" data-idx="${idx}" id="vol-${idx}" min="0" max="100" value="80">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                recordingsContainer.appendChild(itemDiv);
+            });
+        }
+        
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function downloadAllRecordings() {
+            if (recordings.length === 0) { showError('没有录像可保存'); return; }
+            recordings.forEach((rec, i) => {
+                setTimeout(() => {
+                    const url = URL.createObjectURL(rec.blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${rec.name}.webm`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 200);
+                }, i * 300);
+            });
+            showSuccess(`开始批量保存 ${recordings.length} 个文件`);
+        }
+
+        function toggleMute() {
+            if (!screenStream) return;
+            const audioTracks = screenStream.getAudioTracks();
+            if (audioTracks.length === 0) { showError('当前共享流无音频轨道'); return; }
+            const newState = !audioTracks[0].enabled;
+            audioTracks[0].enabled = newState;
+            muteText.textContent = newState ? '静音' : '取消静音';
+            if (!newState) muteBtn.classList.add('danger');
+            else muteBtn.classList.remove('danger');
+        }
+        
+        function toggleFullscreenPreview() {
+            const container = document.querySelector('.video-container');
+            if (!container) return;
+            if (!document.fullscreenElement) container.requestFullscreen().catch(()=>{});
+            else document.exitFullscreen();
+        }
+
+        startBtn.addEventListener('click', startScreenShare);
+        stopShareBtn.addEventListener('click', stopScreenShare);
+        muteBtn.addEventListener('click', toggleMute);
+        fullscreenBtn.addEventListener('click', toggleFullscreenPreview);
+        recordBtn.addEventListener('click', toggleRecording);
+        downloadBtn.addEventListener('click', downloadAllRecordings);
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+            startBtn.disabled = true;
+            startBtn.textContent = '浏览器不支持屏幕共享';
+            showError('当前浏览器不支持getDisplayMedia，请使用Chrome/Edge最新版');
+        }
+    })();
+</script>
+</body>
+</html>

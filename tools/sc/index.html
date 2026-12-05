@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵云 K 歌台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%237c5cff'/%3E%3Cpath d='M4 10V6M8 12V4M12 9V7' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  /* ---- 主题变量（语义化命名） ---- */
+  :root {
+    --color-bg: #0d0d12;
+    --color-surface: #16161dcc;
+    --color-surface-raised: #1e1e28;
+    --color-border: #2a2a36;
+    --color-text-primary: #f2f2f7;
+    --color-text-secondary: #8e8ea0;
+    --color-text-muted: #5a6a8a;
+    --color-accent: #7c5cff;
+    --color-accent-2: #00d4ff;
+    --color-glow: rgba(124, 92, 255, 0.35);
+    --color-danger: #ff5c7a;
+
+    --radius-card: 18px;
+    --radius-control: 10px;
+    --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.55);
+    --shadow-play: 0 8px 24px var(--color-glow);
+
+    --font-size-title: 20px;
+    --font-size-subtitle: 13px;
+    --font-size-section: 14px;
+    --font-size-body: 14px;
+    --font-size-caption: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { margin: 0; padding: 0; }
+  html { height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--color-text-primary);
+    height: 100%;
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+    background:
+      radial-gradient(ellipse 60% 45% at 15% 0%, rgba(124, 92, 255, 0.16), transparent),
+      radial-gradient(ellipse 55% 40% at 90% 10%, rgba(0, 212, 255, 0.10), transparent),
+      var(--color-bg);
+    overflow: hidden;
+  }
+
+  /* ---- 三栏主容器（CSS Grid，三列等高，固定视口高度） ---- */
+  .app {
+    width: 100%;
+    max-width: 1680px;
+    height: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr) 340px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .col {
+    background: var(--color-surface);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    padding: 18px;
+    gap: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  .left-col  { z-index: 3; } /* 最上层：防止 MV 视频/画布溢出遮挡 */
+  .center-col { z-index: 2; }
+  .right-col { z-index: 1; }
+  .col-title {
+    font-size: var(--font-size-section);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 2px;
+  }
+  .col-title .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  }
+  .col-title .text {
+    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .panel {
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+  .panel h3 {
+    font-size: var(--font-size-caption);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .panel .body { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+
+  /* ---- 各栏滚动容器 ---- */
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; }
+  /* 面板禁止被压缩：高度不够时由滚动容器出滚动条，而不是把面板挤扁 */
+  .scroll > .panel { flex-shrink: 0; }
+
+  /* ---- 全页面滚动条统一美化（Webkit + Firefox） ---- */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124, 92, 255, 0.55) transparent;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(124, 92, 255, 0.55), rgba(0, 212, 255, 0.55));
+    border-radius: 3px;
+    border: 0 solid transparent;
+    transition: all 0.2s;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(124, 92, 255, 0.95), rgba(0, 212, 255, 0.95));
+  }
+  ::-webkit-scrollbar-track-piece:end,
+  ::-webkit-scrollbar-track-piece:start { background: transparent; }
+  /* 左右栏滚动时 hover 变宽（模拟"贴边放大"） */
+  .col:hover { scrollbar-color: rgba(124, 92, 255, 0.85) transparent; }
+
+  /* ============================================================ */
+  /*  左栏：点歌                                                 */
+  /* ============================================================ */
+  .brand {
+    text-align: left;
+  }
+  .brand .title {
+    font-size: var(--font-size-title);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand .subtitle {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    margin-top: 4px;
+  }
+
+  .dropzone {
+    border: 1.5px dashed var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 16px 12px;
+    min-height: 76px;
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-body);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--color-accent);
+    color: var(--color-text-primary);
+    background: rgba(124, 92, 255, 0.06);
+  }
+  .dropzone .icon { font-size: 18px; display: block; margin-bottom: 4px; }
+
+  .kg-input {
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-body);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .kg-input:focus { border-color: var(--color-accent); }
+  .kg-input::placeholder { color: var(--color-text-secondary); }
+  .search-row { display: flex; gap: 8px; }
+  .search-row .kg-input { flex: 1; min-width: 0; }
+
+  .kg-results {
+    margin-top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 46vh;
+    overflow-y: auto;
+    min-height: 52px;
+  }
+  .kg-results .placeholder {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    padding: 14px 4px;
+    text-align: center;
+  }
+  .song-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 9px 10px;
+    transition: border-color 0.15s;
+  }
+  .song-card:hover { border-color: var(--color-accent); }
+  .song-info { flex: 1; min-width: 0; }
+  .song-title { font-size: var(--font-size-body); font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song-meta {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .song-card button { padding: 6px 10px; font-size: 12px; }
+  /* 歌曲类型小标签（原创 / 翻唱 / 伴奏） */
+  .song-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3px 6px;
+    margin-right: 6px;
+    border-radius: 5px;
+    vertical-align: 1px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+    flex-shrink: 0;
+  }
+
+  /* ---- 中栏：播放器（内容按 flex 堆叠：头/视频/频谱/transport/takes，takes 可滚动） ---- */
+  .center-col { padding: 18px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .center-col .video-wrap { flex-shrink: 0; min-height: 0; }
+  .center-col .visualizer { flex-shrink: 0; }
+  .center-col .transport { flex-shrink: 0; }
+  .center-col .takes {
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .center-col #takesList {
+    overflow-y: auto;
+    min-height: 0;
+    flex: 1;
+    padding-right: 4px;
+  }
+
+  .center-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .center-header .brand { flex: 1; min-width: 0; }
+  .status-wrap { text-align: right; flex-shrink: 0; max-width: 40%; }
+  .filename {
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .status {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    margin-top: 3px;
+    min-height: 1.2em;
+  }
+  .status.error { color: var(--color-danger); }
+
+  .video-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-width: 100%;
+    flex-shrink: 0;
+    background: #000;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    isolation: isolate;
+  }
+  .video-wrap .placeholder {
+    position: absolute;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-caption);
+    text-align: center;
+    pointer-events: none;
+  }
+  .mv-video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .visualizer {
+    width: 100%;
+    height: 44px;
+    border-radius: var(--radius-control);
+    background: transparent;
+    display: block;
+    flex-shrink: 0;
+  }
+
+  /* ---- 传输控制区（顶部嵌入频谱条形） ---- */
+  .transport {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 14px 16px;
+  }
+  .transport .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .transport .controls .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+
+  /* 三圆按钮统一尺寸（等大 52px），仅靠颜色与样式区分 */
+  button.mic {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--color-text-primary);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    transition: border-color 0.15s, background 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  button.mic:hover { border-color: var(--color-accent); }
+  button.mic.active {
+    background: linear-gradient(135deg, #ff5c7a, #ff9e5c);
+    border-color: transparent;
+    animation: micPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes micPulse {
+    0%, 100% { box-shadow: 0 4px 16px rgba(255, 92, 122, 0.42); }
+    50%      { box-shadow: 0 4px 28px rgba(255, 92, 122, 0.80); }
+  }
+
+  button.mic.rec {
+    font-size: 12px;
+    background: #0d0d14;
+    border: 1px solid #2a2a36;
+    color: #fff;
+  }
+  button.mic.rec.active {
+    background: var(--color-danger);
+    border-color: transparent;
+    animation: recBlink 0.9s ease-in-out infinite;
+  }
+  @keyframes recBlink {
+    0%, 100% { box-shadow: 0 4px 12px rgba(255, 92, 122, 0.45); }
+    50%      { box-shadow: 0 4px 22px rgba(255, 92, 122, 0.85); }
+  }
+
+  button.play {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    flex-shrink: 0;
+    font-size: 18px;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+    box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.25), 0 8px 20px var(--color-glow);
+    transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
+  }
+  button.play:hover:not(:disabled) { transform: scale(1.06); filter: brightness(1.1); box-shadow: 0 0 0 5px rgba(124, 92, 255, 0.35), 0 10px 28px var(--color-glow); }
+  button.play:active:not(:disabled) { transform: scale(0.97); }
+  button.play:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+
+  /* ============================================================ */
+  /*  右栏：混响 & 参数                                          */
+  /* ============================================================ */
+  .section { display: flex; flex-direction: column; gap: 10px; }
+
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row + .row { margin-top: 0; }
+  label { font-size: var(--font-size-caption); color: var(--color-text-secondary); white-space: nowrap; width: 68px; flex-shrink: 0; }
+  .grow { flex: 1; min-width: 0; }
+
+  select, button {
+    font-family: inherit;
+    font-size: var(--font-size-body);
+    color: var(--color-text-primary);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 9px 12px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  select:hover, button:hover { border-color: var(--color-accent); cursor: pointer; }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238e8ea0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+    cursor: pointer;
+  }
+  button.small { cursor: pointer; flex-shrink: 0; font-size: 13px; padding: 8px 12px; }
+
+  /* ---- 滑块 ---- */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--color-text-primary);
+    border: none;
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.25);
+    transition: box-shadow 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 5px var(--color-glow); }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--color-text-primary);
+    border: none;
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.25);
+  }
+  input[type="range"]:disabled { cursor: default; opacity: 0.5; }
+
+  /* ---- 开关（紫底白点 / 灰底白点，关=禁用色，开=主题紫） ---- */
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle input { display: none; }
+  .toggle .track {
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: #2a2a36;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+  .toggle .track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+  .toggle input:checked + .track {
+    background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+  }
+  .toggle input:checked + .track::after {
+    transform: translateX(16px);
+    box-shadow: 0 1px 4px rgba(124, 92, 255, 0.55), 0 0 0 2px rgba(124, 92, 255, 0.25);
+  }
+  .toggle-label { font-size: var(--font-size-caption); color: var(--color-text-secondary); }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2px 0 4px;
+    margin-left: 78px; /* 与滑块轨起始对齐：68px 标签 + 10px gap */
+  }
+
+  /* ---- 均衡器：目标切换（分段控件） ---- */
+  .eq-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 3px;
+  }
+  .eq-tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+    padding: 6px 0;
+    border-radius: calc(var(--radius-control) - 3px);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .eq-tab:hover { color: var(--color-text-primary); }
+  .eq-tab.active {
+    background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2));
+    color: #fff;
+  }
+
+  .val-badge {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    min-width: 42px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .time {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- 录音作品列表 ---- */
+  .takes-title {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    margin-bottom: 6px;
+  }
+  .take {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    padding: 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+  }
+  .take + .take { margin-top: 8px; }
+  .take-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    gap: 8px;
+  }
+  .take-head > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .take-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .take a { color: var(--color-accent-2); text-decoration: none; }
+  .take a:hover { text-decoration: underline; }
+  .take-del {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1;
+    transition: all 0.15s;
+  }
+  .take-del:hover {
+    color: #fff;
+    background: var(--color-danger);
+    border-color: transparent;
+  }
+  .take audio { width: 100%; height: 30px; }
+
+  .hidden { display: none !important; }
+
+  /* ---- 响应式 ---- */
+  @media (max-width: 1200px) {
+    .app { grid-template-columns: 300px minmax(0, 1fr) 300px; }
+    label { width: 72px; }
+  }
+  @media (max-width: 960px) {
+    body { height: auto; overflow: auto; min-height: 100vh; }
+    .app {
+      grid-template-columns: 1fr;
+      height: auto;
+      max-width: 720px;
+    }
+    .col { height: auto; }
+    .scroll { max-height: none; overflow: visible; }
+    label { width: 86px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ==================================================== -->
+  <!--  左栏：点歌（本地文件 + 在线 MV）                      -->
+  <!-- ==================================================== -->
+  <aside class="col left-col" aria-label="点歌">
+    <div class="brand">
+      <div class="title">灵云 K 歌台</div>
+      <div class="subtitle">零声卡 K 歌 · 卷积混响 · 麦克风实时效果</div>
+    </div>
+
+    <div class="scroll">
+
+      <div class="panel">
+        <h3>本地伴奏</h3>
+        <div class="dropzone" id="dropzone">
+          <span class="icon">⇪</span>
+          点击选择或拖入本地文件
+        </div>
+        <input type="file" id="audioFile" accept="audio/*" class="hidden">
+      </div>
+
+      <div class="panel">
+        <h3>在线点歌（酷狗 MV）</h3>
+        <div class="body">
+          <div class="search-row">
+            <input type="text" id="kgInput" class="kg-input" placeholder="歌名 / 歌手" title="输入后回车或点搜索">
+            <button id="kgSearchBtn" class="small">搜索</button>
+          </div>
+          <div class="kg-results" id="kgResults">
+            <div class="placeholder">搜索结果显示在这里</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>在线点歌（5sing 伴奏）</h3>
+        <div class="body">
+          <div class="row">
+            <label for="ssType">类型</label>
+            <select id="ssType" class="grow" title="伴奏最适合 K 歌：只有纯音乐，没有原唱人声">
+              <option value="伴奏" selected>伴奏</option>
+              <option value="翻唱">翻唱</option>
+              <option value="原创">原创</option>
+              <option value="全部">全部</option>
+            </select>
+          </div>
+          <div class="search-row">
+            <input type="text" id="ssInput" class="kg-input" placeholder="歌名 / 歌手" title="输入后回车或点搜索">
+            <button id="ssSearchBtn" class="small">搜索</button>
+          </div>
+          <div class="kg-results" id="ssResults">
+            <div class="placeholder">搜索结果显示在这里</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ==================================================== -->
+  <!--  中栏：播放 & 频谱 & 控制                             -->
+  <!-- ==================================================== -->
+  <main class="col center-col" aria-label="播放器">
+    <div class="center-header">
+      <div class="now-playing">
+        <div class="filename" id="filename">未加载音频</div>
+        <div class="status" id="status"></div>
+      </div>
+    </div>
+
+    <div class="video-wrap">
+      <div class="placeholder hidden" id="mvPlaceholder">🎬 MV 画面 · 点唱后这里会播放</div>
+      <video id="mvVideo" class="mv-video hidden" playsinline crossorigin="anonymous"></video>
+    </div>
+
+    <div class="transport">
+      <canvas class="visualizer" id="visualizer"></canvas>
+      <div class="controls">
+        <button class="mic" id="micBtn" title="麦克风实时混响（建议戴耳机）">🎙</button>
+        <button class="mic rec" id="recBtn" title="录音（麦克风 + 伴奏，含混响）">●</button>
+        <button class="play" id="playBtn" disabled>▶</button>
+        <div class="grow">
+          <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+          <div class="row" style="justify-content:space-between; gap: 0;">
+            <span class="time" id="curTime">0:00</span>
+            <span class="time" id="duration">0:00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="takes hidden" id="takesWrap">
+      <div class="takes-title">录音作品</div>
+      <div id="takesList"></div>
+    </div>
+  </main>
+
+  <!-- ==================================================== -->
+  <!--  右栏：混响 & 参数                                    -->
+  <!-- ==================================================== -->
+  <aside class="col right-col" aria-label="参数设置">
+    <div class="col-title"><span class="dot"></span><span class="text">混响 & 参数</span></div>
+
+    <div class="scroll">
+
+      <div class="panel">
+        <h3>混响</h3>
+        <div class="row">
+          <label for="irSelect">IR 预设</label>
+          <select id="irSelect" class="grow"><option value="">不加载</option></select>
+          <button id="irUploadBtn" class="small" title="加载自定义 IR">自定义</button>
+          <input type="file" id="irFile" accept="audio/*,.wav,.ir" class="hidden">
+        </div>
+        <div class="row">
+          <label for="mix">强度</label>
+          <input type="range" id="mix" min="0" max="100" value="35">
+          <span class="val-badge" id="mixVal">35%</span>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" id="bypass">
+            <span class="track"></span>
+            <span class="toggle-label">关闭混响</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>音量</h3>
+        <div class="row">
+          <label for="accompVol">伴奏</label>
+          <input type="range" id="accompVol" min="0" max="100" value="80">
+          <span class="val-badge" id="accompVal">80%</span>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" id="vocalCancel">
+            <span class="track"></span>
+            <span class="toggle-label">人声消除</span>
+          </label>
+        </div>
+        <div class="row">
+          <label for="micDry">麦克风</label>
+          <input type="range" id="micDry" min="0" max="100" value="70">
+          <span class="val-badge" id="micDryVal">70%</span>
+        </div>
+        <div class="row">
+          <label for="volume">总输出</label>
+          <input type="range" id="volume" min="0" max="100" value="80">
+          <span class="val-badge" id="volVal">80%</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>均衡器</h3>
+        <div class="eq-tabs" id="eqTabs">
+          <button type="button" class="eq-tab active" data-target="accomp">伴奏</button>
+          <button type="button" class="eq-tab" data-target="mic">人声</button>
+        </div>
+        <div class="row">
+          <label for="eqPreset">预设</label>
+          <select id="eqPreset" class="grow"></select>
+        </div>
+        <div class="row">
+          <label for="eqLow">低频</label>
+          <input type="range" id="eqLow" min="-12" max="12" step="1" value="0">
+          <span class="val-badge" id="eqLowVal">0dB</span>
+        </div>
+        <div class="row">
+          <label for="eqMid">中频</label>
+          <input type="range" id="eqMid" min="-12" max="12" step="1" value="0">
+          <span class="val-badge" id="eqMidVal">0dB</span>
+        </div>
+        <div class="row">
+          <label for="eqHigh">高频</label>
+          <input type="range" id="eqHigh" min="-12" max="12" step="1" value="0">
+          <span class="val-badge" id="eqHighVal">0dB</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>录音作品</h3>
+        <div class="body">
+          <div id="takesList2">
+            <div class="placeholder" style="color: var(--color-text-muted); font-size: var(--font-size-caption); padding: 8px 0;">
+              录制的作品会显示在这里
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const audio = new Audio();
+
+// ---- Web Audio 图 ----
+// 伴奏：source -> [直通 | (L-R 人声消除)] -> 伴奏EQ -> 伴奏音量 -> 主输出（不加混响）
+// 麦克风：micEQ -> 干声 -> 主输出；micEQ -> 混响强度 -> 卷积器 -> 主输出
+const ctx = new AudioContext();
+const sourceNode = ctx.createMediaElementSource(audio);
+
+// 三段均衡器（低频架 200Hz / 中频峰 1.8kHz / 高频架 5.5kHz）
+function makeEQ() {
+  const low = ctx.createBiquadFilter();
+  low.type = 'lowshelf'; low.frequency.value = 200;
+  const mid = ctx.createBiquadFilter();
+  mid.type = 'peaking'; mid.frequency.value = 1800; mid.Q.value = 1;
+  const high = ctx.createBiquadFilter();
+  high.type = 'highshelf'; high.frequency.value = 5500;
+  low.connect(mid).connect(high);
+  return { input: low, low, mid, high, output: high };
+}
+const accompEQ = makeEQ();
+const micEQ = makeEQ();
+
+const accompDirect = ctx.createGain();
+const accompCancel = ctx.createGain();
+const splitter = ctx.createChannelSplitter(2);
+const merger = ctx.createChannelMerger(2);
+const negGain = ctx.createGain();
+negGain.gain.value = -1;
+const accompGain = ctx.createGain();
+
+const micDryGain = ctx.createGain();
+const micWetSend = ctx.createGain();
+const convolver = ctx.createConvolver();
+convolver.normalize = true;
+const masterGain = ctx.createGain();
+
+sourceNode.connect(accompDirect).connect(accompEQ.input);
+sourceNode.connect(splitter);
+splitter.connect(merger, 0, 0);
+splitter.connect(merger, 0, 1);
+splitter.connect(negGain, 1);
+negGain.connect(merger, 0, 0);
+negGain.connect(merger, 0, 1);
+merger.connect(accompCancel).connect(accompEQ.input);
+accompEQ.output.connect(accompGain);
+accompGain.connect(masterGain);
+
+// MV 视频音源（在线点唱）：走同一条伴奏链路，支持人声消除
+const video = $('mvVideo');
+const vSource = ctx.createMediaElementSource(video);
+vSource.connect(accompDirect);
+vSource.connect(splitter);
+
+micEQ.output.connect(micDryGain);
+micEQ.output.connect(micWetSend);
+micDryGain.connect(masterGain);
+micWetSend.connect(convolver).connect(masterGain);
+
+masterGain.connect(ctx.destination);
+
+// ---- 频谱分析 ----
+const analyser = ctx.createAnalyser();
+analyser.fftSize = 256;
+analyser.smoothingTimeConstant = 0.82;
+masterGain.connect(analyser);
+const spectrum = new Uint8Array(analyser.frequencyBinCount);
+
+const canvas = $('visualizer');
+const canvasCtx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function drawVisualizer() {
+  requestAnimationFrame(drawVisualizer);
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.clientWidth && canvas.width !== Math.round(canvas.clientWidth * dpr)) resizeCanvas();
+  const w = canvas.width, h = canvas.height;
+  if (!w || !h) return;
+  canvasCtx.clearRect(0, 0, w, h);
+  analyser.getByteFrequencyData(spectrum);
+
+  const bars = 48;
+  const gap = Math.max(2, Math.floor(2 * dpr));
+  const barW = Math.max(1, (w - gap * (bars - 1)) / bars);
+  const grad = canvasCtx.createLinearGradient(0, h, 0, 0);
+  grad.addColorStop(0, 'rgba(124, 92, 255, 0.95)');
+  grad.addColorStop(1, 'rgba(0, 212, 255, 0.95)');
+  canvasCtx.fillStyle = grad;
+
+  // 底部基线（条形频谱的「地」）
+  canvasCtx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  canvasCtx.fillRect(0, h - 1, w, 1);
+  canvasCtx.fillStyle = grad;
+
+  const useful = Math.floor(spectrum.length * 0.62);
+  for (let i = 0; i < bars; i++) {
+    const idx = Math.floor(Math.pow(i / bars, 1.5) * useful);
+    const v = spectrum[idx] / 255;
+    const barH = Math.max(2, v * (h - 4));
+    const x = i * (barW + gap);
+    const y = h - 1 - barH;
+    const r = Math.min(barW / 2, 3 * dpr);
+    canvasCtx.beginPath();
+    canvasCtx.roundRect(x, y, barW, barH, r);
+    canvasCtx.fill();
+  }
+}
+drawVisualizer();
+
+// ---- IR 列表（显示汉化，value 保持原文件路径不变） ----
+const IR_DIR = 'IMreverbs/';
+const IR_CN = [
+  ['Block Inside.wav',              '方块室内'],
+  ['Bottle Hall.wav',               '瓶型大厅'],
+  ['Cement Blocks 1.wav',           '水泥方块 1'],
+  ['Cement Blocks 2.wav',           '水泥方块 2'],
+  ['Chateau de Logne, Outside.wav', '洛涅城堡（户外）'],
+  ['Conic Long Echo Hall.wav',      '圆锥长回声厅'],
+  ['Deep Space.wav',                '深空'],
+  ['Derlon Sanctuary.wav',          '德隆圣堂'],
+  ['Direct Cabinet N1.wav',         '直出箱体 1 号'],
+  ['Direct Cabinet N2.wav',         '直出箱体 2 号'],
+  ['Direct Cabinet N3.wav',         '直出箱体 3 号'],
+  ['Direct Cabinet N4.wav',         '直出箱体 4 号'],
+  ['Five Columns Long.wav',         '五柱长廊'],
+  ['Five Columns.wav',              '五立柱厅'],
+  ['French 18th Century Salon.wav', '十八世纪法式沙龙'],
+  ['Going Home.wav',                '归途'],
+  ['Greek 7 Echo Hall.wav',         '希腊七回声厅'],
+  ['Highly Damped Large Room.wav',  '强吸音大房间'],
+  ['In The Silo Revised.wav',       '筒仓（修订版）'],
+  ['In The Silo.wav',               '筒仓'],
+  ['Large Bottle Hall.wav',         '大瓶型大厅'],
+  ['Large Long Echo Hall.wav',      '大长回声厅'],
+  ['Large Wide Echo Hall.wav',      '大宽回声厅'],
+  ['Masonic Lodge.wav',             '共济会会所'],
+  ['Musikvereinsaal.wav',           '维也纳金色大厅'],
+  ['Narrow Bumpy Space.wav',        '狭窄凹凸空间'],
+  ['Nice Drum Room.wav',            '优质鼓房'],
+  ['On a Star.wav',                 '星上'],
+  ['Parking Garage.wav',            '停车场'],
+  ['Rays.wav',                      '射线'],
+  ['Right Glass Triangle.wav',      '右玻璃三角'],
+  ['Ruby Room.wav',                 '红宝石室'],
+  ['Scala Milan Opera Hall.wav',    '米兰斯卡拉歌剧院'],
+  ['Small Drum Room.wav',           '小型鼓房'],
+  ['Small Prehistoric Cave.wav',    '小型史前洞'],
+  ['St Nicolaes Church.wav',        '圣尼古拉教堂'],
+  ['Trig Room.wav',                 '三角室'],
+  ['Vocal Duo.wav',                 '二重唱']
+];
+for (const [file, cnName] of IR_CN) {
+  const opt = document.createElement('option');
+  opt.value = IR_DIR + file;
+  opt.textContent = cnName;
+  $('irSelect').appendChild(opt);
+}
+
+// ---- 状态 ----
+let currentIRKey = '';
+let mvLoaded = false;
+
+// ---- 均衡器 ----
+// 三段：低频架 200Hz / 中频峰 1.8kHz / 高频架 5.5kHz，±12dB
+const EQ_PRESETS = {
+  accomp: [
+    ['标准',     [0, 0, 0]],
+    ['低音澎湃', [5, -1, 2]],
+    ['人声让位', [0, -4, 0]],   // 挖掉伴奏中频，给自己的人声让位置
+    ['明亮清晰', [-2, 1, 4]],
+    ['温暖厚实', [4, 1, -2]],
+    ['摇滚现场', [4, -2, 3]],
+  ],
+  mic: [
+    ['原声',     [0, 0, 0]],
+    ['温暖磁性', [3, 0, -2]],
+    ['明亮通透', [-1, 2, 4]],
+    ['电台主持', [2, 3, 1]],
+    ['电话音',   [-12, 6, -8]],
+    ['空灵飘渺', [-2, -1, 5]],
+  ]
+};
+const eqState = { accomp: [0, 0, 0], mic: [0, 0, 0] };
+let eqTarget = 'accomp';
+
+function applyEQ(which) {
+  const nodes = which === 'accomp' ? accompEQ : micEQ;
+  const [l, m, h] = eqState[which];
+  nodes.low.gain.value = l;
+  nodes.mid.gain.value = m;
+  nodes.high.gain.value = h;
+}
+function fmtDb(v) { return (v > 0 ? '+' : '') + v + 'dB'; }
+
+const eqPresetSel = $('eqPreset');
+const eqSliders = { low: $('eqLow'), mid: $('eqMid'), high: $('eqHigh') };
+const eqBadges = { low: $('eqLowVal'), mid: $('eqMidVal'), high: $('eqHighVal') };
+
+function refreshEqUI() {
+  const [l, m, h] = eqState[eqTarget];
+  eqSliders.low.value = l; eqSliders.mid.value = m; eqSliders.high.value = h;
+  eqBadges.low.textContent = fmtDb(l); eqBadges.mid.textContent = fmtDb(m); eqBadges.high.textContent = fmtDb(h);
+  // 若当前值与某个预设一致则选中它，否则「自定义」
+  const match = EQ_PRESETS[eqTarget].find(([, v]) => v[0] === l && v[1] === m && v[2] === h);
+  eqPresetSel.value = match ? match[0] : '自定义';
+}
+function rebuildEqPresets() {
+  eqPresetSel.innerHTML = '';
+  for (const [name] of EQ_PRESETS[eqTarget]) {
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    eqPresetSel.appendChild(opt);
+  }
+  const custom = document.createElement('option');
+  custom.value = '自定义'; custom.textContent = '自定义';
+  eqPresetSel.appendChild(custom);
+}
+
+eqPresetSel.addEventListener('change', () => {
+  const found = EQ_PRESETS[eqTarget].find(([name]) => name === eqPresetSel.value);
+  if (found) {
+    eqState[eqTarget] = [...found[1]];
+    applyEQ(eqTarget);
+    refreshEqUI();
+  }
+});
+for (const band of ['low', 'mid', 'high']) {
+  eqSliders[band].addEventListener('input', () => {
+    eqState[eqTarget][{ low: 0, mid: 1, high: 2 }[band]] = +eqSliders[band].value;
+    applyEQ(eqTarget);
+    refreshEqUI();
+  });
+}
+$('eqTabs').addEventListener('click', e => {
+  const btn = e.target.closest('.eq-tab');
+  if (!btn || btn.dataset.target === eqTarget) return;
+  eqTarget = btn.dataset.target;
+  document.querySelectorAll('.eq-tab').forEach(b => b.classList.toggle('active', b === btn));
+  rebuildEqPresets();
+  refreshEqUI();
+});
+rebuildEqPresets();
+refreshEqUI();
+
+// ---- 工具 ----
+function fmtTime(s) {
+  if (!isFinite(s)) return '0:00';
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return m + ':' + String(sec).padStart(2, '0');
+}
+function setStatus(msg, isError = false) {
+  $('status').textContent = msg;
+  $('status').classList.toggle('error', isError);
+}
+
+// ---- 加载 IR ----
+async function loadIR(key) {
+  if (!key) { convolver.buffer = null; currentIRKey = ''; return; }
+  if (key === currentIRKey) return;
+  setStatus('正在加载 IR…');
+  try {
+    const resp = await fetch(key);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const buf = await resp.arrayBuffer();
+    convolver.buffer = await ctx.decodeAudioData(buf);
+    currentIRKey = key;
+    setStatus('IR 已加载：' + key.split('/').pop());
+  } catch (e) {
+    convolver.buffer = null;
+    currentIRKey = '';
+    setStatus('IR 加载失败：' + e.message, true);
+    $('irSelect').value = '';
+  }
+}
+
+// ---- 混响/音量控制 ----
+function applyMix() {
+  micWetSend.gain.value = $('bypass').checked ? 0 : $('mix').value / 100;
+}
+$('mix').addEventListener('input', () => { $('mixVal').textContent = $('mix').value + '%'; applyMix(); });
+$('bypass').addEventListener('change', applyMix);
+$('volume').addEventListener('input', () => {
+  masterGain.gain.value = $('volume').value / 100;
+  $('volVal').textContent = $('volume').value + '%';
+});
+masterGain.gain.value = 0.8;
+accompGain.gain.value = 0.8;
+accompDirect.gain.value = 1;
+accompCancel.gain.value = 0;
+micWetSend.gain.value = $('mix').value / 100;
+micDryGain.gain.value = 0.7;
+$('accompVol').addEventListener('input', () => {
+  accompGain.gain.value = $('accompVol').value / 100;
+  $('accompVal').textContent = $('accompVol').value + '%';
+});
+$('vocalCancel').addEventListener('change', e => {
+  const on = e.target.checked;
+  accompDirect.gain.value = on ? 0 : 1;
+  accompCancel.gain.value = on ? 1 : 0;
+});
+$('micDry').addEventListener('input', () => {
+  micDryGain.gain.value = $('micDry').value / 100;
+  $('micDryVal').textContent = $('micDry').value + '%';
+});
+
+// ---- 音频文件加载 ----
+function loadAudioFile(file) {
+  video.pause();
+  $('mvVideo').classList.add('hidden');
+  $('mvPlaceholder').classList.remove('hidden');
+  mvLoaded = false;
+  audio.src = URL.createObjectURL(file);
+  $('filename').textContent = file.name;
+  $('playBtn').disabled = false;
+  setStatus('');
+  audio.load();
+}
+$('dropzone').addEventListener('click', () => $('audioFile').click());
+$('audioFile').addEventListener('change', e => { if (e.target.files[0]) loadAudioFile(e.target.files[0]); });
+$('dropzone').addEventListener('dragover', e => { e.preventDefault(); $('dropzone').classList.add('dragover'); });
+$('dropzone').addEventListener('dragleave', () => $('dropzone').classList.remove('dragover'));
+$('dropzone').addEventListener('drop', e => {
+  e.preventDefault();
+  $('dropzone').classList.remove('dragover');
+  const file = [...e.dataTransfer.files].find(f => f.type.startsWith('audio') || /\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(f.name));
+  if (file) loadAudioFile(file);
+});
+
+// ---- 自定义 IR 上传 ----
+$('irUploadBtn').addEventListener('click', () => $('irFile').click());
+$('irFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  setStatus('正在解码自定义 IR…');
+  try {
+    convolver.buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    currentIRKey = 'custom:' + file.name;
+    let opt = [...$('irSelect').options].find(o => o.value === currentIRKey);
+    if (!opt) {
+      opt = document.createElement('option');
+      opt.value = currentIRKey;
+      opt.textContent = '[自定义] ' + file.name;
+      $('irSelect').appendChild(opt);
+    }
+    $('irSelect').value = currentIRKey;
+    setStatus('自定义 IR 已加载：' + file.name);
+    applyMix();
+  } catch (err) {
+    setStatus('IR 解码失败：' + err.message, true);
+  }
+  e.target.value = '';
+});
+
+// ---- 麦克风实时混响 ----
+let micStream = null;
+let micSource = null;
+
+async function toggleMic() {
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop());
+    if (micSource) micSource.disconnect();
+    micSource = null;
+    micStream = null;
+    $('micBtn').classList.remove('active');
+    setStatus('');
+    return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    micSource = ctx.createMediaStreamSource(micStream);
+    micSource.connect(micDryGain);
+    micSource.connect(micWetSend);
+    if (ctx.state === 'suspended') await ctx.resume();
+    $('micBtn').classList.add('active');
+    setStatus('麦克风实时中…（建议戴耳机，音箱外放会啸叫）');
+  } catch (e) {
+    micStream = null;
+    setStatus('麦克风启动失败：' + e.message, true);
+  }
+}
+$('micBtn').addEventListener('click', toggleMic);
+
+// ---- 录音 ----
+let recording = false;
+let recL = [], recR = [], recFrames = 0, recNode = null;
+let recTimer = null, recStart = 0, takeCount = 0;
+const takeUrls = new Map();
+
+async function ensureRecNode() {
+  if (recNode) return;
+  const code = `
+class RecProcessor extends AudioWorkletProcessor {
+  process(inputs) {
+    const ch = inputs[0];
+    if (ch && ch[0]) {
+      const L = ch[0], R = ch[1] || ch[0];
+      const l = new Int16Array(L.length), r = new Int16Array(R.length);
+      for (let i = 0; i < L.length; i++) {
+        l[i] = Math.max(-32768, Math.min(32767, Math.round(L[i] * 32767)));
+        r[i] = Math.max(-32768, Math.min(32767, Math.round(R[i] * 32767)));
+      }
+      this.port.postMessage({ l: l.buffer, r: r.buffer }, [l.buffer, r.buffer]);
+    }
+    return true;
+  }
+}
+registerProcessor('rec-processor', RecProcessor);`;
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+  recNode = new AudioWorkletNode(ctx, 'rec-processor', { numberOfOutputs: 0 });
+  masterGain.connect(recNode);
+  recNode.port.onmessage = e => {
+    if (!recording) return;
+    recL.push(new Int16Array(e.data.l));
+    recR.push(new Int16Array(e.data.r));
+    recFrames += e.data.l.byteLength / 2;
+  };
+}
+
+function buildWav(lChunks, rChunks, frames) {
+  const l = new Int16Array(frames), r = new Int16Array(frames);
+  let o = 0;
+  for (const c of lChunks) { l.set(c, o); o += c.length; }
+  o = 0;
+  for (const c of rChunks) { r.set(c, o); o += c.length; }
+  const buf = new ArrayBuffer(44 + frames * 4);
+  const v = new DataView(buf);
+  const str = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + frames * 4, true); str(8, 'WAVE');
+  str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, ctx.sampleRate, true); v.setUint32(28, ctx.sampleRate * 4, true);
+  v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, frames * 4, true);
+  let off = 44;
+  for (let i = 0; i < frames; i++) {
+    v.setInt16(off, l[i], true); off += 2;
+    v.setInt16(off, r[i], true); off += 2;
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+function deleteTake(id) {
+  const url = takeUrls.get(id);
+  if (url) { URL.revokeObjectURL(url); takeUrls.delete(id); }
+  for (const parentId of ['takesList', 'takesList2']) {
+    const el = document.querySelector(`#${parentId} > [data-take-id="${id}"]`);
+    if (el) el.remove();
+  }
+  // 如果两边都空了，把作品区隐藏，恢复占位
+  for (const parentId of ['takesList', 'takesList2']) {
+    const wrap = $(parentId);
+    if (!wrap.querySelector('.take')) {
+      const ph = document.createElement('div');
+      ph.className = 'placeholder';
+      ph.textContent = '录制的作品会显示在这里';
+      wrap.appendChild(ph);
+    }
+  }
+  const anyLeft = document.querySelector('#takesList .take') || document.querySelector('#takesList2 .take');
+  if (!anyLeft) $('takesWrap').classList.add('hidden');
+}
+
+function addTakeCard(url, dur) {
+  const id = takeCount;
+  takeUrls.set(id, url);
+  // 在两个作品区都加一份（中栏历史 + 右栏参数区）
+  for (const parentId of ['takesList', 'takesList2']) {
+    const wrap = $(parentId);
+    const firstChild = wrap.firstElementChild;
+    // 清掉默认占位
+    if (firstChild && firstChild.classList && firstChild.classList.contains('placeholder')) firstChild.remove();
+    const item = document.createElement('div');
+    item.className = 'take';
+    item.dataset.takeId = id;
+    const head = document.createElement('div');
+    head.className = 'take-head';
+    const name = document.createElement('span');
+    name.textContent = '作品 ' + id + ' · ' + dur;
+    const actions = document.createElement('div');
+    actions.className = 'take-actions';
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'K歌作品' + id + '.wav';
+    link.textContent = '下载 WAV';
+    const del = document.createElement('button');
+    del.className = 'take-del';
+    del.type = 'button';
+    del.title = '删除此作品';
+    del.textContent = '×';
+    del.addEventListener('click', () => deleteTake(id));
+    actions.append(link, del);
+    head.append(name, actions);
+    const player = document.createElement('audio');
+    player.controls = true;
+    player.src = url;
+    item.append(head, player);
+    wrap.prepend(item);
+  }
+  $('takesWrap').classList.remove('hidden');
+}
+
+async function toggleRecord() {
+  if (!recording) {
+    try { await ensureRecNode(); }
+    catch (e) { setStatus('录音不可用：' + e.message, true); return; }
+    if (ctx.state === 'suspended') await ctx.resume();
+    recL = []; recR = []; recFrames = 0;
+    recording = true;
+    recStart = performance.now();
+    recTimer = setInterval(() => setStatus('● 录音中 ' + fmtTime((performance.now() - recStart) / 1000)), 200);
+    $('recBtn').classList.add('active');
+    return;
+  }
+  recording = false;
+  clearInterval(recTimer);
+  $('recBtn').classList.remove('active');
+  if (recFrames < 1) { setStatus('没有录到声音', true); return; }
+  const url = URL.createObjectURL(buildWav(recL, recR, recFrames));
+  takeCount++;
+  const dur = fmtTime(recFrames / ctx.sampleRate);
+  addTakeCard(url, dur);
+  setStatus('录音完成：作品 ' + takeCount);
+}
+$('recBtn').addEventListener('click', toggleRecord);
+
+// ---- 播放控制 ----
+$('irSelect').addEventListener('change', e => { loadIR(e.target.value).then(applyMix); });
+
+$('playBtn').addEventListener('click', async () => {
+  if (ctx.state === 'suspended') await ctx.resume();
+  const m = activeMedia();
+  if (m.paused) {
+    await loadIR($('irSelect').value);
+    m.play();
+  } else {
+    m.pause();
+  }
+});
+
+function activeMedia() { return mvLoaded ? video : audio; }
+
+[audio, video].forEach(el => {
+  el.addEventListener('play',  () => $('playBtn').textContent = '⏸');
+  el.addEventListener('pause', () => $('playBtn').textContent = '▶');
+  el.addEventListener('ended', () => $('playBtn').textContent = '▶');
+  el.addEventListener('loadedmetadata', () => $('duration').textContent = fmtTime(el.duration));
+  el.addEventListener('timeupdate', () => {
+    if (el !== activeMedia()) return;
+    $('curTime').textContent = fmtTime(el.currentTime);
+    if (!seeking) $('seek').value = el.duration ? el.currentTime / el.duration * 1000 : 0;
+  });
+});
+
+let seeking = false;
+$('seek').addEventListener('input', () => {
+  seeking = true;
+  $('curTime').textContent = fmtTime($('seek').value / 1000 * activeMedia().duration);
+});
+$('seek').addEventListener('change', () => {
+  const m = activeMedia();
+  if (m.duration) m.currentTime = $('seek').value / 1000 * m.duration;
+  seeking = false;
+});
+
+// ---- 在线点歌台 ----
+// 后端服务 kugou-mv：/kg/api/search 搜索；/kg/api/mv-proxy 代理 MV 视频流
+// 注意：MV 必须走后端代理。酷狗 trackermv 直连会 302 跳转到 http:// 地址，
+// 在 https 页面下会被浏览器以「混合内容」拦截，导致 MV 加载失败
+const KG_API_BASE = 'https://lydn.qzz.io:72/kg/api';
+const KG_SEARCH = KG_API_BASE + '/search?s=';
+const KG_MV = hash => KG_API_BASE + '/mv-proxy?hash=' + encodeURIComponent(hash);
+
+$('kgSearchBtn').addEventListener('click', kgSearch);
+$('kgInput').addEventListener('keydown', e => { if (e.key === 'Enter') kgSearch(); });
+
+async function kgSearch() {
+  const kw = $('kgInput').value.trim();
+  if (!kw) return;
+  const box = $('kgResults');
+  box.classList.remove('hidden');
+  box.textContent = '搜索中…';
+  setStatus('点歌搜索中…');
+  try {
+    const data = await (await fetch(KG_SEARCH + encodeURIComponent(kw))).json();
+    if (!data.success || !Array.isArray(data.data)) throw new Error(data.message || '接口返回异常');
+    const seen = new Set();
+    const list = [];
+    for (const it of data.data) {
+      const hash = String(it.mvhash || '').trim();
+      if (!hash) continue;
+      const key = hash + '|' + (it.songname || '');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({
+        hash,
+        song: it.songname || '未知歌曲',
+        singer: it.singername || '未知歌手',
+        album: it.album_name || '',
+        duration: it.duration || 0
+      });
+    }
+    box.textContent = '';
+    if (!list.length) { box.innerHTML = '<div class="placeholder">没有找到带 MV 的结果</div>'; return; }
+    for (const item of list) {
+      const card = document.createElement('div');
+      card.className = 'song-card';
+      const info = document.createElement('div');
+      info.className = 'song-info';
+      const title = document.createElement('div');
+      title.className = 'song-title';
+      title.textContent = item.song;
+      const meta = document.createElement('div');
+      meta.className = 'song-meta';
+      meta.textContent = [item.singer, item.album, item.duration ? fmtTime(item.duration) : ''].filter(Boolean).join(' · ');
+      const btn = document.createElement('button');
+      btn.className = 'small';
+      btn.textContent = '点唱';
+      btn.addEventListener('click', () => kgPlay(item));
+      info.append(title, meta);
+      card.append(info, btn);
+      box.append(card);
+    }
+    setStatus('找到 ' + list.length + ' 个版本，点击「点唱」开播');
+  } catch (e) {
+    box.innerHTML = '';
+    setStatus('点歌搜索失败：' + e.message, true);
+  }
+}
+
+function onMvCanPlay() { setStatus(''); video.play(); }
+function onMvError() {
+  setStatus('MV 加载失败，请换一个版本重试', true);
+  mvLoaded = false;
+}
+
+async function kgPlay(item) {
+  if (ctx.state === 'suspended') await ctx.resume();
+  audio.pause();
+  mvLoaded = true;
+  $('mvVideo').classList.remove('hidden');
+  $('mvPlaceholder').classList.add('hidden');
+  // 先清掉上一首的残留回调，防止连续点歌时状态串扰
+  video.removeEventListener('canplay', onMvCanPlay);
+  video.removeEventListener('error', onMvError);
+  video.addEventListener('canplay', onMvCanPlay, { once: true });
+  video.addEventListener('error', onMvError, { once: true });
+  video.src = KG_MV(item.hash);
+  $('filename').textContent = item.singer + ' - ' + item.song + ' · 在线点唱';
+  $('playBtn').disabled = false;
+  setStatus('MV 加载中…');
+  video.load();
+}
+
+// ============================================================
+//  在线点歌方式二：5sing（原创 / 翻唱 / 伴奏）
+// ------------------------------------------------------------
+//  接口：类型 type（原创 yc / 翻唱 fc / 伴奏 bz）+ 关键词 kw
+//  搜索返回列表，每条自带 url（本站播放地址，支持拖动进度）
+//  5sing 只有音频、没有 MV，所以点唱后走伴奏链路：
+//  同样享受 EQ、人声消除、伴奏音量，麦克风混响与录音也照常可用
+// ============================================================
+const SS_API_BASE = 'https://lydn.qzz.io:72/lym';
+const SS_SEARCH = SS_API_BASE + '/api/music/search';
+
+$('ssSearchBtn').addEventListener('click', ssSearch);
+$('ssInput').addEventListener('keydown', e => { if (e.key === 'Enter') ssSearch(); });
+
+// 播放量转成「万」为单位
+function fmtPlayCnt(n) {
+  n = Number(n) || 0;
+  if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+  return n ? String(n) : '';
+}
+
+// 接口返回的 url 是 /api/music/stream?... 这种相对地址，补成完整地址
+function ssAbsUrl(u) {
+  if (!u) return '';
+  return /^https?:\/\//i.test(u) ? u : SS_API_BASE + (u.startsWith('/') ? u : '/' + u);
+}
+
+async function ssSearch() {
+  const kw = $('ssInput').value.trim();
+  if (!kw) return;
+  const type = $('ssType').value;
+  const box = $('ssResults');
+  box.textContent = '搜索中…';
+  setStatus('5sing 搜索中…');
+  try {
+    // limit：顺带解析前多少条的地址，上限 30；withUrl=1 表示要播放地址
+    const url = `${SS_SEARCH}?type=${encodeURIComponent(type)}&kw=${encodeURIComponent(kw)}&limit=20&withUrl=1`;
+    const data = await (await fetch(url)).json();
+    if (!data.ok || !Array.isArray(data.list)) throw new Error(data.msg || '接口返回异常');
+
+    // 取不到播放地址的条目直接跳过（失败原因在 err 字段里）
+    const list = data.list.filter(it => it && it.url);
+    box.textContent = '';
+
+    if (!list.length) {
+      const ph = document.createElement('div');
+      ph.className = 'placeholder';
+      // 上游限流时 total=0 且 msg 有说明，提示用户稍后再试
+      ph.textContent = data.msg ? ('没有找到可播放的结果：' + data.msg) : '没有找到可播放的结果';
+      box.appendChild(ph);
+      setStatus('没有找到可播放的结果', true);
+      return;
+    }
+
+    for (const it of list) {
+      const card = document.createElement('div');
+      card.className = 'song-card';
+
+      const info = document.createElement('div');
+      info.className = 'song-info';
+
+      const title = document.createElement('div');
+      title.className = 'song-title';
+      const tag = document.createElement('span');
+      tag.className = 'song-tag';
+      tag.textContent = it.typeText || it.typeName || '歌曲';
+      title.append(tag, document.createTextNode(it.name || '未知歌曲'));
+
+      const meta = document.createElement('div');
+      meta.className = 'song-meta';
+      const cnt = fmtPlayCnt(it.playCnt);
+      meta.textContent = [
+        it.singer,
+        it.quality,
+        it.sizeText,
+        cnt ? '播放 ' + cnt : ''
+      ].filter(Boolean).join(' · ');
+
+      const btn = document.createElement('button');
+      btn.className = 'small';
+      btn.textContent = '点唱';
+      btn.addEventListener('click', () => ssPlay(it));
+
+      info.append(title, meta);
+      card.append(info, btn);
+      box.append(card);
+    }
+    setStatus('5sing 找到 ' + list.length + ' 条，点击「点唱」开播');
+  } catch (e) {
+    box.textContent = '';
+    setStatus('5sing 搜索失败：' + e.message, true);
+  }
+}
+
+// 记录本次点唱的目标地址：避免上一次的 canplay 回调串到别的音源上
+let ssExpect = '';
+
+function onSsCanPlay() {
+  if (audio.src !== ssExpect) return;   // 已经切到别的音源，忽略
+  setStatus('');
+  audio.play().catch(() => {});
+}
+function onSsError() {
+  if (audio.src !== ssExpect) return;
+  setStatus('伴奏加载失败，请换一个版本重试', true);
+}
+
+async function ssPlay(item) {
+  if (ctx.state === 'suspended') await ctx.resume();
+
+  // 切回纯音频模式：停掉 MV，回收视频画面区
+  video.pause();
+  mvLoaded = false;
+  $('mvVideo').classList.add('hidden');
+  $('mvPlaceholder').textContent = '♪ 纯音频伴奏 · 无 MV 画面';
+  $('mvPlaceholder').classList.remove('hidden');
+
+  // 先清掉上一首的残留回调，防止连续点歌时状态串扰
+  audio.removeEventListener('canplay', onSsCanPlay);
+  audio.removeEventListener('error', onSsError);
+  audio.addEventListener('canplay', onSsCanPlay, { once: true });
+  audio.addEventListener('error', onSsError, { once: true });
+
+  const src = ssAbsUrl(item.url);
+  ssExpect = src;
+  audio.src = src;
+  $('filename').textContent =
+    (item.singer ? item.singer + ' - ' : '') +
+    (item.name || '未知歌曲') +
+    ' · 5sing ' + (item.typeText || item.typeName || '');
+  $('playBtn').disabled = false;
+  setStatus('伴奏加载中…');
+  audio.load();
+}
+</script>
+</body>
+</html>

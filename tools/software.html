@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多多软件站 - 搜索</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+
+        /* 主容器 */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 80px 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Logo区域 */
+        .logo-section {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .logo-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, #0066ff 0%, #00d4ff 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+            color: #fff;
+            box-shadow: 0 0 40px rgba(0, 102, 255, 0.4), inset 0 0 20px rgba(255,255,255,0.1);
+            position: relative;
+        }
+
+        .logo-icon::before {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 23px;
+            background: linear-gradient(135deg, #00d4ff, #0066ff, #00d4ff);
+            z-index: -1;
+            opacity: 0.5;
+            filter: blur(8px);
+        }
+
+        .site-name {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d4ff, #0066ff, #00d4ff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+        }
+
+        @keyframes shine {
+            to { background-position: 200% center; }
+        }
+
+        .site-desc {
+            color: #5a7a9a;
+            font-size: 14px;
+            margin-top: 8px;
+            letter-spacing: 2px;
+        }
+
+        /* 搜索框容器 */
+        .search-box {
+            width: 100%;
+            max-width: 700px;
+            position: relative;
+        }
+
+        .search-wrapper {
+            position: relative;
+            background: rgba(16, 24, 48, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 16px;
+            padding: 6px;
+            backdrop-filter: blur(20px);
+            transition: all 0.3s ease;
+        }
+
+        .search-wrapper:focus-within {
+            border-color: rgba(0, 212, 255, 0.6);
+            box-shadow: 0 0 30px rgba(0, 102, 255, 0.15), inset 0 0 20px rgba(0, 212, 255, 0.05);
+        }
+
+        .search-inner {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+        }
+
+        .search-icon {
+            color: #00d4ff;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        #searchInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #e0e6ed;
+            font-size: 16px;
+            padding: 12px 0;
+        }
+
+        #searchInput::placeholder {
+            color: #4a6078;
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, #0066ff 0%, #00a8ff 100%);
+            border: none;
+            color: #fff;
+            padding: 12px 32px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .search-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .search-btn:hover::before {
+            left: 100%;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 102, 255, 0.4);
+        }
+
+        /* 热门标签 */
+        .hot-tags {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .hot-label {
+            color: #5a7a9a;
+            font-size: 13px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .hot-label::before, .hot-label::after {
+            content: '';
+            width: 30px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00d4ff);
+        }
+
+        .hot-label::after {
+            background: linear-gradient(90deg, #00d4ff, transparent);
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .tag {
+            background: rgba(0, 102, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            color: #7ab8ff;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tag:hover {
+            background: rgba(0, 102, 255, 0.2);
+            border-color: rgba(0, 212, 255, 0.4);
+            color: #00d4ff;
+            transform: translateY(-2px);
+        }
+
+        /* 装饰线条 */
+        .deco-line {
+            position: absolute;
+            width: 200px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+            opacity: 0.3;
+        }
+
+        .deco-line.top {
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* 底部信息 */
+        .footer {
+            position: absolute;
+            bottom: 30px;
+            text-align: center;
+            color: #3a5068;
+            font-size: 12px;
+        }
+
+        .footer a {
+            color: #5a7a9a;
+            text-decoration: none;
+        }
+
+        /* 扫描线效果 */
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+            opacity: 0.1;
+            animation: scan 8s linear infinite;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(100vh); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            .search-inner {
+                flex-wrap: wrap;
+            }
+            .search-btn {
+                width: 100%;
+                margin-top: 8px;
+            }
+            .site-name {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景效果 -->
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    <div class="scan-line"></div>
+
+    <!-- 主内容 -->
+    <div class="container">
+        <div class="deco-line top"></div>
+
+        <!-- Logo -->
+        <div class="logo-section">
+            <div class="logo-icon">多多</div>
+            <h1 class="site-name">多多软件站</h1>
+            <p class="site-desc">绿色软件 · 热门单机 · 安全下载</p>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <form action="https://search.ddooo.com/search?" method="get" target="_blank">
+                <div class="search-wrapper">
+                    <div class="search-inner">
+                        <span class="search-icon">🔍</span>
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            name="wd" 
+                            placeholder="搜索软件、游戏、工具..." 
+                            autocomplete="off"
+                            autofocus
+                        >
+                        <button type="submit" class="search-btn">搜索</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- 热门标签 -->
+        <div class="hot-tags">
+            <div class="hot-label">热门搜索</div>
+            <div class="tags">
+                <span class="tag" onclick="search('微信')">微信</span>
+                <span class="tag" onclick="search('QQ')">QQ</span>
+                <span class="tag" onclick="search('Chrome')">Chrome</span>
+                <span class="tag" onclick="search('Photoshop')">Photoshop</span>
+                <span class="tag" onclick="search('Office')">Office</span>
+                <span class="tag" onclick="search('Steam')">Steam</span>
+                <span class="tag" onclick="search('网易云音乐')">网易云音乐</span>
+                <span class="tag" onclick="search('IDM')">IDM</span>
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <div class="footer">
+            搜索结果将跳转至 <a href="https://www.ddooo.com/" target="_blank">ddooo.com</a>
+        </div>
+    </div>
+
+    <script>
+        // 生成粒子
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 30; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDelay = Math.random() * 15 + 's';
+            p.style.animationDuration = (10 + Math.random() * 10) + 's';
+            p.style.width = p.style.height = (2 + Math.random() * 4) + 'px';
+            particlesContainer.appendChild(p);
+        }
+
+        // 点击标签搜索
+        function search(wd) {
+            document.getElementById('searchInput').value = wd;
+            document.querySelector('form').submit();
+        }
+
+        // 回车搜索
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                this.form.submit();
+            }
+        });
+    </script>
+</body>
+</html>

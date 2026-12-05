@@ -1,0 +1,97 @@
+{
+  "name": "灵云电台-娱乐之声",
+  "startTime": "2026-05-02T07:52:00+08:00",
+  "endTime": "2027-06-22T20:00:00+08:00",
+  "tracks": [
+    {
+      "file": "sound/12929.mp3",
+      "duration": 2596.009955,
+      "title": "1、皮裤胡同凶宅奇案1"
+    },
+    {
+      "file": "sound/15440.mp3",
+      "duration": 1766.074535,
+      "title": "2、皮裤胡同凶宅奇案2"
+    },
+    {
+      "file": "sound/10722.mp3",
+      "duration": 2111.204717,
+      "title": "3、皮裤胡同凶宅奇案3"
+    },
+    {
+      "file": "sound/33119.mp3",
+      "duration": 2052.624739,
+      "title": "4、皮裤胡同凶宅奇案4"
+    },
+    {
+      "file": "sound/38587.mp3",
+      "duration": 3775.660408,
+      "title": "5、皮裤胡同凶宅奇案5"
+    },
+    {
+      "file": "sound/19935.mp3",
+      "duration": 3482.621678,
+      "title": "6、皮裤胡同凶宅奇案6"
+    },
+    {
+      "file": "sound/41660.mp3",
+      "duration": 3563.363265,
+      "title": "7、皮裤胡同凶宅奇案7"
+    },
+    {
+      "file": "sound/21879.mp3",
+      "duration": 3555.004082,
+      "title": "8、皮裤胡同凶宅奇案8"
+    },
+    {
+      "file": "sound/35009.mp3",
+      "duration": 3574.572698,
+      "title": "9、皮裤胡同凶宅奇案9"
+    },
+    {
+      "file": "sound/28211.mp3",
+      "duration": 3867.820408,
+      "title": "10、皮裤胡同凶宅奇案10"
+    },
+    {
+      "file": "sound/23271.mp3",
+      "duration": 3764.16,
+      "title": "11、皮裤胡同凶宅奇案11"
+    },
+    {
+      "file": "sound/13730.mp3",
+      "duration": 3822.468934,
+      "title": "12、皮裤胡同凶宅奇案12"
+    },
+    {
+      "file": "sound/20956.mp3",
+      "duration": 3588.597551,
+      "title": "13、皮裤胡同凶宅奇案13"
+    },
+    {
+      "file": "sound/35614.mp3",
+      "duration": 3599.13941,
+      "title": "14、皮裤胡同凶宅奇案14"
+    },
+    {
+      "file": "sound/15355.mp3",
+      "duration": 3541.182404,
+      "title": "15、皮裤胡同凶宅奇案15"
+    },
+    {
+      "file": "sound/16425.mp3",
+      "duration": 3649.854694,
+      "title": "16、皮裤胡同凶宅奇案16"
+    },
+    {
+      "file": "sound/10557.mp3",
+      "duration": 3586.089796,
+      "title": "17、皮裤胡同凶宅奇案17"
+    },
+    {
+      "file": "sound/40790.mp3",
+      "duration": 3617.697959,
+      "title": "18、皮裤胡同凶宅奇案18"
+    }
+  ]
+}

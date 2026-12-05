@@ -1,0 +1,65 @@
+/* ===== sky 主题变量（可视化编辑器导出） ===== */
+/* 导出时间: 2026/6/25 09:15:37 */
+
+:root {
+  --accent-color: #764df8;
+  --bg-deep: #0a0e27;
+  --text-secondary: #764df8;
+  --primary-color: #3949ab;
+  --primary-glow: #764df8;
+  --btn-secondary-border: #764df8;
+  --btn-secondary-color: #764df8;
+  --input-bg: rgba(10, 14, 39, 0.6);
+  --input-border: rgba(255, 255, 255, 0.08);
+  --input-focus-border: rgba(0, 229, 255, 0.3);
+  --input-placeholder: rgba(232, 234, 246, 0.4);
+  --glass-border: rgba(124, 77, 255, 0.3);
+  --status-online: #22c55e;
+  --status-full: #ff5252;
+  --status-hot: #00ff00;
+  --accent-gold: #ffd700;
+  --glass-bg: rgba(26, 35, 126, 0.25);
+  --text-tag: #cbd5e0;
+  --link-color: #667eea;
+  --text-primary: #764df8;
+  --text-muted: rgba(232, 234, 246, 0.5);
+  --text-hint: #a0aec0;
+  --panel-border: #764df8;
+  --seat-me-bg: rgba(0, 229, 255, 0.08);
+  --seat-me-border: rgba(0, 229, 255, 0.3);
+  --error-color: #f43f5e;
+  --seat-empty-bg: rgba(255, 255, 255, 0.02);
+  --seat-empty-border: rgba(255, 255, 255, 0.08);
+  --seat-control-btn-bg: rgba(255, 255, 255, 0.06);
+  --seat-control-btn-border: rgba(255, 255, 255, 0.08);
+  --seat-control-btn-hover-bg: rgba(0, 229, 255, 0.2);
+  --seat-control-btn-hover-color: #00e5ff;
+  --mic-muted-bg: rgba(244, 63, 94, 0.15);
+  --mic-muted-color: #f87171;
+  --mic-muted-border: rgba(244, 63, 94, 0.3);
+  --panel-bg: rgba(15, 23, 42, 0.95);
+  --progress-bg: rgba(255, 255, 255, 0.2);
+  --subtitle-active-border: rgba(0, 229, 255, 0.3);
+  --subtitle-active-bg: linear-gradient(135deg, rgba(0, 229, 255, 0.15), rgba(124, 77, 255, 0.1));
+  --msg-nickname-color: #ffd700;
+  --msg-bg: rgba(0, 0, 0, 0.5);
+  --msg-border: rgba(255, 255, 255, 0.15);
+  --msg-text-color: rgba(255, 255, 255, 0.95);
+  --msg-nickname-me-color: #00e5ff;
+  --msg-me-border: rgba(0, 229, 255, 0.4);
+  --msg-private-label: #f472b6;
+  --msg-private-border: rgba(244, 114, 182, 0.35);
+  --private-color: #f472b6;
+  --msg-subtitle-label: #fbbf24;
+  --msg-subtitle-border: rgba(251, 191, 36, 0.35);
+  --subtitle-color: #fbbf24;
+  --toolbar-btn-bg: rgba(255, 255, 255, 0.1);
+  --toolbar-btn-border: rgba(255, 255, 255, 0.2);
+  --toolbar-btn-color: #764df8;
+  --controls-btn-bg: rgba(255, 255, 255, 0.1);
+  --controls-btn-border: rgba(255, 255, 255, 0.2);
+  --controls-btn-color: #764df8;
+  --ai-share-border: rgba(0, 255, 136, 0.3);
+  --ai-share-color: rgba(0, 255, 136, 0.9);
+  --ai-share-bg: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 200, 100, 0.25));
+}

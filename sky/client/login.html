@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>登录 / 注册 - Sky Voice</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    background: radial-gradient(ellipse at top, #1b2a4a 0%, #0a0a14 55%, #05050a 100%);
+    color: #e8eaf6;
+    overflow: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.8), transparent),
+      radial-gradient(1px 1px at 70% 60%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.7), transparent),
+      radial-gradient(2px 2px at 85% 20%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 55% 15%, rgba(255,255,255,.7), transparent);
+  }
+
+  /* ===== 登录注册弹窗样式（与首页一致） ===== */
+  .auth-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2000; padding: 16px;
+  }
+  .auth-modal-container {
+    width: 100%; max-width: 400px; padding: 36px 32px;
+    border-radius: 20px;
+    background: rgba(10, 10, 20, 0.95);
+    border: 1px solid rgba(50, 50, 80, 0.5);
+    backdrop-filter: blur(20px);
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    position: relative;
+  }
+  .auth-modal-title {
+    font-size: 24px; color: #00e5ff; margin: 0 0 8px;
+    text-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+  }
+  .auth-modal-subtitle { font-size: 13px; color: rgba(232,234,246,.6); margin: 0 0 24px; }
+  .auth-switch { display: flex; justify-content: center; gap: 24px; margin-bottom: 22px; }
+  .auth-tab {
+    font-size: 16px; font-weight: 600; cursor: pointer; padding-bottom: 8px;
+    border-bottom: 2px solid transparent; transition: all .2s; color: rgba(232,234,246,.6);
+  }
+  .auth-tab.active { color: #00e5ff; border-bottom-color: #00e5ff; }
+  .auth-form-wrapper { display: none; }
+  .auth-form-wrapper.active { display: block; }
+  .auth-form-group { margin-bottom: 16px; text-align: left; flex:1; min-width:0; }
+  .auth-form-row { display:flex; gap:12px; }
+  .auth-form-group label { display: block; font-size: 13px; color: rgba(232,234,246,.7); margin-bottom: 6px; }
+  .auth-form-group input {
+    width: 100%; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.05);
+    color: #e8eaf6; font-size: 14px; outline: none; transition: all .2s;
+  }
+  .auth-form-group input:focus { border-color: rgba(0,229,255,.4); box-shadow: 0 0 15px rgba(0,229,255,.2); }
+  .auth-form-group input::placeholder { color: rgba(255,255,255,.3); }
+  .auth-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, #00e5ff, #7c4dff); color: #fff;
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: all .3s; margin-top: 8px;
+  }
+  .auth-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,229,255,.3); }
+  .auth-btn:active { transform: translateY(0); }
+  .auth-btn:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+  .auth-divider { margin: 20px 0; text-align: center; position: relative; color: rgba(232,234,246,.4); font-size: 13px; }
+  .auth-divider::before, .auth-divider::after {
+    content: ''; position: absolute; top: 50%; width: 40%; height: 1px; background: rgba(255,255,255,.1);
+  }
+  .auth-divider::before { left: 0; } .auth-divider::after { right: 0; }
+  .auth-guest-btn {
+    width: 100%; padding: 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px;
+    background: rgba(255,255,255,.05); color: rgba(232,234,246,.8);
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: all .3s;
+    margin-top: 12px;
+  }
+  .auth-guest-btn:hover { background: rgba(255,255,255,.1); }
+  .auth-error-message { color: #f43f5e; font-size: 13px; margin-top: 12px; display: none; }
+  .auth-success-message { color: #22c55e; font-size: 13px; margin-top: 12px; display: none; }
+  .auth-agree { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; text-align: left; }
+  .auth-agree input[type="checkbox"] { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; accent-color: #00e5ff; cursor: pointer; }
+  .auth-agree label { font-size: 12px; line-height: 1.5; color: rgba(232,234,246,.75); cursor: pointer; }
+  .auth-agree a { color: #00e5ff; text-decoration: none; }
+  .auth-agree a:hover { text-decoration: underline; }
+  .auth-close-btn {
+    position: absolute; top: 16px; right: 16px; background: none; border: none;
+    color: rgba(255,255,255,.5); font-size: 24px; cursor: pointer; padding: 0 4px; line-height: 1;
+  }
+  .auth-close-btn:hover { color: rgba(255,255,255,.8); }
+  .auth-loader {
+    border: 2px solid rgba(255,255,255,.1); border-top-color: #00e5ff; border-radius: 50%;
+    width: 16px; height: 16px; animation: spin 1s linear infinite; display: inline-block; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== 新增：邮箱验证码行 / 忘记密码 ===== */
+  .auth-code-row .auth-code-btn {
+    flex: 0 0 auto; height: 42px; padding: 0 14px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, #1a73e8, #0d47a1); color: #fff; font-size: 13px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .auth-code-row .auth-code-btn:disabled { opacity: .6; cursor: not-allowed; }
+  .auth-forgot { text-align: right; margin-top: 8px; }
+  .auth-forgot a { color: #7aa7ff; font-size: 13px; text-decoration: none; cursor: pointer; }
+  .auth-forgot a:hover { text-decoration: underline; }
+  #forgotStep2 .auth-form-group { margin-top: 12px; }
+  .auth-forgot-account {
+    background: rgba(0,229,255,.08);
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .auth-forgot-account-label { font-size: 13px; color: rgba(232,234,246,.6); }
+  .auth-forgot-account-name { font-size: 14px; color: #00e5ff; font-weight: 600; }
+  .auth-forgot-account-select {
+    background: rgba(0,229,255,.06);
+    border: 1px solid rgba(0,229,255,.2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .auth-forgot-account-select .auth-forgot-account-label {
+    display: block; text-align: center; margin-bottom: 8px;
+  }
+  .auth-account-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; margin: 4px 0;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 6px; cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .auth-account-option:hover { border-color: rgba(0,229,255,.3); background: rgba(0,229,255,.05); }
+  .auth-account-option input[type="radio"] { accent-color: #00e5ff; cursor: pointer; }
+  .auth-account-option span { font-size: 14px; color: #e8eaf6; }
+</style>
+</head>
+<body>
+  <!-- 登录注册弹窗（本页直接展示） -->
+  <div class="auth-modal-overlay" id="authModal">
+    <div class="auth-modal-container">
+      <button class="auth-close-btn" onclick="window.location.href='/'">×</button>
+      <h2 class="auth-modal-title">✦ 星空聊天室 ✦</h2>
+      <p class="auth-modal-subtitle">在星空下相遇，用声音传递温暖</p>
+
+      <div class="auth-switch">
+        <div class="auth-tab active" onclick="switchAuthTab('login')">登录</div>
+        <div class="auth-tab" onclick="switchAuthTab('register')">注册</div>
+      </div>
+
+      <div class="auth-form-wrapper active" id="authLoginForm">
+        <div class="auth-form-group">
+          <label>用户名</label>
+          <input type="text" id="authLoginUsername" placeholder="请输入用户名" onkeypress="if(event.key==='Enter')handleAuthLogin()">
+        </div>
+        <div class="auth-form-group">
+          <label>密码</label>
+          <input type="password" id="authLoginSecret" placeholder="请输入密码" onkeypress="if(event.key==='Enter')handleAuthLogin()">
+        </div>
+        <div class="auth-agree">
+          <input type="checkbox" id="authLoginRemember" checked>
+          <label for="authLoginRemember">保持登录（30天内免重登）</label>
+        </div>
+        <button class="auth-btn" onclick="handleAuthLogin()">登录</button>
+        <div class="auth-error-message" id="authLoginError"></div>
+        <div class="auth-forgot"><a href="javascript:void(0)" onclick="openForgotPassword()">忘记密码？</a></div>
+      </div>
+
+      <div class="auth-form-wrapper" id="authRegisterForm">
+        <div class="auth-form-row">
+          <div class="auth-form-group">
+            <label>用户名</label>
+            <input type="text" id="authRegUsername" placeholder="3-20个字符">
+          </div>
+          <div class="auth-form-group">
+            <label>昵称</label>
+            <input type="text" id="authRegNickname" placeholder="可选">
+          </div>
+        </div>
+        <div class="auth-form-row">
+          <div class="auth-form-group">
+            <label>密码</label>
+            <input type="password" id="authRegSecret" placeholder="至少6个字符">
+          </div>
+          <div class="auth-form-group">
+            <label>确认密码</label>
+            <input type="password" id="authRegConfirmSecret" placeholder="再次输入">
+          </div>
+        </div>
+        <div class="auth-form-group">
+          <label>邮箱</label>
+          <input type="email" id="authRegEmail" placeholder="用于验证与找回密码">
+        </div>
+        <div class="auth-form-group auth-code-row">
+          <label>验证码</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="authRegCode" placeholder="6位邮箱验证码" maxlength="6" inputmode="numeric" style="flex:1;">
+            <button type="button" class="auth-code-btn" id="authRegSendCodeBtn" onclick="sendRegCode()">发送验证码</button>
+          </div>
+        </div>
+        <div class="auth-agree">
+          <input type="checkbox" id="authRegAgree">
+          <label for="authRegAgree">我已阅读并同意
+            <a href="user-agreement.html" target="_blank" rel="noopener">《用户协议》</a> 与
+            <a href="privacy-policy.html" target="_blank" rel="noopener">《隐私政策》</a>
+          </label>
+        </div>
+        <div class="auth-agree">
+          <input type="checkbox" id="authRegRemember" checked>
+          <label for="authRegRemember">保持登录（30天内免重登）</label>
+        </div>
+        <button class="auth-btn" onclick="handleAuthRegister()">注册</button>
+        <div class="auth-error-message" id="authRegError"></div>
+      </div>
+
+      <div class="auth-success-message" id="authSuccessMsg"></div>
+    </div>
+  </div>
+
+  <!-- 找回密码弹窗 -->
+  <div class="auth-modal-overlay" id="forgotModal" style="display:none;" onclick="if(event.target===this)closeForgotPassword()">
+    <div class="auth-modal-container">
+      <button class="auth-close-btn" onclick="closeForgotPassword()">×</button>
+      <h2 class="auth-modal-title">找回密码</h2>
+      <p class="auth-modal-subtitle">通过邮箱验证码重置密码</p>
+
+      <div class="auth-form-wrapper active" id="forgotStep1">
+        <div class="auth-form-group">
+          <label>注册邮箱</label>
+          <input type="email" id="forgotEmail" placeholder="请输入注册时绑定的邮箱">
+        </div>
+        <button class="auth-btn" id="forgotSendBtn" onclick="sendResetCode()">发送验证码</button>
+        <div class="auth-error-message" id="forgotError"></div>
+      </div>
+
+      <div class="auth-form-wrapper" id="forgotStep2">
+        <div class="auth-forgot-account" id="forgotAccountInfo" style="display:none;">
+          <span class="auth-forgot-account-label">正在为账号找回密码：</span>
+          <span class="auth-forgot-account-name" id="forgotAccountName"></span>
+        </div>
+        <div class="auth-forgot-account-select" id="forgotAccountSelect" style="display:none;">
+          <span class="auth-forgot-account-label">该邮箱关联了多个账号，请选择：</span>
+          <div id="forgotAccountList"></div>
+        </div>
+        <div class="auth-form-group">
+          <label>邮箱验证码</label>
+          <input type="text" id="forgotCode" placeholder="请输入6位验证码" maxlength="6" inputmode="numeric">
+        </div>
+        <div class="auth-form-group">
+          <label>新密码</label>
+          <input type="password" id="forgotNewPwd" placeholder="至少6位" autocomplete="new-password">
+        </div>
+        <div class="auth-form-group">
+          <label>确认新密码</label>
+          <input type="password" id="forgotConfirmPwd" placeholder="再次输入新密码" autocomplete="new-password">
+        </div>
+        <button class="auth-btn" id="forgotResetBtn" onclick="handleResetPassword()">重置密码</button>
+        <div class="auth-error-message" id="forgotError2"></div>
+      </div>
+
+      <div class="auth-success-message" id="forgotSuccessMsg"></div>
+      <button class="auth-guest-btn" onclick="backToLoginFromForgot()">返回登录</button>
+    </div>
+  </div>
+
+<script>
+  const API_BASE = '/sky/api';
+  let currentTermsVersion = '1.0';
+
+  // 拉取协议版本
+  fetch(`${API_BASE}/auth/terms-version`).then(r=>r.json()).then(d=>{
+    if (d && d.code===200 && d.data && d.data.version) currentTermsVersion = d.data.version;
+  }).catch(()=>{});
+
+  function switchAuthTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.auth-form-wrapper').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.auth-tab[onclick="switchAuthTab('${tab}')"]`).classList.add('active');
+    document.getElementById(`auth${tab.charAt(0).toUpperCase()+tab.slice(1)}Form`).classList.add('active');
+    document.getElementById('authLoginError').style.display = 'none';
+    document.getElementById('authRegError').style.display = 'none';
+    document.getElementById('authSuccessMsg').style.display = 'none';
+    const agree = document.getElementById('authRegAgree');
+    if (agree) agree.checked = false;
+  }
+
+  function showError(elId, msg) {
+    const el = document.getElementById(elId);
+    el.textContent = msg; el.style.display = 'block';
+  }
+
+  // ========== 登录 ==========
+  async function handleAuthLogin() {
+    const username = (document.getElementById('authLoginUsername').value||'').trim();
+    const password = (document.getElementById('authLoginSecret').value||'').trim();
+    const rememberEl = document.getElementById('authLoginRemember');
+    const remember = rememberEl ? rememberEl.checked : true;
+    const errorEl = document.getElementById('authLoginError');
+    const btn = document.querySelector('#authLoginForm .auth-btn');
+    if (!username || !password) { showError('authLoginError','用户名和密码不能为空'); return; }
+    btn.innerHTML = '<span class="auth-loader"></span>登录中...'; btn.disabled = true; errorEl.style.display='none';
+    try {
+      const response = await fetch(`${API_BASE}/auth/login`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ username, password, remember })
+      });
+      const data = await response.json();
+      if (data.code === 200) {
+        localStorage.setItem('skyToken', data.data.token);
+        localStorage.setItem('skyUserId', data.data.userId);
+        localStorage.setItem('skyUsername', data.data.username);
+        localStorage.setItem('skyNickname', data.data.nickname || data.data.username);
+        localStorage.removeItem('skyIsGuest');
+        if (data.data.avatar) localStorage.setItem('skyAvatar', data.data.avatar);
+        if (data.data.theme) localStorage.setItem('skyroom_theme', data.data.theme);
+        window.location.href = '/';
+      } else {
+        showError('authLoginError', data.message);
+      }
+    } catch (e) {
+      showError('authLoginError', '网络连接失败，请检查服务器是否启动');
+    } finally {
+      btn.innerHTML = '登录'; btn.disabled = false;
+    }
+  }
+
+  // ========== 注册 ==========
+  async function handleAuthRegister() {
+    const username = (document.getElementById('authRegUsername').value||'').trim();
+    const password = (document.getElementById('authRegSecret').value||'').trim();
+    const nickname = (document.getElementById('authRegNickname').value||'').trim();
+    const email = (document.getElementById('authRegEmail').value||'').trim();
+    const code = (document.getElementById('authRegCode').value||'').trim();
+    const agreeEl = document.getElementById('authRegAgree');
+    const rememberEl = document.getElementById('authRegRemember');
+    const remember = rememberEl ? rememberEl.checked : true;
+    const errorEl = document.getElementById('authRegError');
+    const btn = document.querySelector('#authRegisterForm .auth-btn');
+
+    if (!agreeEl.checked) { showError('authRegError','请先阅读并同意《用户协议》与《隐私政策》'); return; }
+    if (!username || !password) { showError('authRegError','用户名和密码不能为空'); return; }
+    if (username.length < 3 || username.length > 20) { showError('authRegError','用户名长度需在3-20之间'); return; }
+    if (password.length < 6) { showError('authRegError','密码长度至少6位'); return; }
+    const confirmPassword = (document.getElementById('authRegConfirmSecret').value || '').trim();
+    if (!confirmPassword) { showError('authRegError','请再次输入密码'); return; }
+    if (password !== confirmPassword) { showError('authRegError','两次输入的密码不一致'); return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('authRegError','请填写正确的邮箱地址'); return; }
+    if (!code) { showError('authRegError','请先获取并填写邮箱验证码'); return; }
+
+    btn.innerHTML = '<span class="auth-loader"></span>注册中...'; btn.disabled = true; errorEl.style.display='none';
+    try {
+      const response = await fetch(`${API_BASE}/auth/register`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ username, password, nickname, email, code, agreed: true, agreedVersion: currentTermsVersion, remember })
+      });
+      const data = await response.json();
+      if (data.code === 200) {
+        localStorage.setItem('skyToken', data.data.token);
+        localStorage.setItem('skyUserId', data.data.userId);
+        localStorage.setItem('skyUsername', data.data.username);
+        localStorage.setItem('skyNickname', data.data.nickname || data.data.username);
+        localStorage.removeItem('skyIsGuest');
+        localStorage.setItem('skyroom_theme', data.data.theme || 'theme-sky');
+        window.location.href = '/';
+      } else {
+        showError('authRegError', data.message);
+      }
+    } catch (e) {
+      showError('authRegError', '网络连接失败，请检查服务器是否启动');
+    } finally {
+      btn.innerHTML = '注册'; btn.disabled = false;
+    }
+  }
+
+  // ========== 邮箱验证码：注册发送 ==========
+  async function sendRegCode() {
+    const emailEl = document.getElementById('authRegEmail');
+    const btn = document.getElementById('authRegSendCodeBtn');
+    const errorEl = document.getElementById('authRegError');
+    const email = (emailEl.value||'').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('authRegError','请先填写正确的邮箱地址'); return; }
+    errorEl.style.display = 'none';
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '发送中...';
+    try {
+      const r = await fetch(`${API_BASE}/email/send-code`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email })
+      });
+      const d = await r.json();
+      if (d.success) {
+        btn.textContent = '已发送';
+        let left = (d.retryAfter || 60);
+        const timer = setInterval(()=>{ left--; if (left<=0){ clearInterval(timer); btn.disabled=false; btn.textContent='重新发送'; } else { btn.textContent = left+'s后重发'; } }, 1000);
+      } else {
+        btn.disabled = false; btn.textContent = old; showError('authRegError', d.message || '发送失败');
+      }
+    } catch (e) {
+      btn.disabled = false; btn.textContent = old; showError('authRegError','网络错误，请稍后重试');
+    }
+  }
+
+  // ========== 找回密码 ==========
+  function openForgotPassword() {
+    document.getElementById('authModal').style.display = 'none';
+    const fm = document.getElementById('forgotModal');
+    fm.style.display = 'flex';
+    document.getElementById('forgotStep1').classList.add('active');
+    document.getElementById('forgotStep2').classList.remove('active');
+    document.getElementById('forgotError').style.display = 'none';
+    document.getElementById('forgotError2').style.display = 'none';
+    document.getElementById('forgotSuccessMsg').style.display = 'none';
+    document.getElementById('forgotAccountInfo').style.display = 'none';
+    document.getElementById('forgotAccountSelect').style.display = 'none';
+    window._forgotSelectedUsername = '';
+    document.getElementById('forgotEmail').value = '';
+    document.getElementById('forgotCode').value = '';
+    document.getElementById('forgotNewPwd').value = '';
+    document.getElementById('forgotConfirmPwd').value = '';
+  }
+  function closeForgotPassword() {
+    document.getElementById('forgotModal').style.display = 'none';
+    document.getElementById('authModal').style.display = 'flex';
+  }
+  function backToLoginFromForgot() {
+    closeForgotPassword();
+    switchAuthTab('login');
+  }
+  async function sendResetCode() {
+    const emailEl = document.getElementById('forgotEmail');
+    const btn = document.getElementById('forgotSendBtn');
+    const errorEl = document.getElementById('forgotError');
+    const email = (emailEl.value||'').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('forgotError','请填写正确的邮箱地址'); return; }
+    errorEl.style.display='none';
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '发送中...';
+    try {
+      const r = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email })
+      });
+      const d = await r.json();
+      if (d.code === 200) {
+        const accounts = (d.data && d.data.accounts) ? d.data.accounts : [];
+        const accountInfo = document.getElementById('forgotAccountInfo');
+        const accountSelect = document.getElementById('forgotAccountSelect');
+        const accountList = document.getElementById('forgotAccountList');
+        if (accounts.length === 1) {
+          const acc = accounts[0];
+          document.getElementById('forgotAccountName').textContent =
+            acc.nickname && acc.nickname !== acc.username
+              ? acc.nickname + '（' + acc.username + '）'
+              : acc.username;
+          accountInfo.style.display = 'block';
+          accountSelect.style.display = 'none';
+          window._forgotSelectedUsername = acc.username;
+        } else if (accounts.length > 1) {
+          accountList.innerHTML = accounts.map((acc, i) => {
+            const displayName = acc.nickname && acc.nickname !== acc.username
+              ? acc.nickname + '（' + acc.username + '）'
+              : acc.username;
+            return `<label class="auth-account-option">
+              <input type="radio" name="forgotAccount" value="${acc.username}" ${i === 0 ? 'checked' : ''}>
+              <span>${displayName}</span>
+            </label>`;
+          }).join('');
+          accountInfo.style.display = 'none';
+          accountSelect.style.display = 'block';
+          window._forgotSelectedUsername = accounts[0].username;
+          accountList.querySelectorAll('input[name="forgotAccount"]').forEach(radio => {
+            radio.addEventListener('change', e => { window._forgotSelectedUsername = e.target.value; });
+          });
+        } else {
+          accountInfo.style.display = 'none';
+          accountSelect.style.display = 'none';
+        }
+        document.getElementById('forgotStep1').classList.remove('active');
+        document.getElementById('forgotStep2').classList.add('active');
+      } else {
+        showError('forgotError', d.message); btn.disabled = false; btn.textContent = old;
+      }
+    } catch (e) {
+      showError('forgotError','网络错误，请稍后重试'); btn.disabled = false; btn.textContent = old;
+    }
+  }
+  async function handleResetPassword() {
+    const email = (document.getElementById('forgotEmail').value||'').trim();
+    const code = (document.getElementById('forgotCode').value||'').trim();
+    const pwd = document.getElementById('forgotNewPwd').value;
+    const confirm = document.getElementById('forgotConfirmPwd').value;
+    const username = window._forgotSelectedUsername || '';
+    const errorEl = document.getElementById('forgotError2');
+    const btn = document.getElementById('forgotResetBtn');
+    const success = document.getElementById('forgotSuccessMsg');
+    if (!code) { showError('forgotError2','请填写验证码'); return; }
+    if (!pwd || pwd.length < 6) { showError('forgotError2','新密码至少6位'); return; }
+    if (pwd !== confirm) { showError('forgotError2','两次输入的密码不一致'); return; }
+    errorEl.style.display='none';
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '重置中...';
+    try {
+      const r = await fetch(`${API_BASE}/auth/reset-password`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email, code, newPassword: pwd, username })
+      });
+      const d = await r.json();
+      if (d.code === 200) {
+        const accounts = d.data && d.data.accounts ? d.data.accounts.join('、') : '';
+        success.textContent = accounts ? `密码重置成功（${accounts}），请用新密码登录` : '密码重置成功，请用新密码登录';
+        success.style.color = '#22c55e'; success.style.display = 'block';
+        setTimeout(()=>{ window.location.href = '/'; }, 2000);
+      } else {
+        showError('forgotError2', d.message); btn.disabled = false; btn.textContent = old;
+      }
+    } catch (e) {
+      showError('forgotError2','网络错误，请稍后重试'); btn.disabled = false; btn.textContent = old;
+    }
+  }
+</script>
+  <script src="/sky/js/context-menu.js?v=20260914a"></script>
+</body>
+</html>

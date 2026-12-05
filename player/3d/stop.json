@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "1force": true,
+  "tingbo":0,
+  "message": "因技术故障，本次直播已暂停，敬请谅解，恢复请刷新页面。",
+  "reason": "technical_issue",
+  "stopTime": "2026-04-29T02:50:00.000+08:00",
+  "resumeTime": "2026-04-29T03:55:00.000+08:00"
+}

@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nginx 配置编辑器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        .animate-fadeIn {
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.22) rgba(255,255,255,0.05);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb {
+            background-color: rgba(255,255,255,0.22);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            transition: background-color 0.25s ease;
+        }
+        ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,0.38); }
+
+        .file-input { display: none; }
+    </style>
+</head>
+<body class="text-white">
+    <header class="bg-black/30 backdrop-blur-md border-b border-white/10 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                    <i class="fa-solid fa-server text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                        Nginx Config Editor
+                    </h1>
+                    <p class="text-xs text-gray-400">导入 · 编辑 · 导出</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="fileInput" class="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-200 text-sm font-medium cursor-pointer">
+                    <i class="fa-solid fa-upload"></i>
+                    导入配置
+                </label>
+                <input type="file" id="fileInput" accept=".conf,.txt" class="file-input" onchange="importConfig()">
+                <button onclick="downloadConfig()" class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 rounded-lg transition-all duration-200 text-sm font-medium">
+                    <i class="fa-solid fa-download"></i>
+                    导出配置
+                </button>
+                <button onclick="copyConfig()" class="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all duration-200 text-sm font-medium" id="copyBtn">
+                    <i class="fa-solid fa-copy"></i>
+                    复制
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6">
+        <div class="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 overflow-hidden">
+            <div class="flex border-b border-white/10 overflow-x-auto">
+                <button onclick="showTab('basic')" id="tabBasic" class="flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors bg-white/10 text-white border-b-2 border-blue-500">
+                    <i class="fa-solid fa-sliders"></i>
+                    基础配置
+                </button>
+                <button onclick="showTab('port')" id="tabPort" class="flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-network-wired"></i>
+                    端口配置
+                </button>
+                <button onclick="showTab('ssl')" id="tabSsl" class="flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-lock"></i>
+                    证书配置
+                </button>
+                <button onclick="showTab('proxy')" id="tabProxy" class="flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-globe"></i>
+                    API/网站代理
+                </button>
+                <button onclick="showTab('ws')" id="tabWs" class="flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-message-circle"></i>
+                    WebSocket代理
+                </button>
+                <button onclick="showTab('preview')" id="tabPreview" class="flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-code"></i>
+                    高亮代码
+                </button>
+            </div>
+
+            <div class="p-6">
+                <div id="basicPanel" class="animate-fadeIn">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">User</label>
+                            <input type="text" id="user" value="" placeholder="root" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">Worker Processes</label>
+                            <input type="number" id="workerProcesses" value="" placeholder="1" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">Worker Connections</label>
+                            <input type="number" id="workerConnections" value="" placeholder="1024" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">Keepalive Timeout (秒)</label>
+                            <input type="number" id="keepaliveTimeout" value="" placeholder="65" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="portPanel" class="hidden animate-fadeIn">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">HTTPS 端口</label>
+                            <input type="number" id="httpsPort" value="" placeholder="443" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">HTTP 端口</label>
+                            <input type="number" id="httpPort" value="" placeholder="80" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">Server Name</label>
+                            <input type="text" id="serverName" value="" placeholder="localhost" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <div class="flex items-center justify-between h-full">
+                                <label class="block text-sm text-gray-400">HTTP 重定向到 HTTPS</label>
+                                <button onclick="toggleHttpRedirect()" class="w-12 h-6 rounded-full transition-colors bg-green-500" id="httpRedirect"></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">Access Log</label>
+                            <input type="text" id="accessLog" value="" placeholder="/var/log/nginx/access.log" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">Error Log</label>
+                            <input type="text" id="errorLog" value="" placeholder="/var/log/nginx/error.log" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <div class="flex items-center justify-between h-full">
+                                <label class="block text-sm text-gray-400">Enable Gzip</label>
+                                <button onclick="toggleGzip()" class="w-12 h-6 rounded-full transition-colors bg-green-500" id="gzipToggle"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sslPanel" class="hidden animate-fadeIn">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">SSL Certificate</label>
+                            <input type="text" id="sslCert" value="" placeholder="/etc/ssl/cert.pem" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">SSL Certificate Key</label>
+                            <input type="text" id="sslCertKey" value="" placeholder="/etc/ssl/cert.key" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                        <div class="bg-black/30 rounded-xl p-5">
+                            <label class="block text-sm text-gray-400 mb-3">SSL Protocols</label>
+                            <input type="text" id="sslProtocols" value="" placeholder="TLSv1.2 TLSv1.3" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                        </div>
+                    </div>
+                    <div class="mt-6 bg-black/20 rounded-xl p-5">
+                        <h3 class="text-sm font-medium text-gray-300 mb-3">SSL Ciphers (固定配置)</h3>
+                        <code class="text-xs text-gray-400">ECDHE-RSA-AES256-GCM-SHA512:DHE-RSA-AES256-GCM-SHA512:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES256-GCM-SHA384</code>
+                    </div>
+                </div>
+
+                <div id="proxyPanel" class="hidden animate-fadeIn">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold">API / 网站代理规则</h3>
+                        <button onclick="showAddProxyModal()" class="flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 rounded-lg transition-colors text-sm font-medium">
+                            <i class="fa-solid fa-plus"></i>
+                            添加代理
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="proxyList">
+                        <div class="p-4 rounded-xl border border-dashed border-white/20 bg-black/10 text-center">
+                            <i class="fa-solid fa-plus-circle text-gray-500 text-3xl mb-2"></i>
+                            <p class="text-sm text-gray-500">点击上方按钮添加代理</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="wsPanel" class="hidden animate-fadeIn">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold">WebSocket 代理规则</h3>
+                        <button onclick="showAddWsModal()" class="flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 rounded-lg transition-colors text-sm font-medium">
+                            <i class="fa-solid fa-plus"></i>
+                            添加代理
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="wsList">
+                        <div class="p-4 rounded-xl border border-dashed border-white/20 bg-black/10 text-center">
+                            <i class="fa-solid fa-plus-circle text-gray-500 text-3xl mb-2"></i>
+                            <p class="text-sm text-gray-500">点击上方按钮添加代理</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="previewPanel" class="hidden animate-fadeIn">
+                    <div class="bg-black/60 rounded-xl p-6 h-[500px] overflow-auto">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            </div>
+                            <span class="text-sm text-gray-500">nginx.conf</span>
+                        </div>
+                        <div class="text-sm" id="highlightedPreview"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="addProxyModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-gray-900 rounded-xl p-6 w-full max-w-md border border-white/10 animate-fadeIn">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">添加 API 代理</h3>
+                <button onclick="hideAddProxyModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">名称</label>
+                    <input type="text" id="newProxyName" placeholder="例如: Kimi" class="w-full bg-black/30 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">路径前缀</label>
+                    <input type="text" id="newProxyPath" placeholder="例如: /kimi/" class="w-full bg-black/30 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">目标地址</label>
+                    <input type="text" id="newProxyTarget" placeholder="例如: http://192.168.3.3:8011/" class="w-full bg-black/30 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div class="flex items-center justify-between">
+                    <label class="text-sm text-gray-400">启用</label>
+                    <button onclick="toggleNewProxyEnabled()" class="w-12 h-6 rounded-full transition-colors bg-green-500" id="newProxyEnabled"></button>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button onclick="hideAddProxyModal()" class="flex-1 px-4 py-3 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-sm font-medium">
+                    取消
+                </button>
+                <button onclick="addProxy()" class="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 rounded-lg transition-colors text-sm font-medium">
+                    添加
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addWsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-gray-900 rounded-xl p-6 w-full max-w-md border border-white/10 animate-fadeIn">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">添加 WebSocket 代理</h3>
+                <button onclick="hideAddWsModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">名称</label>
+                    <input type="text" id="newWsName" placeholder="例如: WebSocket" class="w-full bg-black/30 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">路径</label>
+                    <input type="text" id="newWsPath" placeholder="例如: /ws" class="w-full bg-black/30 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">目标地址</label>
+                    <input type="text" id="newWsTarget" placeholder="例如: http://192.168.3.3:3000" class="w-full bg-black/30 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">读取超时 (秒)</label>
+                    <input type="number" id="newWsTimeout" placeholder="86400" class="w-full bg-black/30 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div class="flex items-center justify-between">
+                    <label class="text-sm text-gray-400">启用</label>
+                    <button onclick="toggleNewWsEnabled()" class="w-12 h-6 rounded-full transition-colors bg-green-500" id="newWsEnabled"></button>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button onclick="hideAddWsModal()" class="flex-1 px-4 py-3 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-sm font-medium">
+                    取消
+                </button>
+                <button onclick="addWs()" class="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 rounded-lg transition-colors text-sm font-medium">
+                    添加
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let newProxyEnabled = true;
+        let newWsEnabled = true;
+        let httpRedirect = true;
+        let enableGzip = true;
+
+        function toggleHttpRedirect() {
+            httpRedirect = !httpRedirect;
+            const btn = document.getElementById('httpRedirect');
+            btn.className = httpRedirect ? 'w-12 h-6 rounded-full transition-colors bg-green-500' : 'w-12 h-6 rounded-full transition-colors bg-gray-600';
+        }
+
+        function toggleGzip() {
+            enableGzip = !enableGzip;
+            const btn = document.getElementById('gzipToggle');
+            btn.className = enableGzip ? 'w-12 h-6 rounded-full transition-colors bg-green-500' : 'w-12 h-6 rounded-full transition-colors bg-gray-600';
+        }
+
+        function toggleNewProxyEnabled() {
+            newProxyEnabled = !newProxyEnabled;
+            const btn = document.getElementById('newProxyEnabled');
+            btn.className = newProxyEnabled ? 'w-12 h-6 rounded-full transition-colors bg-green-500' : 'w-12 h-6 rounded-full transition-colors bg-gray-600';
+        }
+
+        function toggleNewWsEnabled() {
+            newWsEnabled = !newWsEnabled;
+            const btn = document.getElementById('newWsEnabled');
+            btn.className = newWsEnabled ? 'w-12 h-6 rounded-full transition-colors bg-green-500' : 'w-12 h-6 rounded-full transition-colors bg-gray-600';
+        }
+
+        function showAddProxyModal() {
+            document.getElementById('addProxyModal').classList.remove('hidden');
+            document.getElementById('newProxyName').value = '';
+            document.getElementById('newProxyPath').value = '/';
+            document.getElementById('newProxyTarget').value = 'http://';
+            newProxyEnabled = true;
+            document.getElementById('newProxyEnabled').className = 'w-12 h-6 rounded-full transition-colors bg-green-500';
+        }
+
+        function hideAddProxyModal() {
+            document.getElementById('addProxyModal').classList.add('hidden');
+        }
+
+        function showAddWsModal() {
+            document.getElementById('addWsModal').classList.remove('hidden');
+            document.getElementById('newWsName').value = '';
+            document.getElementById('newWsPath').value = '/ws';
+            document.getElementById('newWsTarget').value = 'http://';
+            document.getElementById('newWsTimeout').value = '86400';
+            newWsEnabled = true;
+            document.getElementById('newWsEnabled').className = 'w-12 h-6 rounded-full transition-colors bg-green-500';
+        }
+
+        function hideAddWsModal() {
+            document.getElementById('addWsModal').classList.add('hidden');
+        }
+
+        function addProxy(name = '', path = '/', target = 'http://', enabled = true) {
+            let isFromModal = false;
+            if (!name || !path || !target) {
+                name = document.getElementById('newProxyName').value;
+                path = document.getElementById('newProxyPath').value;
+                target = document.getElementById('newProxyTarget').value;
+                if (!name || !path || !target) return;
+                isFromModal = true;
+            }
+
+            const proxyList = document.getElementById('proxyList');
+            if (proxyList.querySelector('.border-dashed')) {
+                proxyList.innerHTML = '';
+            }
+
+            const proxyDiv = document.createElement('div');
+            proxyDiv.className = 'p-4 rounded-xl border transition-all duration-200 ' + (enabled ? 'bg-white/5 border-white/20 hover:border-white/30' : 'bg-gray-800/50 border-gray-700 opacity-60');
+            proxyDiv.innerHTML = `
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <h4 class="font-semibold text-white">${name}</h4>
+                        <div class="text-xs text-gray-400 mt-1">${path}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleProxy(this)" class="w-8 h-4 rounded-full transition-colors ${enabled ? 'bg-green-500' : 'bg-gray-600'}"></button>
+                        <button onclick="removeProxy(this)" class="p-2 hover:bg-red-500/20 rounded-lg transition-colors">
+                            <i class="fa-solid fa-trash text-red-400"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-black/30 rounded-lg px-3 py-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-gray-400">目标地址</span>
+                        <code class="text-cyan-400 truncate">${target}</code>
+                    </div>
+                </div>
+                <input type="hidden" class="proxy-name" value="${name}">
+                <input type="hidden" class="proxy-path" value="${path}">
+                <input type="hidden" class="proxy-target" value="${target}">
+                <input type="hidden" class="proxy-enabled" value="${enabled}">
+            `;
+            proxyList.appendChild(proxyDiv);
+            if (isFromModal) {
+                hideAddProxyModal();
+            }
+            updatePreview();
+        }
+
+        function addWs(name = '', path = '/ws', target = 'http://', timeout = '86400', enabled = true) {
+            let isFromModal = false;
+            if (!name || !path || !target) {
+                name = document.getElementById('newWsName').value;
+                path = document.getElementById('newWsPath').value;
+                target = document.getElementById('newWsTarget').value;
+                timeout = document.getElementById('newWsTimeout').value || '86400';
+                if (!name || !path || !target) return;
+                isFromModal = true;
+            }
+
+            const wsList = document.getElementById('wsList');
+            if (wsList.querySelector('.border-dashed')) {
+                wsList.innerHTML = '';
+            }
+
+            const wsDiv = document.createElement('div');
+            wsDiv.className = 'p-4 rounded-xl border transition-all duration-200 ' + (enabled ? 'bg-white/5 border-white/20 hover:border-white/30' : 'bg-gray-800/50 border-gray-700 opacity-60');
+            wsDiv.innerHTML = `
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <h4 class="font-semibold text-white">${name}</h4>
+                        <div class="text-xs text-gray-400 mt-1">${path}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleWs(this)" class="w-8 h-4 rounded-full transition-colors ${enabled ? 'bg-green-500' : 'bg-gray-600'}"></button>
+                        <button onclick="removeWs(this)" class="p-2 hover:bg-red-500/20 rounded-lg transition-colors">
+                            <i class="fa-solid fa-trash text-red-400"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="bg-black/30 rounded-lg px-3 py-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-400">目标地址</span>
+                            <code class="text-cyan-400 truncate">${target}</code>
+                        </div>
+                    </div>
+                    <div class="bg-black/30 rounded-lg px-3 py-2">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-400">超时时间</span>
+                            <code class="text-lime-400">${timeout}s</code>
+                        </div>
+                    </div>
+                </div>
+                <input type="hidden" class="ws-name" value="${name}">
+                <input type="hidden" class="ws-path" value="${path}">
+                <input type="hidden" class="ws-target" value="${target}">
+                <input type="hidden" class="ws-timeout" value="${timeout}">
+                <input type="hidden" class="ws-enabled" value="${enabled}">
+            `;
+            wsList.appendChild(wsDiv);
+            if (isFromModal) hideAddWsModal();
+            updatePreview();
+        }
+
+        function toggleProxy(btn) {
+            const proxyDiv = btn.parentElement.parentElement.parentElement;
+            const enabledInput = proxyDiv.querySelector('.proxy-enabled');
+            const isEnabled = enabledInput.value === 'true';
+            
+            enabledInput.value = !isEnabled;
+            btn.className = !isEnabled ? 'w-8 h-4 rounded-full transition-colors bg-green-500' : 'w-8 h-4 rounded-full transition-colors bg-gray-600';
+            
+            if (!isEnabled) {
+                proxyDiv.classList.remove('bg-gray-800/50', 'border-gray-700', 'opacity-60');
+                proxyDiv.classList.add('bg-white/5', 'border-white/20', 'hover:border-white/30');
+            } else {
+                proxyDiv.classList.remove('bg-white/5', 'border-white/20', 'hover:border-white/30');
+                proxyDiv.classList.add('bg-gray-800/50', 'border-gray-700', 'opacity-60');
+            }
+            updatePreview();
+        }
+
+        function toggleWs(btn) {
+            const wsDiv = btn.parentElement.parentElement.parentElement;
+            const enabledInput = wsDiv.querySelector('.ws-enabled');
+            const isEnabled = enabledInput.value === 'true';
+            
+            enabledInput.value = !isEnabled;
+            btn.className = !isEnabled ? 'w-8 h-4 rounded-full transition-colors bg-green-500' : 'w-8 h-4 rounded-full transition-colors bg-gray-600';
+            
+            if (!isEnabled) {
+                wsDiv.classList.remove('bg-gray-800/50', 'border-gray-700', 'opacity-60');
+                wsDiv.classList.add('bg-white/5', 'border-white/20', 'hover:border-white/30');
+            } else {
+                wsDiv.classList.remove('bg-white/5', 'border-white/20', 'hover:border-white/30');
+                wsDiv.classList.add('bg-gray-800/50', 'border-gray-700', 'opacity-60');
+            }
+            updatePreview();
+        }
+
+        function removeProxy(btn) {
+            const proxyDiv = btn.parentElement.parentElement.parentElement;
+            const proxyList = document.getElementById('proxyList');
+            proxyDiv.remove();
+            
+            if (proxyList.children.length === 0) {
+                proxyList.innerHTML = '<div class="p-4 rounded-xl border border-dashed border-white/20 bg-black/10 text-center"><i class="fa-solid fa-plus-circle text-gray-500 text-3xl mb-2"></i><p class="text-sm text-gray-500">点击上方按钮添加代理</p></div>';
+            }
+            updatePreview();
+        }
+
+        function removeWs(btn) {
+            const wsDiv = btn.parentElement.parentElement.parentElement;
+            const wsList = document.getElementById('wsList');
+            wsDiv.remove();
+            
+            if (wsList.children.length === 0) {
+                wsList.innerHTML = '<div class="p-4 rounded-xl border border-dashed border-white/20 bg-black/10 text-center"><i class="fa-solid fa-plus-circle text-gray-500 text-3xl mb-2"></i><p class="text-sm text-gray-500">点击上方按钮添加代理</p></div>';
+            }
+            updatePreview();
+        }
+
+        function showTab(tab) {
+            const tabs = ['basic', 'port', 'ssl', 'proxy', 'ws', 'preview'];
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+                const panel = document.getElementById(t + 'Panel');
+                if (t === tab) {
+                    btn.className = 'flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors bg-white/10 text-white border-b-2 border-blue-500';
+                    panel.className = 'animate-fadeIn';
+                } else {
+                    btn.className = 'flex-shrink-0 flex items-center gap-2 px-6 py-3 transition-colors text-gray-400 hover:text-white hover:bg-white/5';
+                    panel.className = 'hidden animate-fadeIn';
+                }
+            });
+            if (tab === 'preview') updateHighlightedPreview();
+        }
+
+        function getValue(id, defaultValue) {
+            const elem = document.getElementById(id);
+            return elem.value || defaultValue;
+        }
+
+        function generateConfig() {
+            const user = getValue('user', 'root');
+            const workerProcesses = getValue('workerProcesses', '1');
+            const workerConnections = getValue('workerConnections', '1024');
+            const keepaliveTimeout = getValue('keepaliveTimeout', '65');
+            const httpsPort = getValue('httpsPort', '443');
+            const httpPort = getValue('httpPort', '80');
+            const serverName = getValue('serverName', 'localhost');
+            const accessLog = getValue('accessLog', '');
+            const errorLog = getValue('errorLog', '');
+            const sslCert = getValue('sslCert', '');
+            const sslCertKey = getValue('sslCertKey', '');
+            const sslProtocols = getValue('sslProtocols', 'TLSv1.2 TLSv1.3');
+
+            const proxyBlocks = [];
+            document.querySelectorAll('.proxy-enabled').forEach(enabledInput => {
+                if (enabledInput.value === 'true') {
+                    const proxyDiv = enabledInput.parentElement;
+                    const path = proxyDiv.querySelector('.proxy-path').value;
+                    const target = proxyDiv.querySelector('.proxy-target').value;
+                    proxyBlocks.push(`    location ^~ ${path} {
+        rewrite ^${path}(.*) /$1 break;
+        
+        proxy_pass ${target};
+        proxy_set_header Host \\$host;
+        proxy_set_header X-Real-IP \\$remote_addr;
+        proxy_set_header X-Forwarded-For \\$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \\$scheme;
+        proxy_set_header Upgrade \\$http_upgrade;
+        proxy_set_header Connection \\$connection_upgrade;
+        
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 3600s;
+        proxy_read_timeout 3600s;
+        proxy_buffering off;
+    }`);
+                }
+            });
+
+            const wsBlocks = [];
+            document.querySelectorAll('.ws-enabled').forEach(enabledInput => {
+                if (enabledInput.value === 'true') {
+                    const wsDiv = enabledInput.parentElement;
+                    const path = wsDiv.querySelector('.ws-path').value;
+                    const target = wsDiv.querySelector('.ws-target').value;
+                    const timeout = wsDiv.querySelector('.ws-timeout').value;
+                    wsBlocks.push(`        location ${path} {
+            proxy_pass ${target};
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade \\$http_upgrade;
+            proxy_set_header Connection "upgrade";
+            proxy_set_header Host \\$host;
+            proxy_set_header X-Real-IP \\$remote_addr;
+            proxy_set_header X-Forwarded-For \\$proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto \\$scheme;
+            proxy_read_timeout ${timeout};
+        }`);
+                }
+            });
+
+            const hasSsl = sslCert && sslCertKey;
+
+            let serverBlock = '';
+            if (hasSsl) {
+                serverBlock = `    server {
+        listen ${httpsPort} ssl;
+        server_name ${serverName};
+        error_page 400 404 403 /40x.html;
+        error_page 500 502 503 504 /50x.html;
+
+        ssl_certificate ${sslCert};
+        ssl_certificate_key ${sslCertKey};
+
+        ssl_protocols ${sslProtocols};
+        ssl_ciphers ECDHE-RSA-AES256-GCM-SHA512:DHE-RSA-AES256-GCM-SHA512:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES256-GCM-SHA384;
+        ssl_prefer_server_ciphers on;
+        ssl_session_cache shared:SSL:10m;
+        ssl_session_timeout 10m;
+
+        location /room/ {
+            root /usr/share/nginx/html/sky/;
+            rewrite ^ /room.html break;
+        }
+
+${proxyBlocks.join('\n\n')}
+
+${wsBlocks.join('\n\n')}
+
+        location / {
+            root /usr/share/nginx/html;
+            index index.html index.htm;
+        }
+
+        location = /50x.html {
+            root html;
+        }
+    }`;
+            }
+
+            return `user ${user};
+worker_processes ${workerProcesses};
+
+events {
+    worker_connections ${workerConnections};
+}
+
+http {
+    include mime.types;
+    default_type application/octet-stream;
+    sendfile on;
+    keepalive_timeout ${keepaliveTimeout};
+    ${accessLog ? `access_log ${accessLog};` : ''}
+    ${errorLog ? `error_log ${errorLog};` : ''}
+
+    ${enableGzip ? `gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/xml text/javascript application/x-javascript application/xml+rss application/json;` : ''}
+
+    map \\$http_upgrade \\$connection_upgrade {
+        default upgrade;
+        '' close;
+    }
+
+${hasSsl ? serverBlock : ''}
+
+    server {
+        listen ${httpPort};
+        server_name ${serverName};
+        
+        ${httpRedirect && hasSsl ? `return 301 https://\\$host${httpsPort !== '443' ? ':' + httpsPort : ''}\\$request_uri;` : `location / {
+            root /usr/share/nginx/html;
+            index index.html index.htm;
+        }`}
+    }
+}`;
+        }
+
+        function highlightSyntax(text) {
+            const lines = text.split('\n');
+            let html = '';
+            lines.forEach((line, i) => {
+                html += `<div class="flex hover:bg-white/5 px-2 -mx-2 rounded">
+                    <span class="text-gray-500 w-10 text-right mr-4 select-none text-sm">${i + 1}</span>
+                    <span>${highlightLine(line)}</span>
+                </div>`;
+            });
+            return html;
+        }
+
+        function highlightLine(line) {
+            let remaining = line;
+            let parts = [];
+
+            while (remaining.length > 0) {
+                if (remaining.startsWith('#')) {
+                    parts.push(`<span class="text-green-400">${remaining}</span>`);
+                    break;
+                }
+
+                const stringMatch = remaining.match(/^(['"`])(.*?)\1/);
+                if (stringMatch) {
+                    parts.push(`<span class="text-orange-400">${stringMatch[0]}</span>`);
+                    remaining = remaining.slice(stringMatch[0].length);
+                    continue;
+                }
+
+                const keywordMatch = remaining.match(
+                    /^(user|worker_processes|events|http|server|location|listen|server_name|root|index|include|default_type|sendfile|keepalive_timeout|ssl|ssl_certificate|ssl_certificate_key|ssl_protocols|ssl_ciphers|ssl_prefer_server_ciphers|ssl_session_cache|ssl_session_timeout|proxy_pass|proxy_set_header|proxy_connect_timeout|proxy_send_timeout|proxy_read_timeout|proxy_buffering|error_page|rewrite|map|upgrade|break|http_version|Connection|Host|X-Real-IP|X-Forwarded-For|X-Forwarded-Proto)\b/
+                );
+                if (keywordMatch) {
+                    parts.push(`<span class="text-blue-400 font-semibold">${keywordMatch[0]}</span>`);
+                    remaining = remaining.slice(keywordMatch[0].length);
+                    continue;
+                }
+
+                const varMatch = remaining.match(/^\$[\w_]+/);
+                if (varMatch) {
+                    parts.push(`<span class="text-cyan-300">${varMatch[0]}</span>`);
+                    remaining = remaining.slice(varMatch[0].length);
+                    continue;
+                }
+
+                const numberMatch = remaining.match(/^\d+/);
+                if (numberMatch) {
+                    parts.push(`<span class="text-lime-400">${numberMatch[0]}</span>`);
+                    remaining = remaining.slice(numberMatch[0].length);
+                    continue;
+                }
+
+                parts.push(remaining[0]);
+                remaining = remaining.slice(1);
+            }
+
+            return parts.join('');
+        }
+
+        function updatePreview() {
+            updateHighlightedPreview();
+        }
+
+        function updateHighlightedPreview() {
+            const config = generateConfig();
+            document.getElementById('highlightedPreview').innerHTML = highlightSyntax(config);
+        }
+
+        function copyConfig() {
+            const config = generateConfig();
+            navigator.clipboard.writeText(config).then(() => {
+                const btn = document.getElementById('copyBtn');
+                btn.innerHTML = '<i class="fa-solid fa-check text-green-400"></i> 已复制';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fa-solid fa-copy"></i> 复制';
+                }, 2000);
+            });
+        }
+
+        function downloadConfig() {
+            const config = generateConfig();
+            const blob = new Blob([config], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'nginx.conf';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importConfig() {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files || fileInput.files.length === 0) return;
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const content = e.target.result;
+                parseConfig(content);
+            };
+            
+            reader.readAsText(file);
+        }
+
+        function parseConfig(content) {
+            const config = content.toString();
+
+            const userMatch = config.match(/^\s*user\s+(\S+)/m);
+            if (userMatch) document.getElementById('user').value = userMatch[1].replace(';', '').trim();
+
+            const workerProcessesMatch = config.match(/worker_processes\s+(\d+)/);
+            if (workerProcessesMatch) document.getElementById('workerProcesses').value = workerProcessesMatch[1];
+
+            const workerConnectionsMatch = config.match(/worker_connections\s+(\d+)/);
+            if (workerConnectionsMatch) document.getElementById('workerConnections').value = workerConnectionsMatch[1];
+
+            const keepaliveTimeoutMatch = config.match(/keepalive_timeout\s+(\d+)/);
+            if (keepaliveTimeoutMatch) document.getElementById('keepaliveTimeout').value = keepaliveTimeoutMatch[1];
+
+            const sslCertMatch = config.match(/ssl_certificate\s+(\S+)/);
+            if (sslCertMatch) document.getElementById('sslCert').value = sslCertMatch[1].replace(';', '').trim();
+
+            const sslCertKeyMatch = config.match(/ssl_certificate_key\s+(\S+)/);
+            if (sslCertKeyMatch) document.getElementById('sslCertKey').value = sslCertKeyMatch[1].replace(';', '').trim();
+
+            const sslProtocolsMatch = config.match(/ssl_protocols\s+([\w\s]+)/);
+            if (sslProtocolsMatch) document.getElementById('sslProtocols').value = sslProtocolsMatch[1].replace(';', '').trim();
+
+            const proxyList = document.getElementById('proxyList');
+            proxyList.innerHTML = '';
+
+            const proxyRegex = /location\s+\^\~\s+(\/[\w\/]+)\s*\{([\s\S]*?)\}/g;
+            let match;
+            while ((match = proxyRegex.exec(config)) !== null) {
+                const path = match[1].trim();
+                const proxyPassMatch = match[2].match(/proxy_pass\s+(\S+)/);
+                const target = proxyPassMatch ? proxyPassMatch[1].replace(';', '').trim() : '';
+                
+                if (path !== '/room/') {
+                    const name = path.replace(/^\//, '').replace(/\/$/, '');
+                    addProxy(name || '未知', path, target, true);
+                }
+            }
+
+            if (proxyList.children.length === 0) {
+                proxyList.innerHTML = '<div class="p-4 rounded-xl border border-dashed border-white/20 bg-black/10 text-center"><i class="fa-solid fa-plus-circle text-gray-500 text-3xl mb-2"></i><p class="text-sm text-gray-500">点击上方按钮添加代理</p></div>';
+            }
+
+            const wsList = document.getElementById('wsList');
+            wsList.innerHTML = '';
+
+            const wsRegex = /location\s+(\/ws[^/]*)\s*\{([\s\S]*?)\}/g;
+            while ((match = wsRegex.exec(config)) !== null) {
+                const path = match[1].trim();
+                const proxyPassMatch = match[2].match(/proxy_pass\s+(\S+)/);
+                const target = proxyPassMatch ? proxyPassMatch[1].replace(';', '').trim() : '';
+                const timeoutMatch = match[2].match(/proxy_read_timeout\s+(\d+)/);
+                const timeout = timeoutMatch ? timeoutMatch[1] : '86400';
+                
+                const name = path.replace(/^\//, '').replace(/\/$/, '');
+                addWs(name || 'WebSocket', path, target, timeout, true);
+            }
+
+            if (wsList.children.length === 0) {
+                wsList.innerHTML = '<div class="p-4 rounded-xl border border-dashed border-white/20 bg-black/10 text-center"><i class="fa-solid fa-plus-circle text-gray-500 text-3xl mb-2"></i><p class="text-sm text-gray-500">点击上方按钮添加代理</p></div>';
+            }
+
+            updatePreview();
+            alert('配置文件导入成功！');
+        }
+
+        document.addEventListener('input', updatePreview);
+        updatePreview();
+    </script>
+</body>
+</html>

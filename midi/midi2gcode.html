@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIDI → G-Code 转换器（拓竹 M1006）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #1e2227; color: #e6e8eb; min-height: 100vh; padding: 24px 16px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin-bottom: 6px; }
+  .sub { color: #9aa4af; font-size: 13px; margin-bottom: 20px; line-height: 1.7; }
+  .card { background: #262b33; border: 1px solid #353c46; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin-bottom: 12px; color: #c8d3de; }
+  #drop { border: 2px dashed #4a5462; border-radius: 8px; padding: 28px 16px; text-align: center; cursor: pointer; transition: border-color .2s; background: #23282f; }
+  #drop:hover, #drop.over { border-color: #4da3ff; }
+  #drop .big { font-size: 15px; color: #9fd0ff; margin-bottom: 6px; }
+  #drop .small { font-size: 12px; color: #7c8794; }
+  input[type=file] { display: none; }
+  .info { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 13px; color: #aeb8c2; }
+  .info span { background: #1c2026; border: 1px solid #353c46; border-radius: 6px; padding: 4px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #353c46; }
+  th { color: #8b95a0; font-weight: normal; }
+  select, input[type=number] { background: #1c2026; color: #e6e8eb; border: 1px solid #4a5462; border-radius: 5px; padding: 5px 8px; font-size: 13px; }
+  button { background: #2f6feb; color: #fff; border: none; border-radius: 6px; padding: 9px 18px; font-size: 14px; cursor: pointer; }
+  button:hover { background: #3b7df5; }
+  button:disabled { background: #3a414b; cursor: not-allowed; }
+  button.ghost { background: transparent; border: 1px solid #4a5462; color: #c8d3de; }
+  button.ghost:hover { background: #2a3038; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  textarea { width: 100%; height: 260px; background: #171b20; color: #7ee787; border: 1px solid #353c46; border-radius: 8px; padding: 10px; font-family: Consolas, monospace; font-size: 12px; resize: vertical; }
+  .note { font-size: 12px; color: #8b95a0; line-height: 1.8; margin-top: 10px; }
+  .warn { color: #ffb454; }
+  .ok { color: #7ee787; }
+  .err { color: #ff6b6b; margin-top: 10px; font-size: 13px; }
+  a { color: #6cb2ff; }
+  #meta { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MIDI → G-Code 转换器</h1>
+  <div class="sub">把 MIDI 音乐转成拓竹打印机（带音乐模式 / 主动降噪机型）能唱的 <b>M1006</b> G-Code。<br>
+  纯浏览器本地转换，不上传任何数据。音符映射、时值规则基于官方 midi-to-gcode 样例逆向。</div>
+
+  <div class="card">
+    <h2>① 选择 MIDI 文件</h2>
+    <div id="drop">
+      <div class="big">点击选择 或 拖拽 MIDI 文件到这里</div>
+      <div class="small">支持 .mid / .midi，仅本地解析</div>
+      <input type="file" id="file" accept=".mid,.midi,audio/midi">
+    </div>
+    <div class="info" id="meta">
+      <span>文件：<b id="mFile">-</b></span>
+      <span>格式：<b id="mFormat">-</b></span>
+      <span>PPQ：<b id="mPpq">-</b></span>
+      <span>节拍：<b id="mBpm">-</b></span>
+      <span>时长：<b id="mDur">-</b></span>
+    </div>
+  </div>
+
+  <div class="card" id="cardTracks" style="display:none;">
+    <h2>② 把轨道分配给电机（最多 3 个轨道 = 电机 1/2/3）</h2>
+    <table>
+      <thead><tr><th>MIDI 轨道</th><th>音符数</th><th>分配电机</th></tr></thead>
+      <tbody id="trackRows"></tbody>
+    </table>
+    <div class="row">
+      <label style="font-size:13px;color:#aeb8c2;align-self:center;">速度（BPM，默认读自 MIDI）：</label>
+      <input type="number" id="bpm" min="20" max="300" step="1" style="width:90px;">
+    </div>
+    <div class="note">提示：一个电机一次只能发一个音，同一轨道重叠的两个音只会保留后一个。</div>
+  </div>
+
+  <div class="card">
+    <h2>③ 生成 G-Code</h2>
+    <button id="genBtn" disabled>生成 G-Code</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card" id="cardOut" style="display:none;">
+    <h2>④ 结果（可手动微调后下载）</h2>
+    <textarea id="out" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="copyBtn" class="ghost">复制</button>
+      <button id="dlBtn">下载 .gcode</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>使用说明</h2>
+    <div class="note">
+      1. 导出后把 <b>.gcode</b> 文件拷到打印机 TF 卡，像打印文件一样选中运行，机器就会"唱歌"。<br>
+      2. <b>轨道 → 电机</b>：MIDI 多轨道时，把旋律轨道分别指定给电机 1/2/3；只有一个旋律轨道就只用电机 1。<br>
+      3. <span class="warn">L / M / N 参数说明</span>：拓竹未公开这部分逻辑，当前按官方样例的音高对应表插值输出（不影响音准和节奏）。实测后如想微调，直接改文本里的 <code>L53</code> 这类数值即可。<br>
+      4. 部署到服务器：把本文件传到 Nginx 静态目录 <code>/usr/share/nginx/html/</code>，访问 <code>https://你的域名:72/midi2gcode.html</code>。<br>
+      5. 转换格式已逆向：音高 = MIDI 音 − 23，时值 B = 秒 × 100（100 tick = 1 秒），头尾固定 M17/M400/M1006 S1 + W/M18。
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 核心逻辑（无 DOM 依赖，可被 node 测试） ============ */
+(function (global) {
+  "use strict";
+
+  function parseMIDI(arrayBuffer) {
+    const dv = new DataView(arrayBuffer);
+    let pos = 0;
+    let globalTempo = 500000; // 微秒/四分音符，默认 120 BPM
+
+    function readVLQ() {
+      let value = 0, b;
+      do {
+        b = dv.getUint8(pos++);
+        value = (value << 7) | (b & 0x7f);
+      } while (b & 0x80);
+      return value;
+    }
+    function readTag() {
+      const t = String.fromCharCode(dv.getUint8(pos), dv.getUint8(pos + 1), dv.getUint8(pos + 2), dv.getUint8(pos + 3));
+      pos += 4;
+      return t;
+    }
+
+    if (readTag() !== "MThd") throw new Error("不是有效的 MIDI 文件（缺少 MThd 头）");
+    const headerLen = dv.getUint32(pos); pos += 4;
+    const format = dv.getUint16(pos);
+    const ntrks = dv.getUint16(pos + 2);
+    const division = dv.getUint16(pos + 4);
+    pos += headerLen;
+
+    const tracks = [];
+    for (let t = 0; t < ntrks; t++) {
+      if (readTag() !== "MTrk") break;
+      const len = dv.getUint32(pos); pos += 4;
+      const trackEnd = pos + len;
+      let tick = 0;
+      let runningStatus = 0;
+      let name = "";
+      const notes = [];
+      const active = new Map();
+
+      while (pos < trackEnd) {
+        tick += readVLQ();
+        let status = dv.getUint8(pos);
+        if (status & 0x80) { runningStatus = status; pos++; }
+        status = runningStatus;
+        if (status === 0) break; // 防御
+        const hi = status & 0xf0;
+
+        if (hi === 0x80) { // Note Off
+          const note = dv.getUint8(pos); const vel = dv.getUint8(pos + 1); pos += 2;
+          if (active.has(note)) {
+            const a = active.get(note);
+            notes.push({ note: note, start: a.start, end: tick, velocity: a.velocity });
+            active.delete(note);
+          }
+        } else if (hi === 0x90) { // Note On
+          const note = dv.getUint8(pos); const vel = dv.getUint8(pos + 1); pos += 2;
+          if (vel > 0) {
+            if (active.has(note)) { // 同音未结束又按下：先收尾
+              const a = active.get(note);
+              notes.push({ note: note, start: a.start, end: tick, velocity: a.velocity });
+            }
+            active.set(note, { start: tick, velocity: vel });
+          } else {
+            if (active.has(note)) {
+              const a = active.get(note);
+              notes.push({ note: note, start: a.start, end: tick, velocity: a.velocity });
+              active.delete(note);
+            }
+          }
+        } else if (hi === 0xa0 || hi === 0xb0 || hi === 0xe0) { pos += 2; }
+        else if (hi === 0xc0 || hi === 0xd0) { pos += 1; }
+        else if (status === 0xff) { // Meta
+          const mtype = dv.getUint8(pos++);
+          const mlen = readVLQ();
+          if (mtype === 0x51 && mlen === 3) {
+            globalTempo = (dv.getUint8(pos) << 16) | (dv.getUint8(pos + 1) << 8) | dv.getUint8(pos + 2);
+          } else if (mtype === 0x03) {
+            name = "";
+            for (let i = 0; i < mlen; i++) name += String.fromCharCode(dv.getUint8(pos + i));
+          }
+          pos += mlen;
+        } else if (hi === 0xf0) { // SysEx
+          const slen = readVLQ();
+          pos += slen;
+        } else { break; }
+      }
+      for (const [note, a] of active) {
+        notes.push({ note: note, start: a.start, end: tick, velocity: a.velocity });
+      }
+      tracks.push({ name: name, notes: notes, tempo: globalTempo });
+    }
+    return { format: format, ntrks: ntrks, division: division, tempo: globalTempo, tracks: tracks };
+  }
+
+  // L/M/N：有音时取官方样例观测值插值（37→53 / 39→62 / 41→57 等）；休止时恒为 0（A=L0 / C=M0 / E=N0），机器才会真正空出该时值
+  function lookupParam(noteVal, axis) {
+    if (axis === "C") return 69;
+    if (axis === "E") {
+      if (noteVal <= 37) return 31;
+      if (noteVal >= 42) return 38;
+      if (noteVal <= 39) return Math.round(31 + (52 - 31) * (noteVal - 37) / 2);
+      return Math.round(52 + (38 - 52) * (noteVal - 39) / 3);
+    }
+    if (noteVal <= 37) return 53;
+    if (noteVal >= 41) return 57;
+    if (noteVal <= 39) return Math.round(53 + (62 - 53) * (noteVal - 37) / 2);
+    return Math.round(62 + (57 - 62) * (noteVal - 39) / 2);
+  }
+
+  // mapping: {A: 轨道下标|null, C: ..., E: ...}
+  function convertToGcode(midi, mapping, options) {
+    options = options || {};
+    const division = midi.division || 480;
+    let tempo = midi.tempo || 500000;
+    if (options.bpm) tempo = Math.round(60000000 / options.bpm);
+    const secPerTick = tempo / 1000000 / division;
+
+    const axes = ["A", "C", "E"].filter(function (a) { return mapping[a] != null; });
+    if (!axes.length) throw new Error("请至少分配一个轨道给电机");
+
+    const events = [];
+    for (const a of axes) {
+      const idx = mapping[a];
+      const tr = midi.tracks[idx];
+      if (!tr) throw new Error("轨道 " + idx + " 不存在");
+      for (const n of tr.notes) {
+        events.push({ t: n.start, type: "on", axis: a, note: n.note });
+        events.push({ t: n.end, type: "off", axis: a, note: n.note });
+      }
+    }
+    if (!events.length) throw new Error("选中的轨道里没有音符");
+
+    events.sort(function (x, y) {
+      if (x.t !== y.t) return x.t - y.t;
+      // 同一时刻：先 off 后 on
+      const xo = x.type === "off" ? 0 : 1, yo = y.type === "off" ? 0 : 1;
+      return xo - yo;
+    });
+
+    const points = [];
+    for (const ev of events) if (points.indexOf(ev.t) < 0) points.push(ev.t);
+    points.sort(function (a, b) { return a - b; });
+
+    const active = {};
+    const segments = [];
+    for (let i = 0; i < points.length; i++) {
+      const t0 = points[i];
+      for (const ev of events) {
+        if (ev.t !== t0) continue;
+        if (ev.type === "off") { if (active[ev.axis] === ev.note) delete active[ev.axis]; }
+        else { active[ev.axis] = ev.note; }
+      }
+      if (i < points.length - 1) {
+        const t1 = points[i + 1];
+        if (t1 > t0) {
+          const b = Math.round((t1 - t0) * secPerTick * 100);
+          segments.push({ b: b, active: { A: active.A, C: active.C, E: active.E } });
+        }
+      }
+    }
+
+    let lastNoteStart = 0;
+    for (const ev of events) if (ev.type === "on" && ev.t > lastNoteStart) lastNoteStart = ev.t;
+    const musicLong = Math.floor(lastNoteStart * secPerTick);
+
+    const lines = [];
+    lines.push(";");
+    lines.push(";music_long: " + musicLong);
+    lines.push("M17");
+    lines.push("M400 S1");
+    lines.push("M1006 S1");
+    lines.push("M1006 L70 M70 N99");
+
+    const paramKey = { A: "L", C: "M", E: "N" };
+    const tickKey = { A: "B", C: "D", E: "F" };
+    for (const seg of segments) {
+      const parts = [];
+      for (const a of axes) {
+        const note = seg.active[a];
+        if (note != null) {
+          const noteVal = note - 23;
+          if (noteVal <= 0) throw new Error("存在低于电机音域的音符（MIDI 音 < 24），请移高八度再试");
+          parts.push(a + noteVal + " " + tickKey[a] + seg.b + " " + paramKey[a] + lookupParam(noteVal, a));
+        } else {
+          // 休止符：必须带上 L/M/N 参数且为 0，机器才会真正空出该时值（否则不会停顿）
+          parts.push(a + "0 " + tickKey[a] + seg.b + " " + paramKey[a] + "0");
+        }
+      }
+      lines.push("M1006 " + parts.join(" "));
+    }
+    lines.push("M1006 W");
+    lines.push("M18");
+    return lines.join("\n") + "\n";
+  }
+
+  global.midi2gcode = { parseMIDI: parseMIDI, convertToGcode: convertToGcode, lookupParam: lookupParam };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+
+<script>
+/* ============ 页面交互 ============ */
+(function () {
+  const $ = function (id) { return document.getElementById(id); };
+  const drop = $("drop"), fileInput = $("file"), errBox = $("err");
+  let midi = null;
+
+  function showErr(msg) { errBox.textContent = msg; }
+  function clearErr() { errBox.textContent = ""; }
+
+  drop.addEventListener("click", function () { fileInput.click(); });
+  drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+  drop.addEventListener("drop", function (e) {
+    e.preventDefault(); drop.classList.remove("over");
+    if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener("change", function () { if (fileInput.files.length) loadFile(fileInput.files[0]); });
+
+  function loadFile(f) {
+    clearErr();
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        midi = midi2gcode.parseMIDI(reader.result);
+        setupUI(f.name);
+      } catch (e) { showErr("解析失败：" + e.message); }
+    };
+    reader.readAsArrayBuffer(f);
+  }
+
+  function setupUI(name) {
+    $("mFile").textContent = name;
+    $("mFormat").textContent = "format " + midi.format;
+    $("mPpq").textContent = midi.division;
+    $("mBpm").textContent = Math.round(60000000 / midi.tempo) + " BPM";
+    // 时长：取所有轨道音符 end 最大值
+    let maxEnd = 0;
+    for (const tr of midi.tracks) for (const n of tr.notes) if (n.end > maxEnd) maxEnd = n.end;
+    const secPerTick = midi.tempo / 1000000 / midi.division;
+    $("mDur").textContent = (maxEnd * secPerTick).toFixed(1) + " 秒";
+    $("meta").style.display = "flex";
+
+    // 轨道表：只列有音符的轨道
+    const tbody = $("trackRows");
+    tbody.innerHTML = "";
+    let noteTrackCount = 0;
+    midi.tracks.forEach(function (tr, idx) {
+      if (!tr.notes.length) return;
+      noteTrackCount++;
+      const trEl = document.createElement("tr");
+      const nameCell = document.createElement("td");
+      nameCell.textContent = (tr.name ? tr.name + " " : "") + "#" + idx;
+      const nCell = document.createElement("td");
+      nCell.textContent = tr.notes.length;
+      const selCell = document.createElement("td");
+      const sel = document.createElement("select");
+      sel.innerHTML = '<option value="">不使用</option>' +
+        '<option value="A">电机 1 (A)</option>' +
+        '<option value="C">电机 2 (C)</option>' +
+        '<option value="E">电机 3 (E)</option>';
+      if (noteTrackCount <= 3) sel.value = ["A", "C", "E"][noteTrackCount - 1];
+      selCell.appendChild(sel);
+      trEl.appendChild(nameCell); trEl.appendChild(nCell); trEl.appendChild(selCell);
+      tbody.appendChild(trEl);
+    });
+    $("cardTracks").style.display = "block";
+    $("genBtn").disabled = false;
+    $("bpm").value = Math.round(60000000 / midi.tempo);
+  }
+
+  $("genBtn").addEventListener("click", function () {
+    clearErr();
+    const mapping = { A: null, C: null, E: null };
+    const used = {};
+    const rows = $("trackRows").querySelectorAll("tr");
+    let assigned = 0;
+    rows.forEach(function (tr) {
+      const sel = tr.querySelector("select");
+      const axis = sel.value;
+      if (!axis) return;
+      // 轨道下标：名称单元格文本里 #N
+      const nameText = tr.cells[0].textContent;
+      const m = nameText.match(/#(\d+)$/);
+      if (!m) return;
+      const idx = parseInt(m[1], 10);
+      if (used[axis]) { showErr("每个电机只能分配一个轨道"); return; }
+      used[axis] = true;
+      mapping[axis] = idx;
+      assigned++;
+    });
+    if (!assigned) { showErr("请先给至少一个轨道分配电机"); return; }
+    try {
+      const bpm = parseInt($("bpm").value, 10);
+      const gcode = midi2gcode.convertToGcode(midi, mapping, isNaN(bpm) ? {} : { bpm: bpm });
+      $("out").value = gcode;
+      $("cardOut").style.display = "block";
+    } catch (e) { showErr("生成失败：" + e.message); }
+  });
+
+  $("copyBtn").addEventListener("click", function () {
+    const txt = $("out").value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { $("copyBtn").textContent = "已复制"; setTimeout(function () { $("copyBtn").textContent = "复制"; }, 1500); });
+    } else {
+      $("out").select(); document.execCommand("copy"); $("copyBtn").textContent = "已复制";
+    }
+  });
+
+  $("dlBtn").addEventListener("click", function () {
+    const txt = $("out").value;
+    const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "midi-song.gcode";
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  });
+})();
+</script>
+</body>
+</html>

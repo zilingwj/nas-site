@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵云工具箱</title>
+    <link rel="stylesheet" href="styles_s.css">
+
+    <!-- 支持 ?短码 跳转：引用 in.js 的 siteMap 逻辑，命中则直接跳转 -->
+    <script src="in.js"></script>
+    <script>
+        (function () {
+            var search = window.location.search;
+            if (search && search.length > 1) {
+                var raw = search.slice(1);                       // 去掉开头的 ?
+                var key = raw.split('&')[0];                      // 取第一个参数
+                if (key.indexOf('=') !== -1) {                    // 兼容 ?k=sky 形式
+                    key = key.split('=')[1];
+                }
+                key = (key || '').trim();
+                // 命中 siteMap 才跳转，未命中则保留原选择页面
+                if (key && typeof siteMap !== 'undefined' && siteMap[key]) {
+                    window.location.replace(siteMap[key]);
+                }
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-gradient"></div>
+
+    <div class="selector">
+        <div class="selector__content">
+            <h1 class="selector__title">灵云工具箱</h1>
+            <p class="selector__subtitle">选择你的系统平台</p>
+
+            <div class="selector__options">
+                <div class="system-card system-card--windows" data-system="windows">
+                    <div class="system-card__glow"></div>
+                    <div class="system-card__icon">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <rect x="4" y="8" width="18" height="18" rx="2" fill="currentColor" opacity="0.9"/>
+                            <rect x="26" y="8" width="18" height="18" rx="2" fill="currentColor" opacity="0.9"/>
+                            <rect x="4" y="30" width="18" height="10" rx="2" fill="currentColor" opacity="0.9"/>
+                            <rect x="26" y="30" width="18" height="10" rx="2" fill="currentColor" opacity="0.9"/>
+                        </svg>
+                    </div>
+                    <h2 class="system-card__title">Windows</h2>
+                    <p class="system-card__desc">桌面端</p>
+                </div>
+
+                <div class="system-card system-card--mac" data-system="mac">
+                    <div class="system-card__glow"></div>
+                    <div class="system-card__icon">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <path d="M32 6c-1 4-4 7-8 7H22c-1 0-2-1-2-2 0-3 2-7 5-9 1 0 4 2 6 4h1z" fill="currentColor" opacity="0.5"/>
+                            <rect x="8" y="14" width="32" height="22" rx="4" fill="currentColor" opacity="0.9"/>
+                            <rect x="16" y="36" width="16" height="4" rx="1" fill="currentColor" opacity="0.4"/>
+                            <circle cx="24" cy="25" r="2" fill="#111118"/>
+                        </svg>
+                    </div>
+                    <h2 class="system-card__title">macOS</h2>
+                    <p class="system-card__desc">桌面端</p>
+                </div>
+
+                <div class="system-card system-card--web" data-system="web">
+                    <div class="system-card__glow"></div>
+                    <div class="system-card__icon">
+                        <svg viewBox="0 0 48 48" fill="none">
+                            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3" fill="none" opacity="0.9"/>
+                            <ellipse cx="24" cy="24" rx="8" ry="18" stroke="currentColor" stroke-width="3" fill="none" opacity="0.9"/>
+                            <line x1="6" y1="24" x2="42" y2="24" stroke="currentColor" stroke-width="3" opacity="0.9"/>
+                            <line x1="24" y1="6" x2="24" y2="14" stroke="currentColor" stroke-width="3" opacity="0.9"/>
+                            <line x1="24" y1="34" x2="24" y2="42" stroke="currentColor" stroke-width="3" opacity="0.9"/>
+                        </svg>
+                    </div>
+                    <h2 class="system-card__title">WEB 版</h2>
+                    <p class="system-card__desc">网页端</p>
+                </div>
+            </div>
+
+            <p class="selector__hint">点击卡片直接进入</p>
+        </div>
+    </div>
+
+    <script src="script_s.js"></script>
+</body>
+</html>

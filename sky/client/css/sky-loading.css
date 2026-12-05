@@ -1,0 +1,491 @@
+/* ============================================================
+   Sky 房间统一加载动画
+   各房间类型通过 .sky-loading[data-kind="..."] 切换配色与中央字形
+   用法见 js/sky-loading.js
+   ============================================================ */
+
+:root {
+  /* 加载动画配色（语义化命名，随房间类型覆盖） */
+  --loading-bg-deep: #03060f;
+  --loading-bg-mid: #081126;
+  --loading-bg-glow: #10214a;
+  --loading-accent: #8fb3ff;
+  --loading-accent-2: #ffd88a;
+  --loading-accent-soft: rgba(143, 179, 255, 0.45);
+  --loading-accent-faint: rgba(143, 179, 255, 0.14);
+  --loading-text: #dfe9ff;
+  --loading-text-dim: rgba(178, 198, 240, 0.55);
+  --loading-title: #ffffff;
+  --loading-bar-track: rgba(143, 179, 255, 0.16);
+  --loading-bar-fill: linear-gradient(90deg, transparent, var(--loading-accent), var(--loading-accent-2), transparent);
+  --loading-fade: 0.65s;
+  --loading-font: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+/* ==================== 房间类型主题 ==================== */
+.sky-loading[data-kind="voice"] {
+  --loading-accent: #a78bfa;
+  --loading-accent-2: #7c4dff;
+  --loading-accent-soft: rgba(167, 139, 250, 0.45);
+  --loading-accent-faint: rgba(167, 139, 250, 0.14);
+  --loading-bar-track: rgba(167, 139, 250, 0.16);
+}
+.sky-loading[data-kind="live"] {
+  --loading-accent: #ff6bab;
+  --loading-accent-2: #ffd36e;
+  --loading-accent-soft: rgba(255, 107, 171, 0.45);
+  --loading-accent-faint: rgba(255, 107, 171, 0.14);
+  --loading-bar-track: rgba(255, 107, 171, 0.16);
+}
+.sky-loading[data-kind="cinema"] {
+  --loading-accent: #4fd1ff;
+  --loading-accent-2: #7c4dff;
+  --loading-accent-soft: rgba(79, 209, 255, 0.45);
+  --loading-accent-faint: rgba(79, 209, 255, 0.14);
+  --loading-bar-track: rgba(79, 209, 255, 0.16);
+}
+.sky-loading[data-kind="room"] {
+  --loading-accent: #ffd36e;
+  --loading-accent-2: #a78bfa;
+  --loading-accent-soft: rgba(255, 211, 110, 0.45);
+  --loading-accent-faint: rgba(255, 211, 110, 0.14);
+  --loading-bar-track: rgba(255, 211, 110, 0.16);
+}
+.sky-loading[data-kind="3d"] {
+  --loading-accent: #4f8bff;
+  --loading-accent-2: #00e5ff;
+  --loading-accent-soft: rgba(79, 139, 255, 0.45);
+  --loading-accent-faint: rgba(79, 139, 255, 0.14);
+  --loading-bar-track: rgba(79, 139, 255, 0.16);
+}
+.sky-loading[data-kind="lobby"] {
+  --loading-accent: #7fd4ff;
+  --loading-accent-2: #b39cff;
+  --loading-accent-soft: rgba(127, 212, 255, 0.45);
+  --loading-accent-faint: rgba(127, 212, 255, 0.14);
+  --loading-bar-track: rgba(127, 212, 255, 0.16);
+}
+
+/* ==================== 遮罩主体 ==================== */
+.sky-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--loading-font);
+  background: radial-gradient(ellipse 90% 70% at 50% 34%, var(--loading-bg-glow) 0%, var(--loading-bg-mid) 52%, var(--loading-bg-deep) 100%);
+  opacity: 1;
+  transition: opacity var(--loading-fade) ease, visibility var(--loading-fade);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sky-loading.sky-ld-out,
+.sky-loading.hide,
+.sky-loading.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ==================== 背景：极光 ==================== */
+.sky-ld-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sky-ld-aurora {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+.sky-ld-aurora--1 {
+  width: 62vmax;
+  height: 62vmax;
+  left: -20vmax;
+  top: -18vmax;
+  background: radial-gradient(circle at 50% 50%, var(--loading-accent) 0%, transparent 68%);
+  animation: skyLdDrift1 26s ease-in-out infinite;
+}
+.sky-ld-aurora--2 {
+  width: 54vmax;
+  height: 54vmax;
+  right: -18vmax;
+  top: 4vmax;
+  background: radial-gradient(circle at 50% 50%, var(--loading-accent-2) 0%, transparent 68%);
+  animation: skyLdDrift2 32s ease-in-out infinite;
+}
+.sky-ld-aurora--3 {
+  width: 68vmax;
+  height: 42vmax;
+  left: 6vmax;
+  bottom: -24vmax;
+  background: radial-gradient(circle at 50% 50%, var(--loading-accent) 0%, transparent 70%);
+  animation: skyLdDrift3 38s ease-in-out infinite;
+}
+
+@keyframes skyLdDrift1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8vmax, 6vmax, 0) scale(1.15); }
+}
+@keyframes skyLdDrift2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.1); }
+  50% { transform: translate3d(-7vmax, 9vmax, 0) scale(0.95); }
+}
+@keyframes skyLdDrift3 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-6vmax, -5vmax, 0) scale(1.12); }
+}
+
+/* ==================== 背景：星点 / 流星 / 浮尘 / 暗角 ==================== */
+.sky-ld-stars,
+.sky-ld-shooting,
+.sky-ld-dust {
+  position: absolute;
+  inset: 0;
+}
+
+.sky-ld-star {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--loading-text);
+  animation: skyLdTwinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes skyLdTwinkle {
+  0%, 100% { opacity: 0.1; transform: scale(0.55); }
+  50% { opacity: 0.95; transform: scale(1.25); }
+}
+
+.sky-ld-dust i {
+  position: absolute;
+  bottom: -6%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--loading-text);
+  opacity: 0;
+  animation: skyLdFloat linear infinite;
+}
+
+@keyframes skyLdFloat {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
+  12% { opacity: 0.75; }
+  85% { opacity: 0.45; }
+  100% { opacity: 0; transform: translate3d(16px, -104vh, 0) scale(1); }
+}
+
+.sky-ld-shoot {
+  position: absolute;
+  width: 130px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--loading-text));
+  opacity: 0;
+  transform: rotate(-32deg);
+  animation: skyLdShoot 4.8s linear infinite;
+}
+
+@keyframes skyLdShoot {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0.35); }
+  8% { opacity: 0.9; }
+  28% { opacity: 0; transform: translate3d(-46vw, 28vw, 0) rotate(-32deg) scaleX(1); }
+  100% { opacity: 0; }
+}
+
+.sky-ld-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* ==================== 中央星盘 ==================== */
+.sky-ld-stage {
+  position: relative;
+  width: 228px;
+  height: 228px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 34px;
+}
+
+.sky-ld-halo {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 76%;
+  height: 76%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--loading-accent-soft) 0%, transparent 68%);
+  filter: blur(6px);
+  animation: skyLdHalo 3.2s ease-in-out infinite;
+}
+
+@keyframes skyLdHalo {
+  0%, 100% { transform: scale(0.9); opacity: 0.55; }
+  50% { transform: scale(1.15); opacity: 0.95; }
+}
+
+.sky-ld-rings {
+  position: absolute;
+  inset: 0;
+}
+
+.sky-ld-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, var(--loading-accent) 70deg, transparent 150deg, transparent 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+  filter: drop-shadow(0 0 6px var(--loading-accent-soft));
+  animation: skyLdSpin 2.4s linear infinite;
+}
+
+.sky-ld-ring--1 { width: 100%; height: 100%; }
+
+.sky-ld-ring--2 {
+  width: 76%;
+  height: 76%;
+  background: conic-gradient(from 130deg, transparent 0deg, var(--loading-accent-2) 60deg, transparent 140deg);
+  animation-duration: 3.4s;
+  animation-direction: reverse;
+}
+
+.sky-ld-ring--3 {
+  width: 52%;
+  height: 52%;
+  background: conic-gradient(from 250deg, transparent 0deg, var(--loading-accent) 46deg, transparent 120deg);
+  animation-duration: 1.8s;
+}
+
+@keyframes skyLdSpin { to { transform: rotate(360deg); } }
+
+.sky-ld-orbit {
+  position: absolute;
+  inset: 8%;
+  animation: skyLdSpin 6.5s linear infinite;
+}
+
+.sky-ld-orbit i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--loading-accent-2);
+  box-shadow: 0 0 12px var(--loading-accent-2);
+}
+
+.sky-ld-orbit i:nth-child(2) {
+  top: auto;
+  bottom: 0;
+  background: var(--loading-accent);
+  box-shadow: 0 0 12px var(--loading-accent);
+}
+
+/* 外圈刻度盘：缓慢反向旋转的星盘 */
+.sky-ld-dial {
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--loading-accent) 0deg 1.1deg, transparent 1.1deg 13deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px), #000 calc(100% - 1px), transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px), #000 calc(100% - 1px), transparent 100%);
+  opacity: 0.4;
+  animation: skyLdSpin 26s linear infinite reverse;
+}
+
+/* 扫光光束 */
+.sky-ld-sweep {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, var(--loading-accent-soft) 38deg, transparent 118deg);
+  filter: blur(16px);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  animation: skyLdSpin 6s linear infinite;
+}
+
+.sky-ld-core {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 70%);
+  border: 1px solid var(--loading-accent-faint);
+  animation: skyLdCore 3.4s ease-in-out infinite;
+}
+
+@keyframes skyLdCore {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 22px var(--loading-accent-faint), inset 0 0 18px var(--loading-accent-faint);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.05);
+    box-shadow: 0 0 46px var(--loading-accent-soft), inset 0 0 24px var(--loading-accent-faint);
+  }
+}
+
+.sky-ld-glyph {
+  font-size: 38px;
+  line-height: 1;
+  filter: drop-shadow(0 0 14px var(--loading-accent));
+  animation: skyLdGlyph 2.6s ease-in-out infinite;
+}
+
+@keyframes skyLdGlyph {
+  0%, 100% { opacity: 0.86; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* ==================== 文案区 ==================== */
+.sky-ld-info {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 20px;
+}
+
+.sky-ld-title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 6px;
+  color: var(--loading-title);
+  text-shadow: 0 0 18px var(--loading-accent-soft);
+  opacity: 0;
+  transform: translateY(8px);
+  animation: skyLdRise 0.8s 0.15s ease forwards;
+}
+
+.sky-ld-status {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: var(--loading-text);
+  opacity: 0;
+  animation: skyLdRise 0.8s 0.3s ease forwards;
+}
+
+@keyframes skyLdRise {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sky-ld-dots {
+  display: inline-flex;
+  margin-left: 5px;
+}
+
+.sky-ld-dots i {
+  width: 4px;
+  height: 4px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--loading-accent);
+  animation: skyLdBounce 1.1s ease-in-out infinite;
+}
+.sky-ld-dots i:nth-child(2) { animation-delay: 0.16s; }
+.sky-ld-dots i:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes skyLdBounce {
+  0%, 100% { transform: translateY(0); opacity: 0.3; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+
+.sky-ld-bar {
+  margin-top: 20px;
+  width: 190px;
+  max-width: 62vw;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--loading-bar-track);
+  overflow: hidden;
+  opacity: 0;
+  animation: skyLdRise 0.8s 0.45s ease forwards;
+}
+
+.sky-ld-bar span {
+  display: block;
+  width: 44%;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--loading-bar-fill);
+  animation: skyLdBar 1.5s ease-in-out infinite;
+}
+
+@keyframes skyLdBar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+.sky-ld-sub {
+  margin-top: 16px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--loading-text-dim);
+  opacity: 0;
+  animation: skyLdRise 0.8s 0.6s ease forwards;
+}
+
+/* ==================== 错误态 ==================== */
+.sky-loading.sky-ld-error .sky-ld-bar { display: none; }
+.sky-loading.sky-ld-error .sky-ld-glyph {
+  animation: none;
+  filter: drop-shadow(0 0 12px rgba(255, 120, 120, 0.85));
+}
+.sky-loading.sky-ld-error .sky-ld-title { color: #ffd6d6; }
+.sky-loading.sky-ld-error .sky-ld-status { color: #ffb4b4; }
+
+/* ==================== 小屏适配 ==================== */
+@media (max-width: 480px) {
+  .sky-ld-stage { width: 184px; height: 184px; margin-bottom: 26px; }
+  .sky-ld-core { width: 76px; height: 76px; }
+  .sky-ld-glyph { font-size: 30px; }
+  .sky-ld-title { font-size: 17px; letter-spacing: 4px; }
+}
+
+/* ==================== 降低动效 ==================== */
+@media (prefers-reduced-motion: reduce) {
+  .sky-loading .sky-ld-aurora,
+  .sky-loading .sky-ld-star,
+  .sky-loading .sky-ld-dust i,
+  .sky-loading .sky-ld-shoot,
+  .sky-loading .sky-ld-halo,
+  .sky-loading .sky-ld-ring,
+  .sky-loading .sky-ld-dial,
+  .sky-loading .sky-ld-sweep,
+  .sky-loading .sky-ld-orbit,
+  .sky-loading .sky-ld-core,
+  .sky-loading .sky-ld-glyph,
+  .sky-loading .sky-ld-dots i,
+  .sky-loading .sky-ld-bar span {
+    animation: none !important;
+  }
+  .sky-loading .sky-ld-title,
+  .sky-loading .sky-ld-status,
+  .sky-loading .sky-ld-bar,
+  .sky-loading .sky-ld-sub {
+    opacity: 1;
+    transform: none;
+  }
+}

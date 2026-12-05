@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能翻译与语音合成</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        
+
+        .header {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent-cyan);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title i {
+            font-size: 1rem;
+        }
+
+        .translate-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .translate-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .text-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title-sub {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title-sub i {
+            color: var(--accent-cyan);
+        }
+
+        .panel-btn {
+            background: transparent;
+            border: 1px solid rgba(0, 102, 204, 0.3);
+            color: var(--text-secondary);
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+        }
+
+        .panel-btn:hover:not(:disabled) {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .panel-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        textarea, .result-box {
+            width: 100%;
+            height: 240px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid #1a3a5c;
+            border-radius: 12px;
+            padding: 18px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            resize: none;
+            outline: none;
+            transition: all 0.3s;
+            font-family: inherit;
+            line-height: 1.6;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 16px rgba(0, 212, 255, 0.1);
+        }
+
+        .result-box {
+            overflow-y: auto;
+            white-space: normal;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        .word-count {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .empty-state, .loading-state, .error-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            text-align: center;
+            min-height: 0;
+        }
+
+        .empty-state i, .error-state i {
+            font-size: 2.5rem;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .loading-state i {
+            font-size: 2rem;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-state {
+            color: #ff5f57;
+        }
+
+        .error-state i {
+            color: #ff5f57;
+        }
+
+        .btn-tts {
+            background: linear-gradient(135deg, #00a8ff 0%, var(--accent-blue) 100%);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(0, 168, 255, 0.3);
+        }
+
+        .btn-tts:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 168, 255, 0.4);
+        }
+
+        .actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            padding: 8px 0;
+            flex-wrap: wrap;
+        }
+
+        .tts-simple {
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .tts-simple .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .tts-simple .form-group.voice-select {
+            flex: 2;
+            min-width: 280px;
+        }
+
+        
+
+        .status {
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid transparent;
+            margin-top: 16px;
+        }
+
+        .status.show {
+            display: flex;
+        }
+
+        .status.info {
+            background: rgba(0, 168, 255, 0.08);
+            color: var(--accent-cyan);
+            border-color: rgba(0, 212, 255, 0.15);
+        }
+
+        .status.success {
+            background: rgba(0, 255, 136, 0.08);
+            color: #00ff88;
+            border-color: rgba(0, 255, 136, 0.15);
+        }
+
+        .status.error {
+            background: rgba(255, 71, 87, 0.08);
+            color: #ff4757;
+            border-color: rgba(255, 71, 87, 0.15);
+        }
+
+        .status.loading::before {
+            content: "";
+            width: 16px;
+            height: 16px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            flex-shrink: 0;
+        }
+
+        .audio-section {
+            display: none;
+        }
+
+        .audio-section.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .audio-player {
+            width: 100%;
+            margin: 16px 0;
+            border-radius: 10px;
+            filter: invert(0.85) hue-rotate(180deg) saturate(1.5);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .footer {
+            position: relative;
+            z-index: 10;
+            border-top: 1px solid rgba(0, 102, 204, 0.1);
+            padding: 24px 0;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .footer a {
+            color: var(--accent-cyan);
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 16px 20px;
+            }
+
+            .header-desc {
+                display: none;
+            }
+
+            .container {
+                padding: 20px 16px;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            textarea, .result-box {
+                height: 200px;
+            }
+
+            .tts-simple {
+                flex-direction: column;
+            }
+
+            .tts-simple .form-group,
+            .tts-simple .form-group.voice-select {
+                min-width: 100%;
+            }
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .result-actions .btn {
+            padding: 10px 20px;
+            font-size: 0.85rem;
+        }
+
+        .log-container {
+            background: rgba(0, 0, 0, 0.25);
+            color: var(--text-secondary);
+            padding: 16px;
+            border-radius: 10px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8rem;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #1a3a5c;
+        }
+
+        .log-time {
+            color: #4a6a8a;
+        }
+
+        .log-send {
+            color: #00ff88;
+        }
+
+        .log-receive {
+            color: var(--accent-cyan);
+        }
+
+        .log-error {
+            color: #ff4757;
+        }
+
+        .token-display {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid #1a3a5c;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-family: 'Consolas', monospace;
+            word-break: break-all;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .token-display.show {
+            display: block;
+        }
+
+        .token-display label {
+            color: var(--accent-cyan);
+            font-size: 0.75rem;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        #successResult {
+            height: 100%;
+        }
+
+        #translatedText {
+            margin: 0;
+            padding: 0;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+    <div class="scan-line"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🌐 智能翻译与语音合成</h1>
+            <p>实时翻译 · 智能朗读</p>
+        </div>
+        <div class="panel">
+            <div class="panel-title">
+                <i class="fas fa-language"></i> 在线翻译
+            </div>
+            <div class="translate-grid">
+                <div class="text-panel">
+                    <div class="panel-header">
+                        <div class="panel-title-sub">
+                            <i class="fas fa-pen"></i>原文
+                        </div>
+                    </div>
+                    <textarea id="sourceText" placeholder="请输入需要翻译的文本..."></textarea>
+                    <div class="word-count">
+                        <span id="sourceWordCount">字数：0</span>
+                        <span>自动检测语言</span>
+                    </div>
+                </div>
+
+                <div class="text-panel">
+                    <div class="panel-header">
+                        <div class="panel-title-sub">
+                            <i class="fas fa-comment-alt"></i>译文
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            <button id="speakResultBtn" class="panel-btn" disabled onclick="speakTranslatedText()" style="display: none;">
+                                <i class="fas fa-play"></i> 朗读
+                            </button>
+                            <button id="copyResultBtn" class="panel-btn" disabled style="display: none;">
+                                <i class="fas fa-copy"></i> 复制
+                            </button>
+                        </div>
+                    </div>
+                    <div class="result-box" id="resultContainer">
+                        <div id="emptyResult" class="empty-state">
+                            <i class="fas fa-file-alt"></i>
+                            <p>翻译结果将显示在这里</p>
+                        </div>
+                        <div id="loadingResult" class="loading-state hidden">
+                            <i class="fas fa-spinner"></i>
+                            <p>正在翻译，请稍候...</p>
+                        </div>
+                        <div id="errorResult" class="error-state hidden">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <p id="errorMsg">翻译失败，请重试</p>
+                        </div>
+                        <div id="successResult" class="hidden">
+                            <div id="translatedText"></div>
+                        </div>
+                    </div>
+                    <div class="word-count">
+                        <span id="resultWordCount">字数：0</span>
+                        <span id="languageInfo">自动检测 → 中文</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">
+                <i class="fas fa-microphone-alt"></i> 语音合成
+            </div>
+            <div class="tts-simple">
+                <div class="form-group voice-select">
+                    <label>发音人</label>
+                    <select id="voice">
+                        <optgroup label="通用场景">
+                            <option value="xiaoyun">小云 (标准女声)</option>
+                            <option value="xiaogang">小刚 (标准男声)</option>
+                            <option value="ruoxi">若兮 (温柔女声)</option>
+                            <option value="siqi">思琪 (温柔女声)</option>
+                            <option value="sijia">思佳 (标准女声)</option>
+                            <option value="sicheng">思诚 (标准男声)</option>
+                            <option value="aiqi">艾琪 (温柔女声)</option>
+                            <option value="aijia">艾佳 (标准女声)</option>
+                            <option value="aicheng">艾诚 (标准男声)</option>
+                            <option value="aida">艾达 (标准男声)</option>
+                        </optgroup>
+                        <optgroup label="多情感声音">
+                            <option value="zhifeng_emo">知锋_多情感 (男声)</option>
+                            <option value="zhibing_emo">知冰_多情感 (男声)</option>
+                            <option value="zhimiao_emo" selected>知妙_多情感 (女声, 16种情感)</option>
+                            <option value="zhimi_emo">知米_多情感 (女声)</option>
+                            <option value="zhiyan_emo">知燕_多情感 (女声)</option>
+                            <option value="zhibei_emo">知贝_多情感 (童声)</option>
+                            <option value="zhitian_emo">知甜_多情感 (女声)</option>
+                        </optgroup>
+                        <optgroup label="英文场景">
+                            <option value="harry">Harry (英音男声)</option>
+                            <option value="abby">Abby (美音女声)</option>
+                            <option value="andy">Andy (美音男声)</option>
+                            <option value="eric">Eric (英音男声)</option>
+                            <option value="emily">Emily (英音女声)</option>
+                            <option value="luna">Luna (英音女声)</option>
+                            <option value="luca">Luca (英音男声)</option>
+                        </optgroup>
+                        <optgroup label="方言场景">
+                            <option value="shanshan">姗姗 (粤语女声)</option>
+                            <option value="chuangirl">小玥 (四川话女声)</option>
+                            <option value="qingqing">青青 (中国台湾话女声)</option>
+                            <option value="cuijie">翠姐 (东北话女声)</option>
+                            <option value="xiaoze">小泽 (湖南重口音男声)</option>
+                            <option value="jiajia">佳佳 (粤语女声)</option>
+                            <option value="taozi">桃子 (粤语女声)</option>
+                            <option value="dahu">大虎 (东北话男声)</option>
+                        </optgroup>
+                        <optgroup label="童声场景">
+                            <option value="sitong">思彤 (儿童音)</option>
+                            <option value="xiaobei">小北 (萝莉女声)</option>
+                            <option value="aitong">艾彤 (儿童音)</option>
+                            <option value="aiwei">艾薇 (萝莉女声)</option>
+                            <option value="aibao">艾宝 (萝莉女声)</option>
+                        </optgroup>
+                        <optgroup label="多语种场景">
+                            <option value="tomoka">智香 (日语女声)</option>
+                            <option value="tomoya">智也 (日语男声)</option>
+                            <option value="indah">Indah (印尼语女声)</option>
+                            <option value="farah">Farah (马来语女声)</option>
+                            <option value="tala">Tala (菲律宾语女声)</option>
+                            <option value="tien">Tien (越南语女声)</option>
+                            <option value="Kyong">Kyong (韩语女声)</option>
+                            <option value="masha">masha (俄语女声)</option>
+                            <option value="camila">camila (西班牙语女声)</option>
+                            <option value="perla">perla (意大利语女声)</option>
+                            <option value="clara">clara (法语女声)</option>
+                            <option value="hanna">hanna (德语女声)</option>
+                            <option value="waan">waan (泰语女声)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <button class="btn btn-tts" id="synthesizeBtn" onclick="startSynthesis()" style="margin-bottom: 2px;">
+                    <i class="fas fa-play"></i> 合成语音
+                </button>
+            </div>
+            <div class="status info" id="status"></div>
+        </div>
+
+        <div class="panel audio-section" id="audioSection">
+            <div class="panel-title">
+                <i class="fas fa-music"></i> 播放结果
+            </div>
+            <audio class="audio-player" id="audioPlayer" controls>
+        </div>
+
+        <div style="display:none">
+            <input type="text" id="accessKeyId" value="">
+            <input type="password" id="accessKeySecret" value="">
+            <input type="text" id="appKeyAk" value="24QxDYbrWJECBHT4">
+            <select id="format"><option value="wav" selected>WAV</option></select>
+            <select id="sampleRate"><option value="16000" selected>16000</option></select>
+            <input type="range" id="volume" value="50">
+            <input type="range" id="speechRate" value="0">
+            <input type="range" id="pitchRate" value="0">
+        </div>
+
+        <div class="panel" style="display:none" id="logPanel">
+            <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;">
+                <span><i class="fas fa-terminal"></i> 通信日志</span>
+                <button class="btn btn-secondary" onclick="clearLog()">
+                    <i class="fas fa-eraser"></i> 清空
+                </button>
+            </div>
+            <div class="log-container" id="logContainer"></div>
+        </div>
+
+        <div class="footer">
+            <p>智能翻译与语音合成 © 2025 | 翻译API：<a href="https://api.suyanw.cn/api/fanyi2.php" target="_blank">suyanw.cn</a> | 语音合成：阿里云</p>
+        </div>
+    </div>
+
+    <script>
+        const particles = document.getElementById('particles');
+        for (let i = 0; i < 20; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDelay = Math.random() * 10 + 's';
+            p.style.animationDuration = (8 + Math.random() * 6) + 's';
+            particles.appendChild(p);
+        }
+
+        const TRANSLATE_API = 'https://api.suyanw.cn/api/fanyi2.php';
+        let debounceTimer = null;
+
+        const sourceText = document.getElementById('sourceText');
+        const sourceWordCount = document.getElementById('sourceWordCount');
+        const emptyResult = document.getElementById('emptyResult');
+        const loadingResult = document.getElementById('loadingResult');
+        const errorResult = document.getElementById('errorResult');
+        const successResult = document.getElementById('successResult');
+        const errorMsg = document.getElementById('errorMsg');
+        const translatedText = document.getElementById('translatedText');
+        const copyResultBtn = document.getElementById('copyResultBtn');
+        const speakResultBtn = document.getElementById('speakResultBtn');
+        const resultWordCount = document.getElementById('resultWordCount');
+
+        sourceText.addEventListener('input', () => {
+            const len = sourceText.value.trim().length;
+            sourceWordCount.textContent = `字数：${len}`;
+            if (len === 0) { resetResult(); return; }
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(triggerTranslation, 1000);
+        });
+
+        copyResultBtn.addEventListener('click', () => {
+            const text = translatedText.textContent.trim();
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(() => {
+                const ori = copyResultBtn.innerHTML;
+                copyResultBtn.innerHTML = '<i class="fas fa-check"></i> 已复制';
+                setTimeout(() => copyResultBtn.innerHTML = ori, 1500);
+            });
+        });
+
+        function triggerTranslation() {
+            const text = sourceText.value.trim();
+            if (!text) { resetResult(); return; }
+
+            showResult('loading');
+            fetch(`${TRANSLATE_API}?msg=${encodeURIComponent(text)}`)
+                .then(r => { if (!r.ok) throw new Error('请求失败'); return r.text(); })
+                .then(result => {
+                    if (!result.trim()) throw new Error('无翻译结果');
+                    const cleaned = cleanTranslateResult(result);
+                    translatedText.textContent = cleaned;
+                    resultWordCount.textContent = `字数：${cleaned.length}`;
+                    showResult('success');
+                })
+                .catch(err => {
+                    errorMsg.textContent = `翻译失败：${err.message}`;
+                    showResult('error');
+                });
+        }
+
+        function cleanTranslateResult(raw) {
+          if (!raw) return '';
+          let text = raw;
+          try { text = JSON.parse(text); } catch (e) {}
+          text = text.replace(/\\n/g, '\n');
+          const tag = "结果：";
+          const idx = text.indexOf(tag);
+          if (idx !== -1) {
+            text = text.slice(idx + tag.length);
+          }
+          text = text.replace(/^\s+/, '');
+          return text;
+        }
+
+        function showResult(state) {
+            emptyResult.classList.add('hidden');
+            loadingResult.classList.add('hidden');
+            errorResult.classList.add('hidden');
+            successResult.classList.add('hidden');
+
+            const ok = state === 'success';
+            copyResultBtn.disabled = !ok;
+            speakResultBtn.disabled = !ok;
+
+            if (state === 'empty') emptyResult.classList.remove('hidden');
+            else if (state === 'loading') loadingResult.classList.remove('hidden');
+            else if (state === 'error') errorResult.classList.remove('hidden');
+            else if (state === 'success') successResult.classList.remove('hidden');
+        }
+
+        function resetResult() {
+            showResult('empty');
+            resultWordCount.textContent = '字数：0';
+            translatedText.textContent = '';
+        }
+
+        function speakTranslatedText() {
+            const text = translatedText.textContent.trim();
+            if (!text) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'zh-CN';
+                const voices = window.speechSynthesis.getVoices();
+                const zh = voices.find(v => v.lang.includes('zh'));
+                if (zh) u.voice = zh;
+                window.speechSynthesis.speak(u);
+            }
+        }
+
+        let currentToken = null;
+        let currentAppKey = null;
+        let audioQueue = [];
+        let currentAudioIndex = 0;
+        let isPlayingQueue = false;
+
+        const els = {
+            accessKeyId: document.getElementById('accessKeyId'),
+            accessKeySecret: document.getElementById('accessKeySecret'),
+            appKeyAk: document.getElementById('appKeyAk'),
+            voice: document.getElementById('voice'),
+            format: document.getElementById('format'),
+            sampleRate: document.getElementById('sampleRate'),
+            volume: document.getElementById('volume'),
+            speechRate: document.getElementById('speechRate'),
+            pitchRate: document.getElementById('pitchRate'),
+            synthesizeBtn: document.getElementById('synthesizeBtn'),
+            status: document.getElementById('status'),
+            audioSection: document.getElementById('audioSection'),
+            audioPlayer: document.getElementById('audioPlayer'),
+            logContainer: document.getElementById('logContainer')
+        };
+
+        function log(type, message, data) {
+            const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            const timeSpan = `<span class="log-time">[${time}]</span>`;
+            let cls = '', pre = '';
+            switch(type) {
+                case 'send': cls = 'log-send'; pre = '→'; break;
+                case 'receive': cls = 'log-receive'; pre = '←'; break;
+                case 'error': cls = 'log-error'; pre = '✕'; break;
+                default: pre = '·';
+            }
+            const content = data ? `${message}\n${JSON.stringify(data, null, 2)}` : message;
+            els.logContainer.innerHTML += `${timeSpan} <span class="${cls}">${pre}</span> ${content}\n`;
+            els.logContainer.scrollTop = els.logContainer.scrollHeight;
+        }
+
+        function clearLog() { els.logContainer.innerHTML = ''; }
+
+        function showStatus(msg, type = 'info', loading = false) {
+            els.status.className = 'status show ' + type + (loading ? ' loading' : '');
+            els.status.textContent = msg;
+        }
+
+        function hideStatus() { els.status.className = 'status'; }
+
+        function hmacSha1(key, message) {
+            return CryptoJS.HmacSHA1(message, key).toString(CryptoJS.enc.Base64);
+        }
+
+        function percentEncode(str) {
+            return encodeURIComponent(str)
+                .replace(/\+/g, '%20')
+                .replace(/\*/g, '%2A')
+                .replace(/%7E/g, '~');
+        }
+
+        function encodeRFC3986(str) {
+            return encodeURIComponent(str)
+                .replace(/!/g, '%21')
+                .replace(/'/g, '%27')
+                .replace(/\(/g, '%28')
+                .replace(/\)/g, '%29')
+                .replace(/\*/g, '%2A');
+        }
+
+        async function getTokenFromAk() {
+            const akId = els.accessKeyId.value.trim();
+            const akSecret = els.accessKeySecret.value.trim();
+            const appKey = els.appKeyAk.value.trim();
+            if (!akId || !akSecret || !appKey) {
+                showStatus('认证配置错误', 'error');
+                return;
+            }
+
+            try {
+                const params = {
+                    Action: 'CreateToken',
+                    Version: '2019-02-28',
+                    Format: 'JSON',
+                    AccessKeyId: akId,
+                    SignatureMethod: 'HMAC-SHA1',
+                    Timestamp: new Date().toISOString().replace(/\.\d{3}Z/, 'Z'),
+                    SignatureVersion: '1.0',
+                    SignatureNonce: Math.random().toString(36).substring(2, 15),
+                    RegionId: 'cn-shanghai'
+                };
+
+                const sortedKeys = Object.keys(params).sort();
+                const canonicalQueryString = sortedKeys.map(k => 
+                    percentEncode(k) + '=' + percentEncode(params[k])
+                ).join('&');
+
+                const stringToSign = 'GET&' + percentEncode('/') + '&' + percentEncode(canonicalQueryString);
+                const signature = hmacSha1(akSecret + '&', stringToSign);
+
+                const url = 'https://nls-meta.cn-shanghai.aliyuncs.com/?' + 
+                    canonicalQueryString + '&Signature=' + percentEncode(signature);
+
+                const response = await fetch(url, { method: 'GET' });
+                const result = await response.json();
+
+                if (result.Token) {
+                    currentToken = result.Token.Id;
+                    currentAppKey = appKey;
+                    showStatus('服务就绪', 'success');
+                } else if (result.Code) {
+                    throw new Error(`${result.Code}: ${result.Message}`);
+                } else {
+                    throw new Error('响应格式异常');
+                }
+            } catch (err) {
+                showStatus('Token获取失败: ' + err.message, 'error');
+            }
+        }
+
+        function buildTtsUrl(appkey, token, text, format, sampleRate, voice, volume, speechRate, pitchRate) {
+            let url = 'https://nls-gateway.cn-shanghai.aliyuncs.com/stream/v1/tts?';
+            url += 'appkey=' + encodeRFC3986(appkey) + '&';
+            url += 'token=' + encodeRFC3986(token) + '&';
+            url += 'text=' + encodeRFC3986(text) + '&';
+            url += 'format=' + encodeRFC3986(format) + '&';
+            url += 'sample_rate=' + encodeRFC3986(String(sampleRate)) + '&';
+            url += 'voice=' + encodeRFC3986(voice) + '&';
+            url += 'volume=' + volume + '&';
+            url += 'speech_rate=' + speechRate + '&';
+            url += 'pitch_rate=' + pitchRate;
+            return url;
+        }
+
+        function splitLongText(text, maxLength = 280) {
+            const segments = [];
+            let index = 0;
+            while (index < text.length) {
+                let end = Math.min(index + maxLength, text.length);
+                if (end < text.length) {
+                    const sub = text.slice(index, end);
+                    const lastPunc = Math.max(
+                        sub.lastIndexOf('。'), sub.lastIndexOf('！'), 
+                        sub.lastIndexOf('？'), sub.lastIndexOf('；'), 
+                        sub.lastIndexOf('\n')
+                    );
+                    if (lastPunc > 0) end = index + lastPunc + 1;
+                }
+                segments.push(text.slice(index, end).trim());
+                index = end;
+            }
+            return segments;
+        }
+
+        function playAudioQueue() {
+            if (currentAudioIndex >= audioQueue.length) {
+                showStatus('播放完成', 'success');
+                isPlayingQueue = false;
+                return;
+            }
+            isPlayingQueue = true;
+            showStatus(`播放中 ${currentAudioIndex+1}/${audioQueue.length}`, 'info', true);
+            els.audioPlayer.src = audioQueue[currentAudioIndex];
+            els.audioPlayer.load();
+            els.audioPlayer.play().catch(()=>{});
+
+            els.audioPlayer.onended = () => {
+                currentAudioIndex++;
+                playAudioQueue();
+            };
+        }
+
+        async function startSynthesis() {
+            audioQueue = [];
+            currentAudioIndex = 0;
+            isPlayingQueue = false;
+
+            if (!currentToken || !currentAppKey) {
+                showStatus('服务未就绪，请刷新页面', 'error');
+                return;
+            }
+
+            let text = translatedText.textContent.trim();
+            if (!text) text = sourceText.value.trim();
+            if (!text) {
+                showStatus('请输入或翻译文本', 'error');
+                return;
+            }
+
+            const segments = splitLongText(text, 280);
+            showStatus(`准备合成 ${segments.length} 段音频...`, 'info', true);
+            els.synthesizeBtn.disabled = true;
+
+            try {
+                const format = els.format.value;
+                const sampleRate = parseInt(els.sampleRate.value);
+                const voice = els.voice.value;
+                const volume = parseInt(els.volume.value);
+                const speechRate = parseInt(els.speechRate.value);
+                const pitchRate = parseInt(els.pitchRate.value);
+
+                for (let i = 0; i < segments.length; i++) {
+                    const url = buildTtsUrl(currentAppKey, currentToken, segments[i], 
+                        format, sampleRate, voice, volume, speechRate, pitchRate);
+                    audioQueue.push(url);
+                }
+
+                els.audioSection.classList.add('show');
+                showStatus(`共 ${audioQueue.length} 段，开始播放`, 'success');
+                playAudioQueue();
+            } catch (err) {
+                showStatus('合成失败：' + err.message, 'error');
+            } finally {
+                els.synthesizeBtn.disabled = false;
+            }
+        }
+
+        window.addEventListener('load', () => {
+            getTokenFromAk();
+        });
+    </script>
+</body>
+</html>

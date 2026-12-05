@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN" id="vr-html">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sky Voice · 语音房间</title>
+  <link id="themeCss" rel="stylesheet" href="/sky/css/themes/theme-game.css">
+  <link rel="stylesheet" href="/sky/css/room-common.css?v=20260916a">
+  <link rel="stylesheet" href="/sky/css/room-friends.css?v=20260731">
+  <link rel="stylesheet" href="/sky/css/preferences.css?v=20260730b">
+  <link rel="stylesheet" href="/sky/css/room-bgm.css?v=20260802">
+  <link rel="stylesheet" href="/sky/css/candle-rain.css?v=20260829b">
+  <link rel="stylesheet" href="/sky/css/sky-loading.css?v=20260912e">
+  <link rel="stylesheet" href="/sky/css/voice-room.css?v=20260913b">
+</head>
+<body id="vr-page">
+
+  <!-- 进房加载动画（共享模块，尽早铺满全屏遮住房间初始化） -->
+  <script src="/sky/js/sky-loading.js?v=20260912d" data-kind="voice" data-title="语音厅" data-status="正在进入语音厅" data-glyph="🎙" data-sub="Sky Voice · 语音厅"></script>
+
+  <div class="stars-bg" id="starsBg"></div>
+
+  <!-- ==================== 顶部信息栏 ==================== -->
+  <div class="vr-topbar">
+    <div class="vr-title-wrap">
+      <span class="vr-room-title" id="roomTitle">✨ 语音房间</span>
+      <button class="vr-info-btn" id="roomInfoBtn" onclick="RoomInfo.open()" title="房间信息">ℹ️</button>
+    </div>
+    <div class="vr-meta">
+      <div id="voiceModeBadge" class="voice-mode-badge is-p2p" title="当前语音通道：P2P 浏览器直连"><i class="vmb-dot"></i><span class="vmb-text">P2P 直连</span></div>
+      <div id="turnServerStatus" class="status-badge turn-badge is-checking" title="TURN 服务器: lydn.qzz.io:3478（点击重新检测）" onclick="checkTURNInBackground(true)"><i class="sb-dot"></i><span class="sb-label">检测中</span></div>
+      <div class="online-count"><span id="peerCount">1</span>/<span id="maxPeerCount">6</span>人</div>
+    </div>
+  </div>
+
+  <!-- ==================== 实时字幕横幅 ==================== -->
+  <div class="subtitle-banner" id="subtitleBanner">
+    <span class="banner-label">📝 实时字幕</span>
+    <span class="banner-speaker" id="subtitleBannerSpeaker"></span>
+    <span class="banner-text" id="subtitleBannerText"></span>
+  </div>
+
+  <!-- ==================== 麦位网格 ==================== -->
+  <div class="vr-seats" id="seatsContainer"></div>
+
+  <!-- ==================== 正在播放（纯音频，无视频画面） ==================== -->
+  <div class="vr-player" id="vrPlayer">
+    <button class="vr-player-btn" id="vrPlayerToggle" title="播放/暂停">⏸</button>
+    <div class="vr-player-info">
+      <div id="vrPlayerTitle">未在播放</div>
+      <div class="vr-player-sub" id="vrPlayerSub"></div>
+      <div class="vr-player-bar"><i id="vrPlayerBar"></i></div>
+    </div>
+    <button class="vr-player-btn" id="vrPlayerNext" title="下一首">⏭</button>
+    <button class="vr-player-btn" id="vrPlayerStop" title="停止">✕</button>
+  </div>
+
+  <!-- ==================== 底部控制栏 ==================== -->
+  <div class="vr-bottombar">
+    <button class="vr-ctrl" id="vrChatBtn" onclick="toggleChatPanel()">
+      <span class="sky-icon" data-icon="effectMessage" data-icon-size="22"></span>
+      <span>聊天</span>
+      <i class="vr-unread-dot" id="vrChatUnread"></i>
+    </button>
+    <button class="vr-ctrl" id="vrMicBtn" onclick="toggleMute()">
+      <span class="sky-icon" data-icon="mic" data-icon-size="22"></span>
+      <span id="vrMicLabel">麦克风</span>
+    </button>
+    <button class="vr-ctrl" onclick="toggleAudioPopup()">
+      <span class="sky-icon" data-icon="audioControl" data-icon-size="22"></span>
+      <span>声音</span>
+    </button>
+    <button class="vr-ctrl" onclick="toggleGiftPanel()">
+      <span class="sky-icon" data-icon="gift" data-icon-size="22"></span>
+      <span>礼物</span>
+    </button>
+    <button class="vr-ctrl" id="friendPanelBtn" onclick="toggleFriendsPanel()">
+      <span class="sky-icon" data-icon="friends" data-icon-size="22"></span>
+      <span>好友</span>
+    </button>
+    <button class="vr-ctrl" onclick="openMoreSheet()">
+      <span class="sky-icon" data-icon="entertainment" data-icon-size="22"></span>
+      <span>更多</span>
+    </button>
+    <button class="vr-ctrl leave" onclick="leaveRoom()">
+      <span class="sky-icon" data-icon="door" data-icon-size="22"></span>
+      <span>退出</span>
+    </button>
+  </div>
+
+  <!-- ==================== 聊天抽屉 ==================== -->
+  <div class="vr-sheet" id="vrChatSheet">
+    <div class="vr-sheet-backdrop" onclick="toggleChatPanel()"></div>
+    <div class="vr-sheet-body">
+      <div class="vr-sheet-handle"></div>
+      <div class="vr-sheet-head">
+        <span class="vr-sheet-title">💬 房间聊天</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="vr-plain-btn" onclick="showChatHistoryModal()">历史</button>
+          <button class="vr-sheet-close" onclick="toggleChatPanel()">✕</button>
+        </div>
+      </div>
+
+      <div class="chat-messages-wrapper" id="chatMessagesWrapper">
+        <div class="chat-messages" id="chatMessages"></div>
+      </div>
+
+      <div class="chat-toolbar">
+        <button type="button" class="toolbar-btn" title="表情" onclick="toggleEmojiPicker()"><span class="sky-icon" data-icon="emoji" data-icon-size="18"></span></button>
+        <button type="button" class="toolbar-btn" title="礼物" onclick="toggleGiftPanel()"><span class="sky-icon" data-icon="gift" data-icon-size="18"></span></button>
+        <button type="button" class="toolbar-btn" title="好友" onclick="toggleFriendsPanel()"><span class="sky-icon" data-icon="friends" data-icon-size="18"></span></button>
+        <button type="button" class="toolbar-btn" title="发送图片" onclick="openChatImagePicker()"><span class="sky-icon" data-icon="image" data-icon-size="18"></span></button>
+        <button type="button" class="toolbar-btn" title="历史记录" onclick="showChatHistoryModal()"><span class="sky-icon" data-icon="history" data-icon-size="18"></span></button>
+      </div>
+
+      <div class="chat-input-wrapper">
+        <div class="chat-input-row">
+          <input type="text" class="sky-input" id="chatInput" placeholder="发送消息..." maxlength="200" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" onkeypress="if(event.key==='Enter')sendChat()">
+          <button class="sky-btn" onclick="sendChat()">发送</button>
+        </div>
+        <div id="emojiPicker" class="emoji-picker-panel"></div>
+        <input type="file" id="chatImageInput" accept="image/*" style="display:none" onchange="handleChatImageSelect(event)">
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 声音控制抽屉（麦克风 / 变声） ==================== -->
+  <div class="vr-sheet" id="vrAudioSheet">
+    <div class="vr-sheet-backdrop" onclick="toggleAudioPopup()"></div>
+    <div class="vr-sheet-body" style="height:auto;max-height:76vh;">
+      <div class="vr-sheet-handle"></div>
+      <div class="vr-sheet-head">
+        <span class="vr-sheet-title">🎚️ 声音控制</span>
+        <button class="vr-sheet-close" onclick="toggleAudioPopup()">✕</button>
+      </div>
+      <div class="vr-sheet-content">
+        <div class="vr-list-item" id="vrAudioMuteItem" onclick="toggleMute()">
+          <span class="sky-icon" data-icon="mic" data-icon-size="18"></span>
+          <span id="vrAudioMuteLabel">静音</span>
+        </div>
+        <div class="vr-group-title">选择麦克风</div>
+        <div id="vrMicList"></div>
+        <div class="vr-group-title">语音变声</div>
+        <div id="vrEffectList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 更多 / 娱乐抽屉 ==================== -->
+  <div class="vr-sheet" id="vrMoreSheet">
+    <div class="vr-sheet-backdrop" onclick="closeMoreSheet()"></div>
+    <div class="vr-sheet-body">
+      <div class="vr-sheet-handle"></div>
+      <div class="vr-sheet-head">
+        <span class="vr-sheet-title">🎉 更多功能</span>
+        <button class="vr-sheet-close" onclick="closeMoreSheet()">✕</button>
+      </div>
+      <div class="vr-sheet-content">
+        <div class="vr-group-title">音频</div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); RoomBgm.togglePanel();">
+          <span class="sky-icon" data-icon="music" data-icon-size="18"></span><span>背景音乐</span>
+          <span class="vr-item-sub" id="vrBgmState">房主未开启</span>
+        </div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); VrMedia.openOrderPanel();">
+          <span class="sky-icon" data-icon="musicNote" data-icon-size="18"></span><span>点歌</span>
+          <span class="vr-item-sub" id="vrQueueCount">队列 0</span>
+        </div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); VrMedia.shareLocalMusic();">
+          <span class="sky-icon" data-icon="music" data-icon-size="18"></span><span>播放本地音乐</span>
+        </div>
+
+        <div class="vr-group-title">互动</div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); if(window.CandleRain) CandleRain.openCreate();">
+          <span class="sky-icon" data-icon="fire" data-icon-size="18"></span><span>烛火雨</span>
+        </div>
+
+        <div class="vr-group-title">房间</div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); RoomInfo.open();">
+          <span class="sky-icon" data-icon="clipboard" data-icon-size="18"></span><span>房间信息 / 房间基金</span>
+        </div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); renewRoom();">
+          <span class="sky-icon" data-icon="clock" data-icon-size="18"></span><span>房间续费</span>
+        </div>
+        <div class="vr-list-item" id="vrManageEntry" style="display:none" onclick="closeMoreSheet(); openRoomManage();">
+          <span class="sky-icon" data-icon="settings" data-icon-size="18"></span><span>房间管理</span>
+        </div>
+
+        <div class="vr-group-title">设置</div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); togglePreferencesModal();">
+          <span class="sky-icon" data-icon="settings" data-icon-size="18"></span><span>偏好设置</span>
+        </div>
+        <div class="vr-list-item" onclick="closeMoreSheet(); if(window.toggleTheme) toggleTheme();">
+          <span class="sky-icon" data-icon="sparkle" data-icon-size="18"></span><span>切换主题</span>
+        </div>
+        <div class="vr-list-item danger" onclick="leaveRoom();">
+          <span class="sky-icon" data-icon="door" data-icon-size="18"></span><span>离开房间</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 用户操作抽屉 ==================== -->
+  <div class="vr-sheet" id="vrUserSheet">
+    <div class="vr-sheet-backdrop" onclick="closeUserSheet()"></div>
+    <div class="vr-sheet-body" style="height:auto;max-height:80vh;">
+      <div class="vr-sheet-handle"></div>
+      <div class="vr-sheet-head">
+        <span class="vr-sheet-title" id="vrUserSheetTitle">用户</span>
+        <button class="vr-sheet-close" onclick="closeUserSheet()">✕</button>
+      </div>
+      <div class="vr-sheet-content" id="vrUserSheetBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 房间管理 / 黑名单 ==================== -->
+  <div class="vr-sheet" id="vrManageSheet">
+    <div class="vr-sheet-backdrop" onclick="closeRoomManage()"></div>
+    <div class="vr-sheet-body">
+      <div class="vr-sheet-handle"></div>
+      <div class="vr-sheet-head">
+        <span class="vr-sheet-title">⚙️ 房间管理</span>
+        <button class="vr-sheet-close" onclick="closeRoomManage()">✕</button>
+      </div>
+      <div class="vr-sheet-content" id="vrManageBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 点歌抽屉（纯音频） ==================== -->
+  <div class="vr-sheet" id="vrOrderSheet">
+    <div class="vr-sheet-backdrop" onclick="VrMedia.closeOrderPanel()"></div>
+    <div class="vr-sheet-body">
+      <div class="vr-sheet-handle"></div>
+      <div class="vr-sheet-head">
+        <span class="vr-sheet-title">🎵 点歌（仅音频播放）</span>
+        <button class="vr-sheet-close" onclick="VrMedia.closeOrderPanel()">✕</button>
+      </div>
+      <div class="vr-sheet-content">
+        <div class="chat-input-row" style="margin-bottom:10px;">
+          <input type="text" class="sky-input" id="vrSearchInput" placeholder="输入歌曲名搜索..." autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" onkeypress="if(event.key==='Enter')VrMedia.doSearch()">
+          <button class="sky-btn" onclick="VrMedia.doSearch()">搜索</button>
+        </div>
+        <div id="vrSearchLoading" class="vr-empty" style="display:none">🔄 搜索中...</div>
+        <div id="vrSearchResults"></div>
+        <div class="vr-group-title">已点歌曲</div>
+        <div id="vrQueueList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 礼物面板（复用 room-friends.css 样式） ==================== -->
+  <div id="giftPanelOverlay" onclick="closeGiftPanel()"></div>
+  <div id="giftPanel">
+    <div class="gift-panel-header">
+      <div class="gift-panel-header-left">
+        <button class="gift-header-btn" onclick="refreshGiftPanel()" title="刷新礼物">刷新</button>
+        <button class="gift-header-btn" id="giftSendBtn" onclick="sendSelectedGift()">赠送</button>
+        <span style="font-size:11px;color:#fbbf24;font-weight:600;">🕯️ <span id="giftMyCandles">0</span></span>
+        <div class="gift-select-wrap header-select">
+          <select id="giftTargetUser">
+            <option value="">选择对象</option>
+          </select>
+        </div>
+      </div>
+      <div class="gift-panel-header-right">
+        <div id="giftSelectedInfo" class="gift-total"></div>
+        <button class="gift-panel-close" onclick="closeGiftPanel()">×</button>
+      </div>
+    </div>
+    <div class="gift-panel-body">
+      <div class="vr-gift-qty-row" id="giftQtyRow"></div>
+      <div id="giftPanelContent" style="text-align:center;padding:16px 0;color:rgba(255,255,255,0.5);">加载中...</div>
+    </div>
+  </div>
+
+  <!-- ==================== 偏好设置 ==================== -->
+  <div class="modal-overlay" id="prefsModal" onclick="if(event.target===this)closePreferencesModal()">
+    <div class="modal-content glass-card prefs-modal">
+      <div class="modal-header">
+        <h3>⚙️ 偏好设置</h3>
+        <button class="modal-close" onclick="closePreferencesModal()">×</button>
+      </div>
+      <div class="prefs-body" id="prefsBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 烛火雨：发起弹窗 ==================== -->
+  <div class="modal-overlay" id="crCreateOverlay">
+    <div class="cr-create-panel">
+      <h3>🔥 发起烛火雨</h3>
+      <div class="cr-sub">从你的蜡烛里撒出，全房间的人一起抢</div>
+      <div class="cr-field">
+        <label>蜡烛总额</label>
+        <input type="number" id="crTotal" min="1" max="10000" value="50" oninput="CandleRain.updatePreview()">
+      </div>
+      <div class="cr-field">
+        <label>烛火个数（每人限领 1 个）</label>
+        <input type="number" id="crCount" min="1" max="100" value="10" oninput="CandleRain.updatePreview()">
+      </div>
+      <div class="cr-field">
+        <label>分配方式</label>
+        <div class="cr-type-row">
+          <label class="cr-type-opt sel" onclick="CandleRain.updatePreview()">
+            <input type="radio" name="crType" value="normal" checked> 🕯️ 均分
+          </label>
+          <label class="cr-type-opt" onclick="CandleRain.updatePreview()">
+            <input type="radio" name="crType" value="lucky"> 🎁 拼手气
+          </label>
+        </div>
+      </div>
+      <div class="cr-preview" id="crPreview">🕯️ 每个烛火约 5 根</div>
+      <div class="cr-actions">
+        <button class="cr-btn cr-btn-cancel" onclick="CandleRain.closeCreate()">取消</button>
+        <button class="cr-btn cr-btn-confirm" id="crConfirmBtn" onclick="CandleRain.confirmCreate()">🔥 发起烛火雨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AI 回复弹窗 ==================== -->
+  <div class="ai-modal-overlay" id="aiModalOverlay" style="display:none;">
+    <div class="ai-modal">
+      <div class="ai-modal-header">
+        <span>🤖 光遇AI</span>
+        <div class="ai-modal-header-actions">
+          <button class="sky-btn ai-share-btn" id="aiShareBtn" onclick="shareAiToRoom()" disabled>📤 分享</button>
+          <button class="sky-btn ai-close-btn" onclick="hideAiPanel()">✕ 关闭</button>
+        </div>
+      </div>
+      <div class="ai-modal-body" id="aiResponseBody">
+        <div class="ai-loading"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 聊天历史记录弹窗 -->
+  <div class="modal-overlay" id="chatHistoryModal">
+    <div class="modal-content glass-card" style="max-width:600px;max-height:70vh;">
+      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;">
+        <h3>📜 聊天历史记录</h3>
+        <button class="modal-close" onclick="closeChatHistoryModal()">×</button>
+      </div>
+      <div class="modal-body" style="max-height:50vh;overflow-y:auto;padding:16px;">
+        <div id="chatHistoryContent"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="sky-btn secondary" onclick="closeChatHistoryModal()">关闭</button>
+        <button class="sky-btn" onclick="confirmClearChatHistory()">清空记录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏的音频载体：
+       - 麦克风以外的音频（本地音乐 / 点歌）统一由它播放，避免出现视频画面 -->
+  <video id="mvVideoPlayer" playsinline></video>
+  <!-- 隐藏容器：local-music-share.js 会在收到他人本地音乐时切换这些元素的显示状态 -->
+  <div id="videoEmptyState" style="display:none"></div>
+  <div id="mvControls" style="display:none"></div>
+  <div id="videoProgressWrap" style="display:none"></div>
+  <div id="remoteLocalMusicLabel" style="display:none"></div>
+  <button id="remoteLocalMusicUnmute" style="display:none" onclick="VrMedia.unmuteRemoteMusic()">🔊</button>
+
+  <!-- ==================== 本地音乐 / 收听他人音乐 可视化播放器面板 ==================== -->
+  <div id="musicPlayerPanel" style="display:none;position:fixed;inset:0;z-index:200;flex-direction:column;align-items:center;justify-content:center;padding:18px 20px;box-sizing:border-box;">
+    <!-- 全屏面板的停止按钮：面板会盖住底部播放条，必须自带停止入口 -->
+    <button class="music-panel-stop" id="musicPanelStop" title="停止播放" aria-label="停止播放">✕</button>
+    <div class="music-player-card">
+      <div class="music-disc" id="musicDisc"><span>🎵</span></div>
+      <canvas id="musicVizCanvas" class="music-viz"></canvas>
+      <div class="music-meta">
+        <div class="music-player-title" id="musicPlayerTitle">未命名音乐</div>
+        <div class="music-player-sub" id="musicPlayerSub"></div>
+      </div>
+      <div class="music-progress">
+        <div class="music-progress-bar" id="musicProgressBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 脚本 ==================== -->
+  <script src="/sky/js/theme-switch.js"></script>
+  <script src="/sky/js/icons.js"></script>
+  <script src="/sky/js/sky-dialog.js"></script>
+  <script src="/sky/js/user-info-dialog.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  <script src="/sky/js/tts.js"></script>
+  <script>if (window.TTS) window.TTS.init();</script>
+  <script src="/sky/js/emoji-picker.js?v=20260908d"></script>
+  <script src="/sky/js/chat-toolbar.js?v=20260911a"></script>
+  <script src="/sky/js/audio-device.js"></script>
+  <script src="/sky/js/voice-effects.js?v=20260915c"></script>
+  <script src="/sky/js/effects-player.js?v=20260815a"></script>
+  <script src="/sky/js/connection-monitor.js?v=20260913a"></script>
+  <script src="/sky/js/subtitle.js"></script>
+  <script src="/sky/js/currency-system.js"></script>
+  <script src="/sky/js/room-fund.js?v=20260829c"></script>
+  <script src="/sky/js/preferences.js?v=20260730b"></script>
+  <script src="/sky/js/sound-manager.js"></script>
+  <script src="/sky/js/room-upgrade.js"></script>
+  <script src="/sky/js/room-expire.js"></script>
+  <script src="/sky/js/room-friends.js?v=20260731"></script>
+  <script src="/sky/js/avatar-frame.js"></script>
+  <script src="/sky/js/room-info.js?v=20260829b"></script>
+  <script src="/sky/js/candle-rain.js?v=20260829b"></script>
+  <script src="/sky/js/room-bgm.js?v=20260802"></script>
+  <script src="/sky/js/local-music-share.js?v=20260815a"></script>
+  <script src="/sky/js/music-player.js?v=20260730c"></script>
+  <script src="/sky/js/accessibility.js?v=20260730e"></script>
+
+  <script src="/sky/js/voice-room-media.js?v=20260914b"></script>
+  <script src="/sky/js/vendor/livekit-client.umd.js?v=2.22.3"></script>
+  <script src="/sky/js/voice-sfu.js?v=20260915g"></script>
+  <script src="/sky/js/hq-mic.js?v=20260916g"></script>
+  <script src="/sky/js/room-refresh.js?v=20260912a"></script>
+  <script src="/sky/js/voice-room.js?v=20260915b"></script>
+  <script src="/sky/js/context-menu.js?v=20260914a"></script>
+
+  <!-- ============ 调音台内嵌窗口（声音面板里点「调音台」打开） ============ -->
+  <style>
+    #skyMixerOverlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
+      background:rgba(8,12,24,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+    #skyMixerOverlay.show{display:flex}
+    #skyMixerWin{width:min(900px,94vw);height:min(660px,90vh);background:rgba(18,24,40,.96);
+      border:1px solid rgba(120,200,255,.35);border-radius:16px;overflow:hidden;
+      box-shadow:0 24px 70px rgba(0,0,0,.6);display:flex;flex-direction:column;position:relative}
+    #skyMixerBar{height:44px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:move;
+      background:linear-gradient(90deg,rgba(61,240,255,.14),rgba(120,120,255,.08));
+      border-bottom:1px solid rgba(120,200,255,.25);user-select:none}
+    #skyMixerBar .sky-mixer-title{font-weight:600;color:#cfeaff;letter-spacing:.5px}
+    #skyMixerBar .sky-mixer-sp{flex:1}
+    #skyMixerBar button{width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1;
+      background:rgba(255,255,255,.08);color:#cfeaff;border:1px solid rgba(120,200,255,.25)}
+    #skyMixerFrame{flex:1 1 auto;width:100%;border:0;background:#0d1120}
+  </style>
+  <div id="skyMixerOverlay">
+    <div id="skyMixerWin">
+      <div id="skyMixerBar">
+        <span class="sky-mixer-title">🎚️ 调音台</span>
+        <span class="sky-mixer-sp"></span>
+        <button id="skyMixerReload" title="刷新">⟳</button>
+        <button id="skyMixerClose" title="关闭">✕</button>
+      </div>
+      <iframe id="skyMixerFrame" src="about:blank" allow="microphone; autoplay" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var MIXER_URL='http://127.0.0.1:17333/';
+    var ov=document.getElementById('skyMixerOverlay'), win=document.getElementById('skyMixerWin'),
+        fr=document.getElementById('skyMixerFrame'), bar=document.getElementById('skyMixerBar');
+    if(!ov||!fr) return;
+    var loaded=false, dragging=false, sx=0, sy=0, ox=0, oy=0;
+    window.SkyMixer={
+      open:function(){ ov.classList.add('show'); if(!loaded){ fr.src=MIXER_URL; loaded=true; } },
+      close:function(){ ov.classList.remove('show'); },
+      reload:function(){ fr.src=MIXER_URL; }
+    };
+    var c=document.getElementById('skyMixerClose'), r=document.getElementById('skyMixerReload');
+    if(c) c.onclick=function(){ window.SkyMixer.close(); };
+    if(r) r.onclick=function(){ window.SkyMixer.reload(); };
+    ov.onclick=function(e){ if(e.target===ov) window.SkyMixer.close(); };
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape'&&ov.classList.contains('show')) window.SkyMixer.close();
+    });
+    // 标题栏拖拽
+    if(bar&&win){
+      bar.addEventListener('mousedown',function(e){
+        if(e.target.tagName==='BUTTON') return;
+        dragging=true; sx=e.clientX; sy=e.clientY;
+        var rc=win.getBoundingClientRect(); ox=rc.left; oy=rc.top;
+        win.style.position='fixed'; win.style.margin='0'; win.style.left=ox+'px'; win.style.top=oy+'px';
+        e.preventDefault();
+      });
+      document.addEventListener('mousemove',function(e){
+        if(!dragging) return;
+        var nx=Math.max(0,Math.min(ox+(e.clientX-sx), window.innerWidth-win.offsetWidth));
+        var ny=Math.max(0,Math.min(oy+(e.clientY-sy), window.innerHeight-win.offsetHeight));
+        win.style.left=nx+'px'; win.style.top=ny+'px';
+      });
+      document.addEventListener('mouseup',function(){ dragging=false; });
+    }
+  })();
+  </script>
+
+</body>
+</html>

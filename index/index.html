@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>灵云工具箱</title>
+    <!-- 跳过缓存：壳页自身也不被浏览器缓存，确保每次打开都加载到最新逻辑（含 iframe 缓存破坏） -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            height: 100vh;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a237e 50%, #0d1642 100%);
+            display: flex;
+            flex-direction: column;
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            overflow: hidden;
+        }
+
+        /* ===== 加载层 ===== */
+        .loading-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 100;
+            background: radial-gradient(circle at 50% 40%, #0a0e27 0%, #05060f 75%);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+        .loading-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        /* 主题层：仅激活的显示 */
+        .theme-layer { position: absolute; inset: 0; }
+        .theme-layer.off { display: none; }
+        #neonBg, #textCanvas { width: 100%; height: 100%; }
+        .neon-body, .text-hud {
+            position: relative; z-index: 2;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; gap: 26px;
+        }
+
+        /* ===== 霓虹粒子主题 ===== */
+        .halo {
+            position: absolute; width: 170px; height: 170px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(0,229,255,.28), transparent 70%);
+            animation: pulse 2.4s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100% { transform: scale(.85); opacity: .55; } 50% { transform: scale(1.12); opacity: 1; } }
+
+        .ring-wrap { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
+        .progress-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+        .ring-bg { fill: none; stroke: rgba(255,255,255,.06); stroke-width: 4; }
+        .ring-fg {
+            fill: none; stroke: url(#grad); stroke-width: 4; stroke-linecap: round;
+            filter: drop-shadow(0 0 6px #00e5ff); transition: stroke-dashoffset .1s linear;
+        }
+        .logo { width: 84px; height: 84px; animation: spin 6s linear infinite; }
+        .logo path { stroke: #00e5ff; stroke-width: 1.4; fill: rgba(124,77,255,.12); filter: drop-shadow(0 0 8px #7c4dff); }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .pct {
+            position: absolute; font-size: 2.1rem; font-weight: 700; letter-spacing: 1px;
+            background: linear-gradient(90deg, #00e5ff, #7c4dff);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            font-variant-numeric: tabular-nums;
+        }
+        .title {
+            font-size: 1.5rem; letter-spacing: .45em; font-weight: 300; margin-left: .45em;
+            color: #e3f2fd; text-shadow: 0 0 20px rgba(100,181,246,.5);
+        }
+        .sub { font-size: .8rem; letter-spacing: .3em; color: #90caf9; }
+        .dots { display: flex; gap: 9px; }
+        .dots span {
+            width: 8px; height: 8px; border-radius: 50%; background: #00e5ff;
+            box-shadow: 0 0 8px #00e5ff; animation: bounce 1.2s infinite ease-in-out;
+        }
+        .dots span:nth-child(2) { animation-delay: .2s; background: #2979ff; box-shadow: 0 0 8px #2979ff; }
+        .dots span:nth-child(3) { animation-delay: .4s; background: #7c4dff; box-shadow: 0 0 8px #7c4dff; }
+        @keyframes bounce { 0%,80%,100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-10px); opacity: 1; } }
+
+        /* ===== 文字粒子主题 ===== */
+        .text-hud { justify-content: flex-end; padding-bottom: 16%; gap: 14px; }
+        .text-hud .pct { position: static; font-size: 2rem; }
+        .text-hud .sub { font-size: .78rem; letter-spacing: .35em; color: #7c8db5; }
+
+        /* iframe 容器 */
+        .iframe-container { flex: 1; position: relative; background: #0a0e27; }
+        .iframe-container iframe { width: 100%; height: 100%; border: none; opacity: 0; transition: opacity 0.5s ease; }
+        .iframe-container iframe.loaded { opacity: 1; }
+    </style>
+</head>
+<body>
+    <!-- 加载动画层 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <!-- 霓虹粒子主题 -->
+        <canvas id="neonBg" class="theme-layer" data-theme="neon"></canvas>
+        <div class="neon-body theme-layer" data-theme="neon">
+            <div class="ring-wrap">
+                <div class="halo"></div>
+                <svg class="progress-ring" viewBox="0 0 220 220">
+                    <defs>
+                        <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#00e5ff" />
+                            <stop offset="50%" stop-color="#2979ff" />
+                            <stop offset="100%" stop-color="#7c4dff" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="ring-bg" cx="110" cy="110" r="100" />
+                    <circle class="ring-fg" id="ring" cx="110" cy="110" r="100" />
+                </svg>
+                <svg class="logo" viewBox="0 0 24 24">
+                    <path d="M12 2 L22 12 L12 22 L2 12 Z" />
+                    <path d="M12 7 L17 12 L12 17 L7 12 Z" />
+                </svg>
+                <div class="pct" id="neonPct">0%</div>
+            </div>
+            <div class="title">灵云工具箱</div>
+            <div class="sub">系统初始化中</div>
+            <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+
+        <!-- 文字粒子主题 -->
+        <canvas id="textCanvas" class="theme-layer" data-theme="text"></canvas>
+        <div class="text-hud theme-layer" data-theme="text">
+            <div class="pct" id="textPct">0%</div>
+            <div class="sub" id="textSub">粒子重组中</div>
+        </div>
+    </div>
+
+    <!-- iframe 嵌入区域 -->
+    <div class="iframe-container">
+        <iframe id="toolboxFrame" src="" allowfullscreen
+            allow="display-capture; fullscreen; microphone; camera"
+            sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads">
+        </iframe>
+    </div>
+
+    <script src="https://lydn.qzz.io:72/in.js"></script>
+    <script>
+        // ========== 设备检测函数 ==========
+        function detectDeviceType() {
+            const ua = navigator.userAgent.toLowerCase();
+            const hasTouchScreen = /android|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(ua) ||
+                ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+            const screenWidth = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
+            const isSmallScreen = screenWidth <= 768;
+            const isMobileUA = /android|iphone|ipad|ipod|mobile|blackberry|iemobile|opera mini|webos|windows phone/i.test(ua);
+            const isTablet = /ipad|android(?!.*mobile)/i.test(ua) ||
+                (hasTouchScreen && screenWidth >= 768 && screenWidth <= 1024);
+            const isMobile = hasTouchScreen && (isSmallScreen || isMobileUA) && !isTablet;
+            return { isMobile: isMobile, isTablet: isTablet, isDesktop: !isMobile && !isTablet };
+        }
+
+        // ========== 默认站点 ==========
+        function getDefaultSiteByDevice() { return 'https://lydn.qzz.io:72/'; }
+
+        // ========== 设置 iframe 地址 ==========
+        const params = new URLSearchParams(window.location.search);
+        const iframe = document.getElementById('toolboxFrame');
+        const siteParam = params.get('site');
+        // 站点短码：排除控制参数 loader/site 后，剩余部分作为 siteMap 键（兼容 ?sky 等旧用法）
+        const CONTROL = ['loader', 'site'];
+        let code = '';
+        for (const [k] of params) { if (!CONTROL.includes(k.toLowerCase())) { code = k.toLowerCase(); break; } }
+        let target = getDefaultSiteByDevice();
+        if (siteParam && siteParam.startsWith('http')) {
+            target = siteParam;
+        } else if (typeof siteMap !== 'undefined' && code && siteMap[code]) {
+            target = siteMap[code];
+        } else if (code && code.startsWith('http')) {
+            target = code;
+        }
+
+        // ========== 缓存破坏：每次打开强制拉取被嵌套网站最新内容（跳过缓存） ==========
+        // 给最终地址追加一个每次都不同的时间戳参数，绕过浏览器/代理/CDN 缓存，
+        // 打开页面时永远拿到被嵌套网站的最新版本。仅在打开时生效，使用中不会自动刷新。
+        function bustCache(url) {
+            try {
+                const u = new URL(url, window.location.href);
+                u.searchParams.set('_t', Date.now());
+                return u.toString();
+            } catch (e) {
+                return url + (url.indexOf('?') > -1 ? '&' : '?') + '_t=' + Date.now();
+            }
+        }
+        iframe.src = bustCache(target);
+
+        // ========== 跳过加载动画开关 ==========
+        // 当 URL 带查询参数（如 index.html?xxx、index.html?site=...）时，
+        // 直接显示被嵌套网站内容，不播放加载动画。无参数时照常播放。
+        const overlay = document.getElementById('loadingOverlay');
+        const skipLoader = window.location.search.length > 1;
+        if (skipLoader) {
+            overlay.style.display = 'none';
+            iframe.classList.add('loaded');
+        }
+
+        // ========== 选择加载主题：neon / text 换着用 ==========
+        const THEME_KEY = 'ly_loader_theme';
+        let theme = params.get('loader');
+        if (theme !== 'neon' && theme !== 'text') {
+            const last = localStorage.getItem(THEME_KEY);
+            theme = (last === 'neon') ? 'text' : 'neon';   // 首次默认 neon，之后每次交替
+        }
+        localStorage.setItem(THEME_KEY, theme);
+        document.querySelectorAll('.theme-layer').forEach(el => {
+            el.classList.toggle('off', el.dataset.theme !== theme);
+        });
+
+        // ========== 霓虹粒子背景 ==========
+        function startNeon() {
+            const cv = document.getElementById('neonBg'), ctx = cv.getContext('2d');
+            let W, H, dpr, pts, mouse = { x: -999, y: -999 }, raf;
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                W = innerWidth; H = innerHeight;
+                cv.width = W * dpr; cv.height = H * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const n = Math.min(90, Math.floor(W * H / 13000));
+                pts = Array.from({ length: n }, () => ({
+                    x: Math.random() * W, y: Math.random() * H,
+                    vx: (Math.random() - .5) * .45, vy: (Math.random() - .5) * .45,
+                    r: Math.random() * 1.6 + .6
+                }));
+            }
+            function frame() {
+                ctx.clearRect(0, 0, W, H);
+                for (const p of pts) {
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.x < 0 || p.x > W) p.vx *= -1;
+                    if (p.y < 0 || p.y > H) p.vy *= -1;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7);
+                    ctx.fillStyle = 'rgba(150,190,255,.75)'; ctx.fill();
+                }
+                for (let i = 0; i < pts.length; i++) {
+                    for (let j = i + 1; j < pts.length; j++) {
+                        const a = pts[i], b = pts[j];
+                        const d = Math.hypot(a.x - b.x, a.y - b.y);
+                        if (d < 120) {
+                            ctx.strokeStyle = `rgba(0,229,255,${(1 - d / 120) * .35})`;
+                            ctx.lineWidth = 1;
+                            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                        }
+                    }
+                    const m = pts[i], dm = Math.hypot(m.x - mouse.x, m.y - mouse.y);
+                    if (dm < 150) {
+                        ctx.strokeStyle = `rgba(124,77,255,${(1 - dm / 150) * .5})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+                    }
+                }
+                raf = requestAnimationFrame(frame);
+            }
+            window.addEventListener('resize', resize);
+            window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+            window.addEventListener('mouseout', () => { mouse.x = -999; mouse.y = -999; });
+            resize(); frame();
+            return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+        }
+
+        // ========== 文字粒子背景（灵云） ==========
+        function startText() {
+            const cv = document.getElementById('textCanvas'), ctx = cv.getContext('2d');
+            let W, H, dpr, pts = [], raf;
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                W = innerWidth; H = innerHeight;
+                cv.width = W * dpr; cv.height = H * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                build();
+            }
+            function build() {
+                const off = document.createElement('canvas'); off.width = W; off.height = H;
+                const o = off.getContext('2d');
+                o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+                const fs = Math.min(W * 0.22, 220);
+                o.font = `800 ${fs}px 'Microsoft YaHei', sans-serif`;
+                o.fillText('灵云', W / 2, H / 2 - 20);
+                const img = o.getImageData(0, 0, W, H).data;
+                const step = Math.max(4, Math.floor(fs / 26));
+                pts = [];
+                for (let y = 0; y < H; y += step) {
+                    for (let x = 0; x < W; x += step) {
+                        if (img[(y * W + x) * 4 + 3] > 128) {
+                            pts.push({ hx: x, hy: y, x: Math.random() * W, y: Math.random() * H });
+                        }
+                    }
+                }
+            }
+            function frame() {
+                ctx.clearRect(0, 0, W, H);
+                ctx.globalCompositeOperation = 'lighter';
+                for (const p of pts) {
+                    p.x += (p.hx - p.x) * 0.12 + (Math.random() - .5) * 0.4;
+                    p.y += (p.hy - p.y) * 0.12 + (Math.random() - .5) * 0.4;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 7);
+                    ctx.fillStyle = 'rgba(90,200,255,.9)'; ctx.fill();
+                }
+                ctx.globalCompositeOperation = 'source-over';
+                raf = requestAnimationFrame(frame);
+            }
+            window.addEventListener('resize', resize);
+            resize(); frame();
+            return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+        }
+
+        let stopBg = (!skipLoader) ? ((theme === 'neon') ? startNeon() : startText()) : null;
+
+        // ========== 进度驱动 + 淡出 ==========
+        const ring = document.getElementById('ring');
+        const C = 2 * Math.PI * 100;
+        ring.style.strokeDasharray = C;
+        ring.style.strokeDashoffset = C;
+        const neonPct = document.getElementById('neonPct');
+        const textPct = document.getElementById('textPct');
+        const DURATION = 2000;
+        let startT = null, progRAF = null, done = false;
+
+        function render(p) {
+            if (theme === 'neon') {
+                ring.style.strokeDashoffset = C * (1 - p / 100);
+                neonPct.textContent = Math.floor(p) + '%';
+            } else {
+                textPct.textContent = Math.floor(p) + '%';
+            }
+        }
+        function loop(t) {
+            if (startT === null) startT = t;
+            const p = Math.min(100, (t - startT) / DURATION * 100);
+            render(p);
+            if (p < 100) progRAF = requestAnimationFrame(loop);
+            else finish();
+        }
+        function finish() {
+            if (done) return; done = true;
+            cancelAnimationFrame(progRAF);
+            if (stopBg) stopBg();
+            overlay.classList.add('hidden');
+            iframe.classList.add('loaded');
+        }
+        if (!skipLoader) requestAnimationFrame(loop);
+
+        // iframe 加载完成备用
+        iframe.onload = function () { iframe.classList.add('loaded'); };
+    </script>
+    </body>
+</html>

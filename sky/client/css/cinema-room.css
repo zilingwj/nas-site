@@ -1,0 +1,574 @@
+/* ===== 放映厅（基于直播厅布局改造）页面样式 =====
+   布局：
+     +-------------------------------------------------------+
+     | 左上房间名 / 放映状态            TURN / 在线人数         |
+     |-------------------------------------------------------|
+     |        放映大屏（视频 + 弹幕层 + 右下角观众头像）          |
+     |-------------------------------------------------------|
+     |  礼物面板（下方展开显示）                                 |
+     |-------------------------------------------------------|
+     |  聊天输入条（只保留表情按钮）                              |
+     +-------------------------------------------------------+
+   与直播厅的差异：
+     - 去掉右侧用户列表 + 聊天区，放映大屏占满整行、随窗口自适应
+     - 聊天消息以弹幕形式从放映区飘过（.cm-danmaku）
+     - 观众（含房主）只以小头像显示在放映区右下角（.cm-viewers）
+   依赖：room-common.css / room-friends.css / preferences.css / room-bgm.css /
+        candle-rain.css / voice-room.css（抽屉 / 列表项 / 控制按钮等通用组件） */
+
+body#lr-page {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cm-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  /* 主容器必须浮在 .stars-bg（fixed + z-index:0 的不透明背景层）之上 */
+  position: relative;
+  z-index: 1;
+}
+
+.cm-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---------- 顶部信息栏（左上角房间名称） ---------- */
+.cm-topbar {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px;
+  background: rgba(10, 14, 39, 0.86);
+  border-bottom: 1px solid var(--vr-line, rgba(255, 255, 255, 0.08));
+}
+
+.cm-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cm-room-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 46vw;
+  color: #a8edea;
+  text-shadow: 0 0 10px rgba(168, 237, 234, 0.35), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.cm-live-state {
+  flex: none;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 10px;
+  color: rgba(232, 234, 246, 0.6);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.cm-live-state.live {
+  color: #fff;
+  background: linear-gradient(90deg, #8b5cf6, #ec4899);
+  border-color: transparent;
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.5);
+}
+
+.cm-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  gap: 12px;
+  flex: none;
+}
+
+/* ---------- 放映大屏（占满整行，随窗口自适应） ---------- */
+.cm-screen {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  margin: 10px 12px 0;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: width 0.2s ease;
+  background: radial-gradient(120% 120% at 50% 0%, #10142c 0%, #05060f 70%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cm-screen video {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* 开播后大屏按视频比例收缩（JS 设宽度），在整行内水平居中，不再撑满产生两侧黑边 */
+.cm-screen.is-live { align-self: center; }
+.cm-screen.is-live video { display: block; }
+.cm-screen.is-live .cm-screen-empty { display: none; }
+
+/* 全屏：大屏铺满整屏，去掉圆角 / 边框与边距（画面按 object-fit: contain 自适应） */
+.cm-screen:fullscreen,
+.cm-screen:-webkit-full-screen {
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: #000;
+}
+
+.cm-screen-empty {
+  padding-bottom: 62px; /* 避让底部控制条 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: rgba(232, 234, 246, 0.45);
+  user-select: none;
+}
+
+.cm-screen-empty-icon { font-size: 45px; opacity: 0.7; }
+.cm-screen-empty-text { font-size: 14px; letter-spacing: 1px; }
+.cm-screen-empty-tip { font-size: 11px; color: rgba(232, 234, 246, 0.32); }
+
+/* 放映中角标 */
+.cm-live-badge {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(139, 92, 246, 0.9);
+  backdrop-filter: blur(6px);
+  z-index: 3;
+}
+
+.cm-live-badge.show { display: flex; }
+.cm-live-badge > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: cmPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes cmPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* ---------- 弹幕层：聊天消息从放映区飘过 ---------- */
+.cm-danmaku {
+  position: absolute;
+  inset: 0 0 62px 0; /* 底部避让控制条 */
+  overflow: hidden;
+  pointer-events: none; /* 不拦截对画面 / 控制条的点击 */
+  z-index: 5;
+}
+
+.cm-danmaku .dm-item {
+  position: absolute;
+  left: 100%;
+  top: 10%;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6);
+  animation: cmDanmakuMove var(--dm-duration, 10s) linear forwards;
+  will-change: transform;
+}
+
+.cm-danmaku .dm-item .dm-name {
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 6px;
+  color: var(--accent-gold, #ffd700);
+}
+
+.cm-danmaku .dm-item.me .dm-name { color: var(--accent-color, #00e5ff); }
+
+.cm-danmaku .dm-item.dm-system {
+  color: rgba(226, 232, 240, 0.75);
+  font-size: 13px;
+  font-style: normal;
+}
+
+.cm-danmaku .dm-item.dm-notice {
+  color: #a8edea;
+  background: rgba(168, 237, 234, 0.12);
+  border: 1px solid rgba(168, 237, 234, 0.3);
+  border-radius: 14px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.cm-danmaku .dm-item .chat-image {
+  display: inline-block;
+  max-height: 60px;
+  max-width: 160px;
+  border-radius: 6px;
+  vertical-align: middle;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+@keyframes cmDanmakuMove {
+  from { transform: translateX(0); }
+  to   { transform: translateX(calc(-100vw - 100%)); }
+}
+
+/* ---------- 观众头像：放映区右下角 ---------- */
+.cm-viewers {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  display: flex;
+  flex-wrap: wrap-reverse; /* 超出一行时向左上方折行 */
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  max-width: 46%;
+  z-index: 4;
+}
+
+.cm-viewer {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #cdd3e6;
+  transition: transform 0.15s ease;
+}
+
+.cm-viewer:hover { transform: scale(1.12); }
+
+.cm-viewer img { width: 100%; height: 100%; object-fit: cover; }
+
+.cm-viewer.is-owner {
+  border-color: rgba(239, 68, 68, 0.7);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.45);
+}
+
+.cm-viewer.is-me {
+  border-color: rgba(124, 77, 255, 0.6);
+}
+
+/* 房主头像右上角的小皇冠角标 */
+.cm-viewer.is-owner::after {
+  content: '👑';
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  font-size: 10px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+/* ---------- 大屏底部控制条 ---------- */
+.cm-screen-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 40px;
+  background: rgba(10, 14, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  z-index: 6;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cm-screen-bar::-webkit-scrollbar { display: none; }
+
+/* 底部控制条自动隐藏 */
+.cm-screen-bar {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.cm-screen-bar.bar-auto-hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(18px);
+  pointer-events: none;
+}
+
+.cm-screen-bar .vr-ctrl {
+  background: transparent;
+  border: none;
+  min-width: 62px;
+  padding: 4px 6px;
+}
+
+.cm-screen-bar .vr-ctrl:disabled,
+.cm-screen-bar .vr-ctrl.locked {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* ---------- 下方：展开显示的礼物面板 ---------- */
+.cm-gifts {
+  flex: none;
+  height: 236px;
+  margin: 10px 12px 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(10, 14, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+}
+
+/* 覆盖 room-friends.css 里礼物面板的浮层定位，改为常驻铺满 */
+.cm-gifts #giftPanel {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: auto !important;
+  z-index: auto !important;
+}
+
+.cm-gifts .gift-panel-header {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  row-gap: 4px;
+  padding: 8px 12px;
+}
+
+.cm-gifts .gift-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+}
+
+.cm-gifts-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a8edea;
+  margin-right: 4px;
+}
+
+/* ---------- 底部聊天输入条（只保留表情按钮） ---------- */
+.cm-dock {
+  flex: none;
+  margin: 10px 12px calc(12px + var(--vr-safe-b, 0px));
+  display: flex;
+  align-items: center;
+  border-radius: 40px;
+  background: rgba(10, 14, 39, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 6px 10px;
+  gap: 8px;
+}
+
+.cm-dock .chat-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cm-dock .chat-input-row .sky-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  color: #e8eaf6;
+}
+
+.cm-dock .toolbar-btn {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cdd3e6;
+  cursor: pointer;
+}
+
+.cm-dock .toolbar-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+.cm-dock .sky-btn {
+  flex: none;
+  border-radius: 20px;
+  padding: 7px 18px;
+}
+
+/* 表情面板锚定在输入条上方 */
+.cm-dock .chat-input-wrapper { position: relative; flex: 1; min-width: 0; display: flex; }
+
+/* ---------- 抽屉（声音控制 / 更多 / 用户）桌面端宽度约束 ----------
+   桌面端不做移动端那种「底部全宽抽屉」，改为底部居中卡片，宽度不占满屏幕 */
+body#lr-page .vr-sheet-body {
+  width: min(460px, calc(100% - 48px));
+  max-width: 460px;
+  margin: 0 auto;
+  border-radius: 18px 18px 0 0;
+}
+
+/* ==================== 窄屏 / 移动端适配 ==================== */
+@media (max-width: 900px) {
+  html, body { overflow: auto; }
+
+  .cm-app {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .cm-screen {
+    height: 46vh;
+    min-height: 220px;
+    flex: none;
+    align-self: stretch; /* 移动端大屏始终占满宽度，不按视频比例收缩 */
+  }
+
+  .cm-gifts {
+    height: 30vh;
+    min-height: 170px;
+  }
+
+  .cm-room-title { max-width: 44vw; font-size: 15px; }
+
+  .cm-viewers { max-width: 60%; }
+
+  .cm-danmaku .dm-item { font-size: 13px; }
+
+  /* 移动端仍是底部全宽抽屉 */
+  body#lr-page .vr-sheet-body { width: 100%; max-width: none; margin: 0; border-radius: 20px 20px 0 0; }
+}
+
+/* ==================== 点歌 MV / 本地视频（放映大屏覆盖层） ==================== */
+/* 有画面（MV 视频轨 / 本地视频）时由 cinema-local-video.js 显示，覆盖放映大屏；
+   纯音频点歌时不显示，不遮挡放映画面。弹幕(z5)/观众(z4)/控制条(z6)都在其上层。 */
+#mvVideoPlayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: none; /* 默认隐藏，由 syncMediaDisplay 控制 */
+  z-index: 2;
+}
+
+/* 大屏顶部「正在播放」角标 */
+.cm-playing-badge {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+/* 星耀厅共用的状态容器，在放映厅一律隐藏 */
+#videoEmptyState,
+#mvControls,
+#videoProgressWrap { display: none !important; }
+
+/* 收听他人本地音乐：顶部角标 + 自动播放被拦时的开声按钮 */
+#remoteLocalMusicLabel {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 62;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  padding: 4px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#remoteLocalMusicUnmute {
+  position: fixed;
+  bottom: 170px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 62;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  border: none;
+  border-radius: 18px;
+  padding: 8px 18px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* 播放条：浮在聊天输入条上方（覆盖语音厅的底部定位） */
+.vr-player { bottom: 92px; }

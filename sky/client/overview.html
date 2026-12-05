@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星空聊天室 · 总览（测试页）</title>
+<link id="themeCss" rel="stylesheet" href="/sky/css/themes/theme-game.css">
+<style>
+  :root{
+    --bg: var(--bg-deep, #0a0e27);
+    --panel: var(--glass-bg, #161d33);
+    --panel-2: var(--glass-bg, #161d33);
+    --border: var(--glass-border, #2a3450);
+    --text: var(--text-primary, #e8eaf6);
+    --muted: var(--text-muted, rgba(232,234,246,0.5));
+    --dim: var(--text-hint, #a0aec0);
+    --accent: var(--accent-color, #764df8);
+    --green: var(--status-online, #22c55e);
+    --amber: var(--accent-gold, #ffd700);
+    --red: var(--error-color, #f43f5e);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  body{height:100vh;display:flex;flex-direction:column;overflow:hidden;
+    background-color:var(--bg-deep,#0a0e27);
+    background-image:url('/sky/css/bg.jpeg');background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed;}
+
+  .ov-header{padding:16px 22px 12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    background:color-mix(in srgb, var(--bg-deep,#0a0e27) 45%, transparent);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--glass-border);}
+  .ov-logo{font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px;}
+  .ov-logo svg{color:var(--accent);}
+  .ov-sub{font-size:12px;color:var(--muted);}
+  .ov-header .spacer{flex:1;}
+  .ov-btn{cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+    padding:8px 14px;border-radius:10px;font-size:13px;transition:.15s;}
+  .ov-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .ov-btn.primary{background:color-mix(in srgb, var(--accent-color,#1a73e8) 80%, #000);border:none;color:#fff;}
+  .ov-btn.primary:hover{filter:brightness(1.1);color:#fff;}
+
+  .ov-banner{margin:0 22px 10px;padding:10px 14px;border-radius:10px;font-size:13px;
+    background:rgba(245,199,117,.1);border:1px solid rgba(245,199,117,.3);color:var(--amber);}
+  .ov-banner a{color:var(--accent);}
+
+  /* 移动端 Tab */
+  .ov-tabs{display:none;gap:8px;padding:0 16px 12px;overflow-x:auto;}
+  .ov-tab{flex:0 0 auto;cursor:pointer;border:1px solid var(--border);background:var(--panel);
+    color:var(--muted);padding:8px 16px;border-radius:20px;font-size:13px;transition:.15s;}
+  .ov-tab.active{background:var(--accent);color:#04121a;border-color:var(--accent);font-weight:600;}
+
+  .ov-grid{display:grid;grid-template-columns:290px 1fr 310px;gap:16px;padding:0 22px 28px;flex:1;min-height:0;overflow:hidden;}
+  .ov-col{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+  .ov-col-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:14px 16px;border-bottom:1px solid var(--border);}
+  .ov-col-head h2{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;}
+  .ov-col-head h2 svg{color:var(--accent);}
+  .ov-badge{font-size:11px;color:var(--muted);background:var(--panel-2);border:1px solid var(--border);
+    padding:2px 8px;border-radius:10px;}
+  .ov-col-body{padding:12px 14px;flex:1;min-height:0;overflow-y:auto;}
+  .ov-col-main .ov-col-body{max-height:none;}
+
+  .ov-col-side{background:transparent;border:none;border-radius:0;overflow:visible;display:flex;flex-direction:column;gap:16px;min-height:0;}
+  .ov-col-side.is-shown{display:flex;}
+  .ov-side-block{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+
+  /* 分类标签 */
+  .ov-cats{display:flex;flex-wrap:wrap;gap:6px;}
+  .ov-cat{cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--muted);
+    padding:4px 12px;border-radius:14px;font-size:12px;transition:.15s;}
+  .ov-cat.active{background:var(--accent);color:#04121a;border-color:var(--accent);font-weight:600;}
+
+  /* 房间卡片 */
+  .ov-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;}
+  .room-card{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:.15s;}
+  .room-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .room-card.closed{opacity:.5;cursor:not-allowed;}
+  .room-card.closed:hover{transform:none;border-color:var(--border);}
+  .room-name{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .room-status{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px;}
+  .room-meta{display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+  .room-cat{font-size:11px;color:var(--accent);background:color-mix(in srgb, var(--accent-color,#764df8) 12%, transparent);
+    border:1px solid color-mix(in srgb, var(--accent-color,#764df8) 30%, transparent);padding:2px 8px;border-radius:10px;}
+  .room-count{font-size:12px;color:var(--accent);}
+  .room-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--dim);}
+  .room-dot.on{background:var(--green);}
+  .room-dot.hot{background:var(--red);}
+  .tag-hot{font-size:10px;color:#fff;background:var(--red);padding:1px 6px;border-radius:8px;}
+  .tag-lock{font-size:11px;color:var(--red);}
+  .tag-pwd{font-size:11px;color:var(--amber);}
+
+  .ov-empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 10px;}
+  .ov-empty svg{display:block;margin:0 auto 10px;opacity:.6;}
+
+  /* 好友 / 在线 行 */
+  .ov-row{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;transition:.12s;}
+  .ov-row:hover{background:var(--panel-2);}
+  .ov-avatar{width:38px;height:38px;border-radius:50%;flex:0 0 auto;background:var(--panel-2);
+    border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:center;}
+  .ov-avatar svg{color:var(--muted);}
+  .ov-info{flex:1;min-width:0;}
+  .ov-name{font-size:13px;display:flex;align-items:center;gap:6px;}
+  .ov-status{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ov-online-dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:0 0 auto;}
+  .ov-online-dot.on{background:var(--green);}
+  .ov-actions{display:flex;gap:6px;flex:0 0 auto;}
+  .mini-btn{cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+    font-size:11px;padding:5px 10px;border-radius:8px;transition:.12s;}
+  .mini-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .mini-btn.danger:hover{border-color:var(--red);color:var(--red);}
+  .ov-section-title{font-size:12px;color:var(--muted);margin:6px 4px 8px;font-weight:600;}
+
+  /* 收藏行 */
+  .fav-row{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;transition:.12s;}
+  .fav-row:hover{background:var(--panel-2);}
+  .fav-star{width:30px;height:30px;flex:0 0 auto;color:var(--amber);display:flex;align-items:center;justify-content:center;}
+  .fav-info{flex:1;min-width:0;}
+  .fav-name{font-size:13px;}
+  .fav-time{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  /* 聊天抽屉 */
+  .chat-drawer{position:fixed;right:20px;bottom:20px;width:340px;max-width:calc(100vw - 40px);
+    height:460px;max-height:calc(100vh - 40px);background:var(--panel);border:1px solid var(--border);
+    border-radius:14px;display:none;flex-direction:column;overflow:hidden;z-index:50;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+  .chat-drawer.open{display:flex;}
+  .chat-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);}
+  .chat-head .ov-name{font-size:14px;}
+  .chat-head .x{margin-left:auto;cursor:pointer;color:var(--muted);font-size:20px;line-height:1;}
+  .chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;}
+  .chat-msg{display:flex;gap:8px;max-width:85%;}
+  .chat-msg.me{align-self:flex-end;flex-direction:row-reverse;}
+  .chat-msg .bubble{background:var(--panel-2);border:1px solid var(--border);padding:8px 11px;border-radius:10px;font-size:13px;}
+  .chat-msg.me .bubble{background:color-mix(in srgb, var(--accent-color,#764df8) 14%, transparent);border-color:color-mix(in srgb, var(--accent-color,#764df8) 35%, transparent);}
+  .chat-msg .nick{font-size:10px;color:var(--muted);margin-bottom:2px;}
+  .chat-empty{text-align:center;color:var(--muted);font-size:13px;margin:auto;}
+  .chat-input{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border);}
+  .chat-input input{flex:1;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);padding:9px 12px;font-size:13px;outline:none;}
+  .chat-input input:focus{border-color:var(--accent);}
+
+  /* 滚动条 */
+  .ov-col-body::-webkit-scrollbar{width:8px;}
+  .ov-col-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+
+  @media (max-width:980px){
+    body{height:auto;overflow-y:auto;}
+    .ov-tabs{display:flex;}
+    .ov-grid{display:block;overflow:visible;padding:0 16px 28px;}
+    .ov-col{display:none;margin-bottom:0;}
+    .ov-col.is-shown{display:flex;}
+    .ov-side-block{display:none;}
+    .ov-side-block.is-shown{display:flex;}
+    .ov-rooms{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+  }
+</style>
+</head>
+<body>
+
+<header class="ov-header">
+  <div class="ov-logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1"/><path d="M12 20v1"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M1 12h1"/><path d="M22 12h1"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    星空聊天室 · 总览
+  </div>
+  <div class="ov-sub">房间 / 好友 / 在线 / 收藏 一页看全（布局测试页）</div>
+  <div class="spacer"></div>
+  <button class="ov-btn primary" onclick="loadAll()">↻ 刷新</button>
+  <a class="ov-btn" href="index.html">返回主页</a>
+</header>
+
+<div id="ovBanner"></div>
+
+<nav class="ov-tabs" id="ovTabs">
+  <button class="ov-tab active" data-tab="rooms">房间</button>
+  <button class="ov-tab" data-tab="friends">好友</button>
+  <button class="ov-tab" data-tab="online">在线</button>
+  <button class="ov-tab" data-tab="favorites">收藏</button>
+</nav>
+
+<main class="ov-grid">
+  <!-- 左：好友 -->
+  <section class="ov-col" data-panel="friends">
+    <div class="ov-col-head">
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> 好友</h2>
+      <span class="ov-badge" id="friendsCount">—</span>
+    </div>
+    <div class="ov-col-body" id="ovFriends"></div>
+  </section>
+
+  <!-- 中：房间（主区） -->
+  <section class="ov-col ov-col-main" data-panel="rooms">
+    <div class="ov-col-head">
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> 活跃房间</h2>
+      <span class="ov-badge" id="roomsCount">—</span>
+    </div>
+    <div class="ov-col-body">
+      <div class="ov-cats" id="ovCats" style="margin-bottom:12px;"></div>
+      <div class="ov-rooms" id="ovRooms"></div>
+    </div>
+  </section>
+
+  <!-- 右：在线 + 收藏 -->
+  <aside class="ov-col ov-col-side">
+    <section class="ov-side-block" data-panel="online">
+      <div class="ov-col-head">
+        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> 在线</h2>
+        <span class="ov-badge" id="onlineCount">—</span>
+      </div>
+      <div class="ov-col-body" id="ovOnline"></div>
+    </section>
+    <section class="ov-side-block" data-panel="favorites">
+      <div class="ov-col-head">
+        <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> 收藏</h2>
+        <span class="ov-badge" id="favCount">—</span>
+      </div>
+      <div class="ov-col-body" id="ovFavorites"></div>
+    </section>
+  </aside>
+</main>
+
+<!-- 聊天抽屉 -->
+<div class="chat-drawer" id="chatDrawer">
+  <div class="chat-head">
+    <div class="ov-info"><div class="ov-name" id="chatName">聊天</div></div>
+    <span class="x" onclick="closeChat()">×</span>
+  </div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-input">
+    <input id="chatInput" placeholder="输入消息…" onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="ov-btn primary" onclick="sendChat()">发送</button>
+  </div>
+</div>
+
+<script>
+/* 跟随站点主题：读取本地 skyroom_theme 并加载对应主题变量文件 */
+(function(){
+  const map = {game:'theme-game', sky:'theme-sky', skyDawn:'theme-sky-dawn', skyPrairie:'theme-sky-prairie',
+    skyForest:'theme-sky-forest', skyValley:'theme-sky-valley', skyWasteland:'theme-sky-wasteland', skyVault:'theme-sky-vault'};
+  const link = document.getElementById('themeCss');
+  function applyThemeFile(name){
+    if(link && map[name]) link.href = '/sky/css/themes/' + map[name] + '.css';
+  }
+  applyThemeFile(localStorage.getItem('skyroom_theme') || 'game');
+  window.addEventListener('storage', e => { if(e.key === 'skyroom_theme') applyThemeFile(e.newValue || 'game'); });
+})();
+
+const API_BASE = '/sky/api';
+const $ = id => document.getElementById(id);
+let currentCategory = '全部';
+let allRooms = [];
+let currentChatUserId = null;
+
+function getCurrentToken(){ return localStorage.getItem('skyToken'); }
+function getCurrentUserId(){ return localStorage.getItem('skyUserId'); }
+function escapeHtml(s){ if(s==null) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function _avatarUrl(id){ return window.getAvatarUrl ? window.getAvatarUrl(id) : '/sky/face/'+id+'.bmp'; }
+function defaultAvatar(){ return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'; }
+function avatarHtml(avatar, size){ return avatar ? '<img src="'+_avatarUrl(avatar)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">' : defaultAvatar(); }
+function isMobileDevice(){ return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth<=768; }
+/* 房间类型：full=星耀厅（原房间页）/ voiceHall=语音厅（纯语音房间页）/ live=直播厅（房主推流 + 大屏围观）/ cinema=放映厅（房主放映 + 弹幕） */
+function normalizeRoomType(t){ return (t==='full'||t==='voiceHall'||t==='live'||t==='cinema') ? t : 'full'; }
+function getRoomTypeById(roomId){
+  try { const r = (allRooms||[]).find(x => x.id === roomId); return r ? normalizeRoomType(r.roomType) : 'full'; }
+  catch(e){ return 'full'; }
+}
+function getRoomPageUrl(roomId, roomName, roomType){
+  const encodedName = encodeURIComponent(roomName || '星空房间');
+  const type = normalizeRoomType(roomType);
+  if (type === 'voiceHall') return `/sky/voice-room.html?room=${roomId}&name=${encodedName}`;
+  if (type === 'live') return `/sky/live-room.html?room=${roomId}&name=${encodedName}`;
+  if (type === 'cinema') return `/sky/cinema-room.html?room=${roomId}&name=${encodedName}`;
+  return isMobileDevice() ? `/sky/mobile.html?room=${roomId}&name=${encodedName}` : `/room/${roomId}?name=${encodedName}`;
+}
+function gotoRoom(roomId, roomName){
+  const url = getRoomPageUrl(roomId, roomName, getRoomTypeById(roomId));
+  if (!url) { alert('无法打开该房间页面，请稍后重试'); return; }
+  window.location.href = url;
+}
+function joinRoom(roomId, roomName){
+  if(!localStorage.getItem('skyNickname') && !sessionStorage.getItem('skyNickname')){
+    alert('请先在主页设置昵称后再进入房间'); return;
+  }
+  gotoRoom(roomId, roomName);
+}
+function formatTime(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  if(isNaN(d)) return '';
+  const p = n => (n<10?'0':'')+n;
+  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/* ---------- 房间 ---------- */
+async function loadRooms(){
+  try{
+    const res = await fetch(API_BASE + '/rooms');
+    const data = await res.json();
+    allRooms = (data.code===200 && data.data) ? data.data : [];
+    renderRoomCats();
+    renderRooms();
+    $('roomsCount').textContent = allRooms.length + ' 间';
+  }catch(e){ $('ovRooms').innerHTML = '<div class="ov-empty">房间加载失败</div>'; }
+}
+function renderRoomCats(){
+  const cats = ['全部', ...new Set(allRooms.map(r=>r.category))];
+  if(!cats.includes('个人房间')) cats.push('个人房间');
+  $('ovCats').innerHTML = cats.map(c=>
+    `<span class="ov-cat ${c===currentCategory?'active':''}" onclick="setCat('${escapeHtml(c)}')">${escapeHtml(c)}</span>`).join('');
+}
+function setCat(c){ currentCategory = c; renderRoomCats(); renderRooms(); }
+function renderRooms(){
+  let list = allRooms;
+  if(currentCategory==='个人房间') list = allRooms.filter(r=>r.isPersonal);
+  else if(currentCategory!=='全部') list = allRooms.filter(r=>r.category===currentCategory);
+  const box = $('ovRooms');
+  if(list.length===0){ box.innerHTML = '<div class="ov-empty">暂无房间</div>'; return; }
+  box.innerHTML = list.map(r=>{
+    const name = escapeHtml(r.name || r.id);
+    const safe = (r.name||r.id).replace(/'/g,"\\'");
+    const closed = r.isClosed;
+    const dot = r.isHot ? 'hot' : (r.onlineCount>0 ? 'on' : '');
+    const tags = (r.isHot?'<span class="tag-hot">热门</span>':'') +
+                 (r.isClosed?'<span class="tag-lock">🔒已关闭</span>':'') +
+                 (r.hasPassword?'<span class="tag-pwd">🔐</span>':'');
+    const click = closed ? `onclick="alert('该房间已关闭')"` : `onclick="joinRoom('${r.id}','${safe}')"`;
+    return `<div class="room-card ${closed?'closed':''}" ${click}>
+      <div class="room-name">${name} ${tags}</div>
+      <div class="room-status">${escapeHtml(r.desc||'')}</div>
+      <div class="room-meta">
+        <span class="room-cat">${escapeHtml(r.category||'')}</span>
+        <span class="room-count"><span class="room-dot ${dot}"></span> ${r.onlineCount||0}/${r.maxUsers||12}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- 好友 ---------- */
+async function loadFriends(){
+  if(!getCurrentToken()){ $('ovFriends').innerHTML = needLogin(); $('friendsCount').textContent='—'; return; }
+  try{
+    const [fr, pr] = await Promise.all([
+      fetch(API_BASE+'/friends', {headers:{'Authorization':'Bearer '+getCurrentToken()}}).then(r=>r.json()),
+      fetch(API_BASE+'/friends/pending', {headers:{'Authorization':'Bearer '+getCurrentToken()}}).then(r=>r.json())
+    ]);
+    const friends = fr.data||[], pending = pr.data||[];
+    $('friendsCount').textContent = friends.length + ' 位';
+    let html = '';
+    if(pending.length){
+      html += `<div class="ov-section-title">好友请求 (${pending.length})</div>`;
+      html += pending.map(req=>`
+        <div class="ov-row">
+          <div class="ov-avatar">${avatarHtml(req.avatar,20)}</div>
+          <div class="ov-info"><div class="ov-name">${escapeHtml(req.nickname)}</div>
+            <div class="ov-status">请求添加你为好友</div></div>
+          <div class="ov-actions">
+            <button class="mini-btn" onclick="acceptFriend(${req.id})">接受</button>
+            <button class="mini-btn danger" onclick="rejectFriend(${req.id})">拒绝</button>
+          </div>
+        </div>`).join('');
+    }
+    if(friends.length){
+      const online = friends.filter(f=>f.onlineStatus==='online');
+      const offline = friends.filter(f=>f.onlineStatus!=='online');
+      html += `<div class="ov-section-title">我的好友 (${friends.length})</div>`;
+      const rowHtml = f=>`
+        <div class="ov-row">
+          <div class="ov-avatar">${avatarHtml(f.avatar,20)}</div>
+          <div class="ov-info"><div class="ov-name">${escapeHtml(f.nickname)}</div>
+            <div class="ov-status">${f.currentRoom&&f.currentRoom!=='离线'
+              ? '📍 '+escapeHtml(f.currentRoom) : (f.onlineStatus==='online'?'在线':'离线')}</div></div>
+          <div class="ov-actions">
+            <button class="mini-btn" onclick="openChat(${f.id},'${escapeHtml(f.nickname||'')}')">聊天</button>
+            <button class="mini-btn danger" onclick="removeFriend(${f.id})">删除</button>
+          </div>
+        </div>`;
+      html += online.map(rowHtml).join('') + offline.map(rowHtml).join('');
+    }else if(!pending.length){
+      html = '<div class="ov-empty">还没有好友，去在线列表加几个吧</div>';
+    }
+    $('ovFriends').innerHTML = html;
+  }catch(e){ $('ovFriends').innerHTML = '<div class="ov-empty">好友加载失败</div>'; }
+}
+async function acceptFriend(id){
+  await fetch(API_BASE+'/friends/accept',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getCurrentToken()},body:JSON.stringify({friendId:id})});
+  loadFriends();
+}
+async function rejectFriend(id){
+  await fetch(API_BASE+'/friends/reject',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getCurrentToken()},body:JSON.stringify({friendId:id})});
+  loadFriends();
+}
+async function removeFriend(id){
+  if(!confirm('确定删除该好友？')) return;
+  await fetch(API_BASE+'/friends/remove',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getCurrentToken()},body:JSON.stringify({friendId:id})});
+  loadFriends();
+}
+
+/* ---------- 收藏 ---------- */
+async function loadFavorites(){
+  if(!getCurrentToken()){ $('ovFavorites').innerHTML = needLogin(); $('favCount').textContent='—'; return; }
+  try{
+    const res = await fetch(API_BASE+'/room/favorites', {headers:{'Authorization':'Bearer '+getCurrentToken()}});
+    const data = await res.json();
+    const list = (data.code===200 && data.data) ? data.data : [];
+    $('favCount').textContent = list.length + ' 个';
+    if(list.length===0){ $('ovFavorites').innerHTML = '<div class="ov-empty">还没有收藏房间</div>'; return; }
+    $('ovFavorites').innerHTML = list.map(room=>{
+      const rid = escapeHtml(room.roomId), rname = escapeHtml(room.roomName||room.roomId);
+      const safe = (room.roomName||room.roomId).replace(/'/g,"\\'");
+      return `<div class="fav-row">
+        <div class="fav-star"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <div class="ov-info"><div class="fav-name">${rname}</div>
+          <div class="fav-time">收藏于 ${new Date(room.addedAt||room.createdAt).toLocaleDateString()}</div></div>
+        <div class="ov-actions">
+          <button class="mini-btn" onclick="joinRoom('${rid}','${safe}')">加入</button>
+          <button class="mini-btn danger" onclick="removeFav('${rid}')">取消</button>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){ $('ovFavorites').innerHTML = '<div class="ov-empty">收藏加载失败</div>'; }
+}
+async function removeFav(roomId){
+  await fetch(API_BASE+'/room/favorites/remove',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getCurrentToken()},body:JSON.stringify({roomId})});
+  loadFavorites();
+}
+
+/* ---------- 在线 ---------- */
+async function loadOnline(){
+  if(!getCurrentToken()){ $('ovOnline').innerHTML = needLogin(); $('onlineCount').textContent='—'; return; }
+  try{
+    const res = await fetch(API_BASE+'/online-users', {headers:{'Authorization':'Bearer '+getCurrentToken()}});
+    const data = await res.json();
+    const users = (data.code===200 && data.data) ? data.data : [];
+    const myId = parseInt(getCurrentUserId());
+    users.sort((a,b)=>(a.id===myId?-1:0)-(b.id===myId?-1:0));
+    $('onlineCount').textContent = users.length + ' 人';
+    if(users.length===0){ $('ovOnline').innerHTML = '<div class="ov-empty">暂无在线用户</div>'; return; }
+    $('ovOnline').innerHTML = users.map(u=>{
+      const isMe = u.id===myId;
+      const actions = isMe ? '' :
+        `<div class="ov-actions">
+           <button class="mini-btn" onclick="openChat(${u.id},'${escapeHtml(u.nickname||'')}')">聊天</button>
+           ${u.id>0&&myId>0?'<button class="mini-btn" onclick="addFriend('+u.id+')">加好友</button>':''}
+         </div>`;
+      return `<div class="ov-row">
+        <div class="ov-avatar">${avatarHtml(u.avatar,20)}</div>
+        <div class="ov-info"><div class="ov-name">${escapeHtml(u.nickname||'匿名')} ${isMe?'<span style="color:var(--accent);font-size:11px;">（我）</span>':''}</div>
+          <div class="ov-status">${u.currentRoom?'📍 '+escapeHtml(u.currentRoom):'在线'}</div></div>
+        ${actions}
+      </div>`;
+    }).join('');
+  }catch(e){ $('ovOnline').innerHTML = '<div class="ov-empty">在线加载失败</div>'; }
+}
+async function addFriend(id){
+  const res = await fetch(API_BASE+'/friends/add',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getCurrentToken()},body:JSON.stringify({friendId:parseInt(id)})});
+  const data = await res.json();
+  alert(data.code===200 ? '好友请求已发送' : (data.message||'添加失败'));
+  if(data.code===200) loadOnline();
+}
+
+function needLogin(){ return '<div class="ov-empty">未登录，<a href="index.html" style="color:var(--accent)">去主页登录</a> 后可查看</div>'; }
+
+/* ---------- 聊天抽屉 ---------- */
+async function openChat(uid, nick){
+  currentChatUserId = uid;
+  $('chatName').textContent = nick || '聊天';
+  $('chatDrawer').classList.add('open');
+  try{
+    const res = await fetch(API_BASE+'/messages/'+uid, {headers:{'Authorization':'Bearer '+getCurrentToken()}});
+    const data = await res.json();
+    renderChat(data.data||[]);
+  }catch(e){ $('chatMsgs').innerHTML = '<div class="chat-empty">加载失败</div>'; }
+}
+function renderChat(msgs){
+  const box = $('chatMsgs');
+  if(!msgs.length){ box.innerHTML = '<div class="chat-empty">还没有消息，发一条试试</div>'; return; }
+  const me = parseInt(getCurrentUserId());
+  box.innerHTML = msgs.map(m=>{
+    const isMe = Number(m.fromUserId)===me;
+    return `<div class="chat-msg ${isMe?'me':''}">
+      <div class="ov-avatar" style="width:30px;height:30px;">${avatarHtml(m.fromAvatar,18)}</div>
+      <div><div class="nick">${isMe?'我':escapeHtml(m.fromNickname)}</div>
+      <div class="bubble">${escapeHtml(m.message)}</div></div>
+    </div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+async function sendChat(){
+  const input = $('chatInput'); const msg = input.value.trim();
+  if(!msg || !currentChatUserId) return;
+  input.value = '';
+  try{
+    await fetch(API_BASE+'/messages/send',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getCurrentToken()},body:JSON.stringify({toUserId:Number(currentChatUserId),message:msg})});
+    openChat(currentChatUserId, $('chatName').textContent);
+  }catch(e){ alert('发送失败'); }
+}
+function closeChat(){ $('chatDrawer').classList.remove('open'); currentChatUserId=null; }
+
+/* ---------- 移动端 Tab ---------- */
+$('ovTabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.ov-tab'); if(!btn) return;
+  document.querySelectorAll('.ov-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const tab = btn.dataset.tab;
+  const friends = document.querySelector('[data-panel="friends"]');
+  const rooms = document.querySelector('[data-panel="rooms"]');
+  const side = document.querySelector('.ov-col-side');
+  const online = document.querySelector('[data-panel="online"]');
+  const fav = document.querySelector('[data-panel="favorites"]');
+  friends.classList.remove('is-shown'); rooms.classList.remove('is-shown');
+  side.classList.remove('is-shown'); online.classList.remove('is-shown'); fav.classList.remove('is-shown');
+  if(tab==='friends') friends.classList.add('is-shown');
+  else if(tab==='rooms') rooms.classList.add('is-shown');
+  else if(tab==='online'){ side.classList.add('is-shown'); online.classList.add('is-shown'); }
+  else if(tab==='favorites'){ side.classList.add('is-shown'); fav.classList.add('is-shown'); }
+});
+
+/* ---------- 启动 ---------- */
+function loadAll(){ loadRooms(); loadFriends(); loadFavorites(); loadOnline(); }
+if(!getCurrentToken()){
+  $('ovBanner').innerHTML = '<div class="ov-banner">⚠️ 当前未登录，房间列表可正常显示；好友 / 在线 / 收藏 需先 <a href="index.html">在主页登录</a> 后查看。</div>';
+}
+loadAll();
+setInterval(loadRooms, 30000);
+setInterval(()=>{ if(getCurrentToken()){ loadFriends(); loadOnline(); } }, 20000);
+</script>
+  <script src="/sky/js/context-menu.js?v=20260914a"></script>
+</body>
+</html>
