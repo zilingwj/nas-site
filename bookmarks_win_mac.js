@@ -229,7 +229,7 @@ const bookmarks = [
             {
         id: 17,
         title: '灵云语音聊天',
-        url: 'https://zilingwj.github.io/sky/',
+        url: 'https://lydn.qzz.io:72/sky/',
         desc: '网页语音聊天室',
         icon: '<img src="https://zilingwj.github.io/icon/sky.png"></img>',
         category: 'soft',
